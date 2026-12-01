@@ -2331,3 +2331,87 @@ fn test_cli_multi_node_taxonomy_and_triage_execution() {
     assert!(q_out.status.success());
     assert!(String::from_utf8_lossy(&q_out.stdout).contains("TRIAGE_QUEUE"));
 }
+
+#[test]
+fn test_cli_claim_lease_fencing_blocks_stale_submit() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "t@vwl.network"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "VWL"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    fs::write(temp.path().join("README.md"), "# Claim Lease CLI Test\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let spec = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "T-FENCE-1",
+            "--objective",
+            "Test claim lease fence enforcement",
+            "-a",
+            "true",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(spec.status.success());
+
+    let claim1 = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["claim", "T-FENCE-1", "--actor", "N101", "--ttl-secs", "120"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(claim1.status.success());
+    assert!(String::from_utf8_lossy(&claim1.stdout).contains("fence=1"));
+
+    // Competing actor N102 fails while lease active
+    let claim2 = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["claim", "T-FENCE-1", "--actor", "N102"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!claim2.status.success());
+
+    // Submit with wrong fence fails; submit with fence 1 and owner N101 succeeds
+    let bad_submit = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["submit", "T-FENCE-1", "--fence", "99", "--actor", "N101"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!bad_submit.status.success());
+    assert!(String::from_utf8_lossy(&bad_submit.stderr).contains("STALE_FENCE"));
+
+    let ok_submit = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["submit", "T-FENCE-1", "--fence", "1", "--actor", "N101"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        ok_submit.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok_submit.stderr)
+    );
+}

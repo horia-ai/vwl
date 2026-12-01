@@ -5,6 +5,7 @@ use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use vwl_core::{
+    claim_lease::{ClaimLeaseRequest, ClaimLeaseStore, SlotKind},
     decision::{Decision, DecisionEngine, DecisionOutcome},
     economics::{EconomicLedger, WORK_PER_USD},
     factory::{Challenge, ChangeProfile, GatesManifest, RiskLevel, RiskProfile, VerificationPlan},
@@ -330,6 +331,12 @@ enum Commands {
         candidate: Option<String>,
         #[arg(long)]
         base: Option<String>,
+        /// Authoritative ClaimLease fencing token
+        #[arg(long)]
+        fence: Option<u64>,
+        /// Actor/Node ID owning the lease (used when --fence is validated)
+        #[arg(long)]
+        actor: Option<String>,
     },
 
     /// Manage, list, and inspect atomic WorkUnits in the ledger
@@ -795,6 +802,12 @@ enum WorkUnitCommands {
         /// Canonical base commit SHA
         #[arg(long = "base", short = 'b')]
         base: Option<String>,
+        /// Authoritative ClaimLease fencing token
+        #[arg(long)]
+        fence: Option<u64>,
+        /// Actor/Node ID owning the lease
+        #[arg(long)]
+        actor: Option<String>,
     },
 }
 
@@ -1967,10 +1980,19 @@ fn main() -> Result<()> {
                 claim = claim.with_expiration(now + ttl);
             }
             graph.claim_task(claim.clone(), now)?;
+            let lease_store = ClaimLeaseStore::new(&repo_root);
+            let decision = lease_store.acquire_lease(&ClaimLeaseRequest {
+                slot_id: task_id.clone(),
+                slot_kind: SlotKind::WorkUnit,
+                owner_node_id: actor.clone(),
+                execution_id: None,
+                ttl_secs,
+                now,
+            })?;
             ledger.append_claim(&claim)?;
             println!(
-                "Successfully claimed task '{}' for actor '{}'",
-                task_id, actor
+                "Successfully claimed task '{}' for actor '{}' (fence={})",
+                task_id, actor, decision.lease.fencing_token
             );
         }
 
@@ -1979,6 +2001,8 @@ fn main() -> Result<()> {
             let ledger = LocalLedger::new(&repo_root)?;
             let mut graph = ledger.get_task_graph()?;
             graph.release_claim(&task_id, actor.as_deref())?;
+            let lease_store = ClaimLeaseStore::new(&repo_root);
+            lease_store.release_lease(&task_id, actor.as_deref(), None)?;
             ledger.release_claim(&task_id)?;
             println!("Successfully released claim on task '{}'", task_id);
         }
@@ -1987,9 +2011,18 @@ fn main() -> Result<()> {
             task_id,
             candidate,
             base,
+            fence,
+            actor,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
-            handle_submit(&repo_root, &task_id, candidate, base)?;
+            handle_submit(
+                &repo_root,
+                &task_id,
+                candidate,
+                base,
+                fence,
+                actor.as_deref(),
+            )?;
         }
 
         Commands::WorkUnit { cmd } => {
@@ -2009,8 +2042,17 @@ fn main() -> Result<()> {
                     task_id,
                     candidate,
                     base,
+                    fence,
+                    actor,
                 } => {
-                    handle_submit(&repo_root, &task_id, candidate, base)?;
+                    handle_submit(
+                        &repo_root,
+                        &task_id,
+                        candidate,
+                        base,
+                        fence,
+                        actor.as_deref(),
+                    )?;
                 }
             }
         }
@@ -5724,7 +5766,15 @@ fn handle_submit(
     task_id: &str,
     candidate: Option<String>,
     base: Option<String>,
+    fence: Option<u64>,
+    actor: Option<&str>,
 ) -> Result<()> {
+    if let Some(fencing_token) = fence {
+        let lease_store = ClaimLeaseStore::new(repo_root);
+        let owner = actor.unwrap_or("developer");
+        lease_store.validate_authority(task_id, owner, fencing_token, get_now_secs())?;
+    }
+
     // Enforce non-bypassable pre-commit validator gates before candidate submission
     let manifest = GatesManifest::load_or_detect(repo_root)?;
     let precommit_results = manifest.run_gates(repo_root, true)?;

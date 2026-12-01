@@ -1,4 +1,5 @@
 pub mod analytics;
+pub mod claim_lease;
 pub mod decision;
 pub mod economics;
 pub mod error;
@@ -26,6 +27,7 @@ pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,
 };
+pub use claim_lease::{ClaimLease, ClaimLeaseRequest, ClaimLeaseStore, LeaseDecision, SlotKind};
 pub use decision::{Decision, DecisionEngine, DecisionOutcome};
 pub use economics::{
     EconomicLedger, Engagement, EngagementParams, NodeAccount, ProjectAccount, WORK_PER_USD,
