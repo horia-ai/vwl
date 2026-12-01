@@ -1,0 +1,10 @@
+subject: c6ea6844b3b487cf580bd49a59bfcbf57c18ed20
+type: work
+verdict: pass
+evidence:
+  command: vwl task review --json .vwl/ledger/tasks/*.yaml 2>/dev/null || true
+  output: Configured gate 'skeptic-review' execution (38ms)
+gate: skeptic-review
+plane: judgment
+visibility: interface-integration
+environment: gates-manifest
