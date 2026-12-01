@@ -18,6 +18,7 @@ pub mod runtime_crypto;
 pub mod runtime_ledger;
 pub mod skills;
 pub mod task;
+pub mod taxonomy;
 pub mod work_unit;
 
 pub use analytics::{
@@ -69,4 +70,8 @@ pub use runtime_ledger::{
 };
 pub use skills::{install_skill, list_skills, SkillDef, SKILLS};
 pub use task::{SkepticReviewVerdict, Task, TaskSkeptic};
+pub use taxonomy::{
+    ExecutionIdentity, Mode, NodeProfile, NodeRegistryStore, NodeResolutionRequest, ScopeHierarchy,
+    ValidatorRole,
+};
 pub use work_unit::{CommitEntry, WorkUnit};

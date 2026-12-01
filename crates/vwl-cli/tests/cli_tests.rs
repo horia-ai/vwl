@@ -2226,3 +2226,100 @@ fn test_cli_protocol_profile_bootstrap_and_claim_compatibility() {
         "Expected claim on epoch 999 ProtocolProfile to fail!"
     );
 }
+
+#[test]
+fn test_cli_multi_node_taxonomy_and_triage_execution() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // Initialize N101 (Developer), N102 (Developer), N201 (Validator:triage)
+    for args in [
+        vec![
+            "node",
+            "init",
+            "--role",
+            "developer",
+            "--alias",
+            "N101",
+            "--name",
+            "Dev1",
+        ],
+        vec![
+            "node",
+            "init",
+            "--role",
+            "developer",
+            "--alias",
+            "N102",
+            "--name",
+            "Dev2",
+        ],
+        vec![
+            "node",
+            "init",
+            "--role",
+            "validator",
+            "--alias",
+            "N201",
+            "--validator-role",
+            "triage,challenger",
+            "--name",
+            "Val1",
+        ],
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    let list_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "list"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(list_out.status.success());
+    let list_str = String::from_utf8_lossy(&list_out.stdout);
+    assert!(list_str.contains("N101"));
+    assert!(list_str.contains("N102"));
+    assert!(list_str.contains("N201"));
+
+    let show_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "show", "--node", "N201"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(show_out.status.success());
+    assert!(String::from_utf8_lossy(&show_out.stdout).contains("VALID"));
+
+    // Run `vwl triage` minting ExecutionIdentity for Validator:triage
+    let triage_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["triage", "GH-918", "--node", "N201"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        triage_out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&triage_out.stderr)
+    );
+    assert!(String::from_utf8_lossy(&triage_out.stdout).contains("EX-"));
+
+    let exec_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "executions"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(exec_out.status.success());
+    assert!(String::from_utf8_lossy(&exec_out.stdout).contains("validator"));
+}
