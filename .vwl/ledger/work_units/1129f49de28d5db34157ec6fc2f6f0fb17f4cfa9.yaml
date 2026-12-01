@@ -1,0 +1,9 @@
+task: B1-TAX-001
+commit: 1129f49de28d5db34157ec6fc2f6f0fb17f4cfa9
+base: base_root
+commits:
+- sha: 1129f49de28d5db34157ec6fc2f6f0fb17f4cfa9
+  role: implementation
+  actor: worker
+candidate: 1129f49de28d5db34157ec6fc2f6f0fb17f4cfa9
+dependency_snapshot: sha256:c44e22d49f482ba0e277d3d0769333817820a09445ec986a0963f18403410e25

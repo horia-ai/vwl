@@ -1,0 +1,10 @@
+subject: 564339404023c187e1aa061872a731c101a3bd09
+type: work
+verdict: pass
+evidence:
+  command: cargo clippy --all-targets --all-features -- -D warnings
+  output: Configured gate 'clippy-lint' execution (278ms)
+gate: clippy-lint
+plane: deterministic
+visibility: interface-integration
+environment: gates-manifest

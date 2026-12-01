@@ -2226,3 +2226,192 @@ fn test_cli_protocol_profile_bootstrap_and_claim_compatibility() {
         "Expected claim on epoch 999 ProtocolProfile to fail!"
     );
 }
+
+#[test]
+fn test_cli_multi_node_taxonomy_and_triage_execution() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // Initialize N101 (Developer), N102 (Developer), N201 (Validator:triage)
+    for args in [
+        vec![
+            "node",
+            "init",
+            "--role",
+            "developer",
+            "--alias",
+            "N101",
+            "--name",
+            "Dev1",
+        ],
+        vec![
+            "node",
+            "init",
+            "--role",
+            "developer",
+            "--alias",
+            "N102",
+            "--name",
+            "Dev2",
+        ],
+        vec![
+            "node",
+            "init",
+            "--role",
+            "validator",
+            "--alias",
+            "N201",
+            "--validator-role",
+            "triage,challenger",
+            "--name",
+            "Val1",
+        ],
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    let list_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "list"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(list_out.status.success());
+    let list_str = String::from_utf8_lossy(&list_out.stdout);
+    assert!(list_str.contains("N101"));
+    assert!(list_str.contains("N102"));
+    assert!(list_str.contains("N201"));
+
+    let show_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "show", "--node", "N201"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(show_out.status.success());
+    assert!(String::from_utf8_lossy(&show_out.stdout).contains("VALID"));
+
+    // Run `vwl triage` minting ExecutionIdentity for Validator:triage
+    let triage_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["triage", "GH-918", "--node", "N201"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        triage_out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&triage_out.stderr)
+    );
+    assert!(String::from_utf8_lossy(&triage_out.stdout).contains("EX-"));
+
+    let exec_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "executions"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(exec_out.status.success());
+    assert!(String::from_utf8_lossy(&exec_out.stdout).contains("validator"));
+
+    let q_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["queue", "list"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(q_out.status.success());
+    assert!(String::from_utf8_lossy(&q_out.stdout).contains("TRIAGE_QUEUE"));
+}
+
+#[test]
+fn test_cli_claim_lease_fencing_blocks_stale_submit() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "t@vwl.network"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "VWL"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    fs::write(temp.path().join("README.md"), "# Claim Lease CLI Test\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let spec = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "T-FENCE-1",
+            "--objective",
+            "Test claim lease fence enforcement",
+            "-a",
+            "true",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(spec.status.success());
+
+    let claim1 = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["claim", "T-FENCE-1", "--actor", "N101", "--ttl-secs", "120"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(claim1.status.success());
+    assert!(String::from_utf8_lossy(&claim1.stdout).contains("fence=1"));
+
+    // Competing actor N102 fails while lease active
+    let claim2 = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["claim", "T-FENCE-1", "--actor", "N102"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!claim2.status.success());
+
+    // Submit with wrong fence fails; submit with fence 1 and owner N101 succeeds
+    let bad_submit = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["submit", "T-FENCE-1", "--fence", "99", "--actor", "N101"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!bad_submit.status.success());
+    assert!(String::from_utf8_lossy(&bad_submit.stderr).contains("STALE_FENCE"));
+
+    let ok_submit = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["submit", "T-FENCE-1", "--fence", "1", "--actor", "N101"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        ok_submit.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok_submit.stderr)
+    );
+}

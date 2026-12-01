@@ -5,6 +5,7 @@ use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use vwl_core::{
+    claim_lease::{ClaimLeaseRequest, ClaimLeaseStore, SlotKind},
     decision::{Decision, DecisionEngine, DecisionOutcome},
     economics::{EconomicLedger, WORK_PER_USD},
     factory::{Challenge, ChangeProfile, GatesManifest, RiskLevel, RiskProfile, VerificationPlan},
@@ -19,10 +20,14 @@ use vwl_core::{
     ledger::LocalLedger,
     proof::{Proof, ProofType, Verdict, VerificationPlane, VisibilityProfile},
     protocol_profile::{NodeProtocolCapabilities, ProtocolProfile},
+    queues::{
+        ObjectKind, ObjectProvenance, OriginType, QueueKind, TypedQueueItem, TypedQueueStore,
+    },
     replay::ReplayEngine,
     repometer::{ImpactGraph, Outcome, OutcomeSeverity, OutcomeType, RepometerEngine},
     skills,
     task::{Task, TaskSkeptic},
+    taxonomy::{Mode, NodeRegistryStore, NodeResolutionRequest, ValidatorRole},
     verify_signature,
     work_unit::{CommitEntry, WorkUnit},
     Result, VwlError,
@@ -165,6 +170,10 @@ enum Commands {
         #[arg(long, default_value = "opencode")]
         harness: String,
 
+        /// Explicit node alias or ID when multiple developer nodes exist
+        #[arg(long)]
+        node: Option<String>,
+
         /// Watch mode: continuously poll frontier and GitHub issues for new ready tasks
         #[arg(long)]
         watch: bool,
@@ -212,9 +221,29 @@ enum Commands {
         #[arg(long, default_value = "3")]
         poll_interval_secs: u64,
 
+        /// Explicit node alias or ID when multiple validator nodes exist
+        #[arg(long)]
+        node: Option<String>,
+
         /// Pass remaining args directly to agent process
         #[arg(last = true)]
         extra_args: Vec<String>,
+    },
+
+    /// Triage an external intent/issue as Validator:triage and mint an ExecutionIdentity
+    Triage {
+        /// Issue ID or external reference (e.g. GH-918 or 250)
+        issue: String,
+
+        /// Explicit validator node alias or ID
+        #[arg(long)]
+        node: Option<String>,
+    },
+
+    /// Inspect segregated VWL queues (TRIAGE_QUEUE, SPEC_QUEUE, WORK_QUEUE, etc.)
+    Queue {
+        #[command(subcommand)]
+        cmd: QueueCommands,
     },
 
     /// View node wallet balance, liquid WORK, vesting schedule, and manage payouts/deposits
@@ -302,6 +331,12 @@ enum Commands {
         candidate: Option<String>,
         #[arg(long)]
         base: Option<String>,
+        /// Authoritative ClaimLease fencing token
+        #[arg(long)]
+        fence: Option<u64>,
+        /// Actor/Node ID owning the lease (used when --fence is validated)
+        #[arg(long)]
+        actor: Option<String>,
     },
 
     /// Manage, list, and inspect atomic WorkUnits in the ledger
@@ -767,6 +802,12 @@ enum WorkUnitCommands {
         /// Canonical base commit SHA
         #[arg(long = "base", short = 'b')]
         base: Option<String>,
+        /// Authoritative ClaimLease fencing token
+        #[arg(long)]
+        fence: Option<u64>,
+        /// Actor/Node ID owning the lease
+        #[arg(long)]
+        actor: Option<String>,
     },
 }
 
@@ -867,16 +908,35 @@ enum WorkerCommands {
 }
 
 #[derive(Subcommand)]
+enum QueueCommands {
+    /// List typed queue counts and pending slots
+    List,
+}
+
+#[derive(Subcommand)]
 enum NodeCommands {
-    /// Initialize Ed25519 node identity and credentials in .vwl/identity/
+    /// Initialize Ed25519/X25519 node identity and credentials in .vwl/nodes/ and .vwl/identity/
     Init {
         #[arg(long, default_value = "developer")]
         role: String,
         #[arg(long, default_value = "Gemini Agent Node")]
         name: String,
+        /// Optional alias (e.g. N101, N201, N301) for multi-node host coexistence
+        #[arg(long)]
+        alias: Option<String>,
+        /// Allowed ValidatorRole specializations when role=validator (comma-separated or repeated)
+        #[arg(long = "validator-role", value_delimiter = ',')]
+        validator_roles: Vec<String>,
     },
-    /// Show current node identity, public key, and credential verification
-    Show,
+    /// List all registered Nodes and their Modes/Roles
+    List,
+    /// Show node identity, public key, and credential verification
+    Show {
+        #[arg(long)]
+        node: Option<String>,
+    },
+    /// List minted ExecutionIdentity records from .vwl/ledger/executions/
+    Executions,
     /// View node wallet balance, liquid WORK, vesting schedule, and manage payouts/deposits
     Wallet {
         #[command(subcommand)]
@@ -1532,6 +1592,7 @@ fn main() -> Result<()> {
             task_id,
             issue,
             harness,
+            node,
             watch,
             chat,
             extra_args,
@@ -1547,7 +1608,8 @@ fn main() -> Result<()> {
                     .join(".vwl")
                     .join("identity")
                     .join("credential.yaml");
-                if !cred_path.exists() {
+                let registry = NodeRegistryStore::new(&repo_root);
+                if !cred_path.exists() && registry.list_nodes()?.is_empty() {
                     let identity_dir = repo_root.join(".vwl").join("identity");
                     fs::create_dir_all(&identity_dir)?;
                     let keypair = NodeKeypair::generate();
@@ -1563,6 +1625,20 @@ fn main() -> Result<()> {
                         credential.node_id
                     );
                 }
+            }
+
+            let registry = NodeRegistryStore::new(&repo_root);
+            if node.is_some() || !registry.list_nodes()?.is_empty() {
+                let exec = registry.mint_execution(
+                    &NodeResolutionRequest::new(node, Mode::Developer, None),
+                    None,
+                    None,
+                    get_now_secs(),
+                )?;
+                println!(
+                    "  Execution Minted: {} (node={}, mode={})",
+                    exec.execution_id, exec.node_id, exec.mode
+                );
             }
 
             if resolve_github_token_with_source().is_some() {
@@ -1612,6 +1688,7 @@ fn main() -> Result<()> {
             watch,
             chat,
             poll_interval_secs,
+            node,
             extra_args,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
@@ -1620,6 +1697,26 @@ fn main() -> Result<()> {
             if !gates_path.exists() || !hook_installed {
                 println!("[VWL Verifier] Ensuring repository gates, pre-commit hook, and skills are initialized...");
                 handle_bootstrap(&repo_root, &harness, false, false)?;
+            }
+
+            let registry = NodeRegistryStore::new(&repo_root);
+            if node.is_some() || !registry.list_nodes()?.is_empty() {
+                let val_role = match specialist.as_str() {
+                    "triage" => ValidatorRole::Triage,
+                    "skeptic" | "spec-drift" => ValidatorRole::SpecDrift,
+                    "challenger" | "mutation" => ValidatorRole::Challenger,
+                    _ => ValidatorRole::Integration,
+                };
+                let exec = registry.mint_execution(
+                    &NodeResolutionRequest::new(node, Mode::Validator, Some(val_role)),
+                    None,
+                    None,
+                    get_now_secs(),
+                )?;
+                println!(
+                    "  Execution Minted: {} (node={}, mode={}:{})",
+                    exec.execution_id, exec.node_id, exec.mode, val_role
+                );
             }
 
             let resolved_commit = if commit.is_some() {
@@ -1654,6 +1751,60 @@ fn main() -> Result<()> {
                 &extra_args,
             )?;
         }
+
+        Commands::Triage { issue, node } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let registry = NodeRegistryStore::new(&repo_root);
+            let now = get_now_secs();
+            let exec = registry.mint_execution(
+                &NodeResolutionRequest::new(node, Mode::Validator, Some(ValidatorRole::Triage)),
+                None,
+                None,
+                now,
+            )?;
+            let queue_store = TypedQueueStore::new(&repo_root);
+            let item = TypedQueueItem::new(
+                format!("Q-TRIAGE-{}", issue),
+                QueueKind::TriageQueue,
+                ObjectKind::IssueIntake,
+                format!("cli:triage:{}", issue),
+                ObjectProvenance::new(
+                    OriginType::ExternalHuman,
+                    "cli-operator",
+                    None,
+                    Some(exec.execution_id.clone()),
+                    format!("corr-{}", issue),
+                    issue.clone(),
+                )?,
+                issue.clone(),
+                now,
+            )?;
+            let outcome = queue_store.enqueue(&item)?;
+            println!("VWL Triage Intake (Validator:triage):");
+            println!("  Input Issue:  {}", issue);
+            println!("  Node ID:      {}", exec.node_id);
+            println!("  Execution ID: {}", exec.execution_id);
+            println!("  Mode/Role:    {}:triage", exec.mode);
+            println!("  Queue:        TRIAGE_QUEUE ({:?})", outcome);
+        }
+
+        Commands::Queue { cmd } => match cmd {
+            QueueCommands::List => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let store = TypedQueueStore::new(&repo_root);
+                println!("VWL Segregated Typed Queues:");
+                for q in QueueKind::all() {
+                    let all = store.list_queue(q)?;
+                    let pending = store.list_pending(q)?;
+                    println!(
+                        "  {:<18} | total={} | pending={}",
+                        q.as_str(),
+                        all.len(),
+                        pending.len()
+                    );
+                }
+            }
+        },
 
         Commands::Wallet { cmd } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
@@ -1829,10 +1980,19 @@ fn main() -> Result<()> {
                 claim = claim.with_expiration(now + ttl);
             }
             graph.claim_task(claim.clone(), now)?;
+            let lease_store = ClaimLeaseStore::new(&repo_root);
+            let decision = lease_store.acquire_lease(&ClaimLeaseRequest {
+                slot_id: task_id.clone(),
+                slot_kind: SlotKind::WorkUnit,
+                owner_node_id: actor.clone(),
+                execution_id: None,
+                ttl_secs,
+                now,
+            })?;
             ledger.append_claim(&claim)?;
             println!(
-                "Successfully claimed task '{}' for actor '{}'",
-                task_id, actor
+                "Successfully claimed task '{}' for actor '{}' (fence={})",
+                task_id, actor, decision.lease.fencing_token
             );
         }
 
@@ -1841,6 +2001,8 @@ fn main() -> Result<()> {
             let ledger = LocalLedger::new(&repo_root)?;
             let mut graph = ledger.get_task_graph()?;
             graph.release_claim(&task_id, actor.as_deref())?;
+            let lease_store = ClaimLeaseStore::new(&repo_root);
+            lease_store.release_lease(&task_id, actor.as_deref(), None)?;
             ledger.release_claim(&task_id)?;
             println!("Successfully released claim on task '{}'", task_id);
         }
@@ -1849,9 +2011,18 @@ fn main() -> Result<()> {
             task_id,
             candidate,
             base,
+            fence,
+            actor,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
-            handle_submit(&repo_root, &task_id, candidate, base)?;
+            handle_submit(
+                &repo_root,
+                &task_id,
+                candidate,
+                base,
+                fence,
+                actor.as_deref(),
+            )?;
         }
 
         Commands::WorkUnit { cmd } => {
@@ -1871,8 +2042,17 @@ fn main() -> Result<()> {
                     task_id,
                     candidate,
                     base,
+                    fence,
+                    actor,
                 } => {
-                    handle_submit(&repo_root, &task_id, candidate, base)?;
+                    handle_submit(
+                        &repo_root,
+                        &task_id,
+                        candidate,
+                        base,
+                        fence,
+                        actor.as_deref(),
+                    )?;
                 }
             }
         }
@@ -2634,62 +2814,170 @@ fn main() -> Result<()> {
         },
 
         Commands::Node { cmd } => match cmd {
-            NodeCommands::Init { role, name } => {
+            NodeCommands::Init {
+                role,
+                name,
+                alias,
+                validator_roles,
+            } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
-                let identity_dir = repo_root.join(".vwl").join("identity");
-                fs::create_dir_all(&identity_dir)?;
+                let mode = Mode::from_str_flexible(&role)?;
+                let parsed_roles: Vec<ValidatorRole> = validator_roles
+                    .iter()
+                    .map(|r| ValidatorRole::from_str_flexible(r))
+                    .collect::<Result<Vec<_>>>()?;
 
-                let keypair = NodeKeypair::generate();
-                let key_path = identity_dir.join("node.key");
-                fs::write(&key_path, keypair.to_hex())?;
-
+                let registry = NodeRegistryStore::new(&repo_root);
+                let existing_count = registry.list_nodes()?.len();
+                let resolved_alias = alias.unwrap_or_else(|| {
+                    let prefix = match mode {
+                        Mode::Developer => "N1",
+                        Mode::Validator => "N2",
+                        Mode::SpecWriter => "N3",
+                    };
+                    format!("{}{:02}", prefix, existing_count + 1)
+                });
                 let now = get_now_secs();
-                let credential = NodeCredential::new(&keypair, &role, &name, now);
-                let cred_yaml = serde_yaml::to_string(&credential)
-                    .map_err(|e| VwlError::SerializationError(e.to_string()))?;
-                let cred_path = identity_dir.join("credential.yaml");
-                fs::write(&cred_path, cred_yaml)?;
+                let profile = registry.register_node(
+                    &resolved_alias,
+                    mode,
+                    parsed_roles,
+                    &name,
+                    None,
+                    now,
+                )?;
+
+                // Keep .vwl/identity/ synchronized if absent (legacy compatibility)
+                let identity_dir = repo_root.join(".vwl").join("identity");
+                let legacy_cred_path = identity_dir.join("credential.yaml");
+                if !legacy_cred_path.exists() {
+                    fs::create_dir_all(&identity_dir)?;
+                    let kp = registry.load_keypair(&profile.node_id)?;
+                    fs::write(identity_dir.join("node.key"), kp.to_hex())?;
+                    let legacy_cred = NodeCredential::new(&kp, mode.as_str(), &name, now);
+                    let cred_yaml = serde_yaml::to_string(&legacy_cred)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?;
+                    fs::write(&legacy_cred_path, cred_yaml)?;
+                }
 
                 println!("Initialized Node Identity (Gate 1):");
-                println!("  Node ID:     {}", credential.node_id);
-                println!("  Public Key:  {}", credential.public_key);
-                println!("  Role:        {}", credential.role);
-                println!("  Name:        {}", credential.display_name);
-                println!("  Key Saved:   {}", key_path.display());
-                println!("  Cred Saved:  {}", cred_path.display());
+                println!("  Alias:       {}", profile.alias);
+                println!("  Node ID:     {}", profile.node_id);
+                println!("  Mode:        {}", profile.mode);
+                if !profile.allowed_roles.is_empty() {
+                    let role_names: Vec<&str> =
+                        profile.allowed_roles.iter().map(|r| r.as_str()).collect();
+                    println!("  Roles:        {}", role_names.join(", "));
+                }
+                println!("  Signing Pub:  {}", profile.signing_public_key);
+                println!("  Encrypt Pub:  {}", profile.encryption_public_key);
+                println!("  Name:         {}", profile.display_name);
             }
 
-            NodeCommands::Show => {
+            NodeCommands::List => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
-                let cred_path = repo_root
-                    .join(".vwl")
-                    .join("identity")
-                    .join("credential.yaml");
-                if !cred_path.exists() {
-                    return Err(VwlError::InvalidTask(
-                        "Node identity not found. Run 'vwl node init' first.".to_string(),
-                    ));
-                }
-                let yaml_str = fs::read_to_string(&cred_path)?;
-                let cred: NodeCredential = serde_yaml::from_str(&yaml_str)
-                    .map_err(|e| VwlError::SerializationError(e.to_string()))?;
-                let is_valid = cred.verify()?;
-
-                println!("Active VWL Node Credential:");
-                println!("  Node ID:      {}", cred.node_id);
-                println!("  Public Key:   {}", cred.public_key);
-                println!("  Role:         {}", cred.role);
-                println!("  Name:         {}", cred.display_name);
-                println!("  Created At:   {}", cred.created_at);
-                println!(
-                    "  Signature:    {} [{}]",
-                    cred.signature,
-                    if is_valid {
-                        "VALID"
-                    } else {
-                        "INVALID/TAMPERED"
+                let registry = NodeRegistryStore::new(&repo_root);
+                let nodes = registry.list_nodes()?;
+                if nodes.is_empty() {
+                    println!("No multi-node profiles registered yet. Run 'vwl node init'.");
+                } else {
+                    println!("Registered VWL Nodes ({}):", nodes.len());
+                    for n in nodes {
+                        let roles: Vec<&str> = n.allowed_roles.iter().map(|r| r.as_str()).collect();
+                        println!(
+                            "  - {} [{}] | mode={} | roles=[{}] | name={}",
+                            n.alias,
+                            n.node_id,
+                            n.mode,
+                            roles.join(","),
+                            n.display_name
+                        );
                     }
-                );
+                }
+            }
+
+            NodeCommands::Show { node } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let registry = NodeRegistryStore::new(&repo_root);
+                let nodes = registry.list_nodes()?;
+                if let Some(target) = node {
+                    let matched = nodes
+                        .into_iter()
+                        .find(|n| n.alias == target || n.node_id == target)
+                        .ok_or_else(|| {
+                            VwlError::InvalidTask(format!("Node '{}' not found.", target))
+                        })?;
+                    let is_valid = matched.verify()?;
+                    println!("VWL Node Profile:");
+                    println!("  Alias:        {}", matched.alias);
+                    println!("  Node ID:      {}", matched.node_id);
+                    println!("  Mode:         {}", matched.mode);
+                    println!("  Name:         {}", matched.display_name);
+                    println!("  Signing Pub:  {}", matched.signing_public_key);
+                    println!("  Encrypt Pub:  {}", matched.encryption_public_key);
+                    println!(
+                        "  Signature:    {} [{}]",
+                        matched.signature,
+                        if is_valid {
+                            "VALID"
+                        } else {
+                            "INVALID/TAMPERED"
+                        }
+                    );
+                } else {
+                    let cred_path = repo_root
+                        .join(".vwl")
+                        .join("identity")
+                        .join("credential.yaml");
+                    if cred_path.exists() {
+                        let yaml_str = fs::read_to_string(&cred_path)?;
+                        let cred: NodeCredential = serde_yaml::from_str(&yaml_str)
+                            .map_err(|e| VwlError::SerializationError(e.to_string()))?;
+                        let is_valid = cred.verify()?;
+
+                        println!("Active VWL Node Credential:");
+                        println!("  Node ID:      {}", cred.node_id);
+                        println!("  Public Key:   {}", cred.public_key);
+                        println!("  Role:         {}", cred.role);
+                        println!("  Name:         {}", cred.display_name);
+                        println!("  Created At:   {}", cred.created_at);
+                        println!(
+                            "  Signature:    {} [{}]",
+                            cred.signature,
+                            if is_valid {
+                                "VALID"
+                            } else {
+                                "INVALID/TAMPERED"
+                            }
+                        );
+                    } else if let Some(first) = nodes.into_iter().next() {
+                        println!(
+                            "Active VWL Node Profile: {} ({})",
+                            first.alias, first.node_id
+                        );
+                    } else {
+                        return Err(VwlError::InvalidTask(
+                            "Node identity not found. Run 'vwl node init' first.".to_string(),
+                        ));
+                    }
+                }
+            }
+
+            NodeCommands::Executions => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let registry = NodeRegistryStore::new(&repo_root);
+                let execs = registry.list_executions()?;
+                println!("Minted ExecutionIdentities ({}):", execs.len());
+                for ex in execs {
+                    println!(
+                        "  - {} | node={} | mode={} | role={} | ts={}",
+                        ex.execution_id,
+                        ex.node_id,
+                        ex.mode,
+                        ex.validator_role.map(|r| r.as_str()).unwrap_or("-"),
+                        ex.started_at
+                    );
+                }
             }
 
             NodeCommands::Wallet { cmd } => {
@@ -4769,6 +5057,30 @@ fn handle_spec_new(
             ledger.append_dependency(&dep_record)?;
             println!("Recorded dependency: {} requires {}", final_task.id, dep);
         }
+
+        // Route admitted Spec WorkUnit strictly into WORK_QUEUE (never TRIAGE_QUEUE)
+        let queue_store = TypedQueueStore::new(repo_root);
+        let q_item = TypedQueueItem::new(
+            format!("Q-WORK-{}", final_task.id),
+            QueueKind::WorkQueue,
+            ObjectKind::WorkUnit,
+            format!(
+                "spec:admit:{}:{}",
+                final_task.id,
+                final_task.compute_digest()
+            ),
+            ObjectProvenance::new(
+                OriginType::InternalSpec,
+                "spec-writer",
+                Some(final_task.id.clone()),
+                None,
+                format!("corr-{}", final_task.id),
+                final_task.id.clone(),
+            )?,
+            final_task.id.clone(),
+            get_now_secs(),
+        )?;
+        let _ = queue_store.enqueue(&q_item);
     }
 
     Ok(())
@@ -5454,7 +5766,15 @@ fn handle_submit(
     task_id: &str,
     candidate: Option<String>,
     base: Option<String>,
+    fence: Option<u64>,
+    actor: Option<&str>,
 ) -> Result<()> {
+    if let Some(fencing_token) = fence {
+        let lease_store = ClaimLeaseStore::new(repo_root);
+        let owner = actor.unwrap_or("developer");
+        lease_store.validate_authority(task_id, owner, fencing_token, get_now_secs())?;
+    }
+
     // Enforce non-bypassable pre-commit validator gates before candidate submission
     let manifest = GatesManifest::load_or_detect(repo_root)?;
     let precommit_results = manifest.run_gates(repo_root, true)?;

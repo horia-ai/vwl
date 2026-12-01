@@ -1,4 +1,5 @@
 pub mod analytics;
+pub mod claim_lease;
 pub mod decision;
 pub mod economics;
 pub mod error;
@@ -12,18 +13,21 @@ pub mod ledger;
 pub mod market;
 pub mod proof;
 pub mod protocol_profile;
+pub mod queues;
 pub mod replay;
 pub mod repometer;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
 pub mod skills;
 pub mod task;
+pub mod taxonomy;
 pub mod work_unit;
 
 pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,
 };
+pub use claim_lease::{ClaimLease, ClaimLeaseRequest, ClaimLeaseStore, LeaseDecision, SlotKind};
 pub use decision::{Decision, DecisionEngine, DecisionOutcome};
 pub use economics::{
     EconomicLedger, Engagement, EngagementParams, NodeAccount, ProjectAccount, WORK_PER_USD,
@@ -55,6 +59,10 @@ pub use protocol_profile::{
     ActivationState, CompatibilityVerdict, CryptoSuiteVersion, NodeProtocolCapabilities,
     PolicyPackageRef, ProtocolProfile,
 };
+pub use queues::{
+    IngestOutcome, ObjectKind, ObjectProvenance, OriginType, QueueItemStatus, QueueKind,
+    TypedQueueItem, TypedQueueStore,
+};
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{
     Attribution, AttributionConfidence, ImpactAssessment, ImpactGraph, ImpactState, Outcome,
@@ -69,4 +77,8 @@ pub use runtime_ledger::{
 };
 pub use skills::{install_skill, list_skills, SkillDef, SKILLS};
 pub use task::{SkepticReviewVerdict, Task, TaskSkeptic};
+pub use taxonomy::{
+    ExecutionIdentity, Mode, NodeProfile, NodeRegistryStore, NodeResolutionRequest, ScopeHierarchy,
+    ValidatorRole,
+};
 pub use work_unit::{CommitEntry, WorkUnit};
