@@ -33,6 +33,7 @@ impl ReplayEngine {
     pub fn replay(repo_root: &Path) -> Result<ReplayState> {
         let repo_info = GitInspector::inspect(repo_root)?;
         let ledger = LocalLedger::new(repo_root)?;
+        ledger.verify_integrity()?;
 
         let graph = ledger.get_task_graph()?;
         graph.validate_no_cycles()?;
