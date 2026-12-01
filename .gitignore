@@ -43,3 +43,7 @@ coverage/
 contracts/out/
 contracts/cache/
 
+
+# Mutation testing artifacts
+mutants.out/
+mutants.out.old/
