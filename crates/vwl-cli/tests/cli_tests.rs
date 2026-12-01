@@ -2322,4 +2322,12 @@ fn test_cli_multi_node_taxonomy_and_triage_execution() {
         .unwrap();
     assert!(exec_out.status.success());
     assert!(String::from_utf8_lossy(&exec_out.stdout).contains("validator"));
+
+    let q_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["queue", "list"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(q_out.status.success());
+    assert!(String::from_utf8_lossy(&q_out.stdout).contains("TRIAGE_QUEUE"));
 }

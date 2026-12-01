@@ -19,6 +19,9 @@ use vwl_core::{
     ledger::LocalLedger,
     proof::{Proof, ProofType, Verdict, VerificationPlane, VisibilityProfile},
     protocol_profile::{NodeProtocolCapabilities, ProtocolProfile},
+    queues::{
+        ObjectKind, ObjectProvenance, OriginType, QueueKind, TypedQueueItem, TypedQueueStore,
+    },
     replay::ReplayEngine,
     repometer::{ImpactGraph, Outcome, OutcomeSeverity, OutcomeType, RepometerEngine},
     skills,
@@ -234,6 +237,12 @@ enum Commands {
         /// Explicit validator node alias or ID
         #[arg(long)]
         node: Option<String>,
+    },
+
+    /// Inspect segregated VWL queues (TRIAGE_QUEUE, SPEC_QUEUE, WORK_QUEUE, etc.)
+    Queue {
+        #[command(subcommand)]
+        cmd: QueueCommands,
     },
 
     /// View node wallet balance, liquid WORK, vesting schedule, and manage payouts/deposits
@@ -883,6 +892,12 @@ enum WorkerCommands {
         #[arg(long, default_value = "3")]
         poll_interval_secs: u64,
     },
+}
+
+#[derive(Subcommand)]
+enum QueueCommands {
+    /// List typed queue counts and pending slots
+    List,
 }
 
 #[derive(Subcommand)]
@@ -1727,18 +1742,56 @@ fn main() -> Result<()> {
         Commands::Triage { issue, node } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
             let registry = NodeRegistryStore::new(&repo_root);
+            let now = get_now_secs();
             let exec = registry.mint_execution(
                 &NodeResolutionRequest::new(node, Mode::Validator, Some(ValidatorRole::Triage)),
                 None,
                 None,
-                get_now_secs(),
+                now,
             )?;
+            let queue_store = TypedQueueStore::new(&repo_root);
+            let item = TypedQueueItem::new(
+                format!("Q-TRIAGE-{}", issue),
+                QueueKind::TriageQueue,
+                ObjectKind::IssueIntake,
+                format!("cli:triage:{}", issue),
+                ObjectProvenance::new(
+                    OriginType::ExternalHuman,
+                    "cli-operator",
+                    None,
+                    Some(exec.execution_id.clone()),
+                    format!("corr-{}", issue),
+                    issue.clone(),
+                )?,
+                issue.clone(),
+                now,
+            )?;
+            let outcome = queue_store.enqueue(&item)?;
             println!("VWL Triage Intake (Validator:triage):");
             println!("  Input Issue:  {}", issue);
             println!("  Node ID:      {}", exec.node_id);
             println!("  Execution ID: {}", exec.execution_id);
             println!("  Mode/Role:    {}:triage", exec.mode);
+            println!("  Queue:        TRIAGE_QUEUE ({:?})", outcome);
         }
+
+        Commands::Queue { cmd } => match cmd {
+            QueueCommands::List => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let store = TypedQueueStore::new(&repo_root);
+                println!("VWL Segregated Typed Queues:");
+                for q in QueueKind::all() {
+                    let all = store.list_queue(q)?;
+                    let pending = store.list_pending(q)?;
+                    println!(
+                        "  {:<18} | total={} | pending={}",
+                        q.as_str(),
+                        all.len(),
+                        pending.len()
+                    );
+                }
+            }
+        },
 
         Commands::Wallet { cmd } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
@@ -4962,6 +5015,30 @@ fn handle_spec_new(
             ledger.append_dependency(&dep_record)?;
             println!("Recorded dependency: {} requires {}", final_task.id, dep);
         }
+
+        // Route admitted Spec WorkUnit strictly into WORK_QUEUE (never TRIAGE_QUEUE)
+        let queue_store = TypedQueueStore::new(repo_root);
+        let q_item = TypedQueueItem::new(
+            format!("Q-WORK-{}", final_task.id),
+            QueueKind::WorkQueue,
+            ObjectKind::WorkUnit,
+            format!(
+                "spec:admit:{}:{}",
+                final_task.id,
+                final_task.compute_digest()
+            ),
+            ObjectProvenance::new(
+                OriginType::InternalSpec,
+                "spec-writer",
+                Some(final_task.id.clone()),
+                None,
+                format!("corr-{}", final_task.id),
+                final_task.id.clone(),
+            )?,
+            final_task.id.clone(),
+            get_now_secs(),
+        )?;
+        let _ = queue_store.enqueue(&q_item);
     }
 
     Ok(())

@@ -12,6 +12,7 @@ pub mod ledger;
 pub mod market;
 pub mod proof;
 pub mod protocol_profile;
+pub mod queues;
 pub mod replay;
 pub mod repometer;
 pub mod runtime_crypto;
@@ -55,6 +56,10 @@ pub use proof::{
 pub use protocol_profile::{
     ActivationState, CompatibilityVerdict, CryptoSuiteVersion, NodeProtocolCapabilities,
     PolicyPackageRef, ProtocolProfile,
+};
+pub use queues::{
+    IngestOutcome, ObjectKind, ObjectProvenance, OriginType, QueueItemStatus, QueueKind,
+    TypedQueueItem, TypedQueueStore,
 };
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{
