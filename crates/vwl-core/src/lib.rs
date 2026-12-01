@@ -15,6 +15,7 @@ pub mod protocol_profile;
 pub mod replay;
 pub mod repometer;
 pub mod runtime_crypto;
+pub mod runtime_ledger;
 pub mod skills;
 pub mod task;
 pub mod work_unit;
@@ -61,6 +62,10 @@ pub use repometer::{
 };
 pub use runtime_crypto::{
     EncryptedPayload, EncryptionKeypair, KeyDomain, KeyEnvelope, ProjectDataKey,
+};
+pub use runtime_ledger::{
+    CheckpointRecovery, LedgerSegment, RuntimeCheckpoint, RuntimeLedgerStore, SegmentEventInput,
+    VerifiedSegmentRecord,
 };
 pub use skills::{install_skill, list_skills, SkillDef, SKILLS};
 pub use task::{SkepticReviewVerdict, Task, TaskSkeptic};
