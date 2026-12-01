@@ -11,8 +11,11 @@ pub mod incident;
 pub mod ledger;
 pub mod market;
 pub mod proof;
+pub mod protocol_profile;
 pub mod replay;
 pub mod repometer;
+pub mod runtime_crypto;
+pub mod runtime_ledger;
 pub mod skills;
 pub mod task;
 pub mod work_unit;
@@ -48,10 +51,21 @@ pub use market::{Offer, ProjectManifest, Role};
 pub use proof::{
     Proof, ProofEvidence, ProofPremises, ProofType, Verdict, VerificationPlane, VisibilityProfile,
 };
+pub use protocol_profile::{
+    ActivationState, CompatibilityVerdict, CryptoSuiteVersion, NodeProtocolCapabilities,
+    PolicyPackageRef, ProtocolProfile,
+};
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{
     Attribution, AttributionConfidence, ImpactAssessment, ImpactGraph, ImpactState, Outcome,
     OutcomeSeverity, OutcomeType, RepometerEngine, RepometerMetrics,
+};
+pub use runtime_crypto::{
+    EncryptedPayload, EncryptionKeypair, KeyDomain, KeyEnvelope, ProjectDataKey,
+};
+pub use runtime_ledger::{
+    CheckpointRecovery, LedgerSegment, RuntimeCheckpoint, RuntimeLedgerStore, SegmentEventInput,
+    VerifiedSegmentRecord,
 };
 pub use skills::{install_skill, list_skills, SkillDef, SKILLS};
 pub use task::{SkepticReviewVerdict, Task, TaskSkeptic};

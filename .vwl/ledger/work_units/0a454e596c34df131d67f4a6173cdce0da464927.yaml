@@ -1,0 +1,9 @@
+task: B0-SEG-001
+commit: 0a454e596c34df131d67f4a6173cdce0da464927
+base: base_root
+commits:
+- sha: 0a454e596c34df131d67f4a6173cdce0da464927
+  role: implementation
+  actor: worker
+candidate: 0a454e596c34df131d67f4a6173cdce0da464927
+dependency_snapshot: sha256:34d63bb439e8d88c91577b89681b380c9aa42e98fa9670d1325434fe6e156f37

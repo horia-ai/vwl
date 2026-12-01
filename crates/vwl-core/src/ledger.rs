@@ -7,8 +7,36 @@ use crate::proof::Proof;
 use crate::repometer::{Attribution, Outcome};
 use crate::task::Task;
 use crate::work_unit::WorkUnit;
-use std::fs;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct LedgerChainEntry {
+    pub seq: u64,
+    pub kind: String,
+    pub object_id: String,
+    pub record_digest: String,
+    pub prev_chain_digest: String,
+    pub entry_digest: String,
+}
+
+impl LedgerChainEntry {
+    pub fn compute_digest(&self) -> String {
+        let mut hasher = Sha256::new();
+        hasher.update(self.seq.to_be_bytes());
+        hasher.update(self.kind.as_bytes());
+        hasher.update(b"|");
+        hasher.update(self.object_id.as_bytes());
+        hasher.update(b"|");
+        hasher.update(self.record_digest.as_bytes());
+        hasher.update(b"|");
+        hasher.update(self.prev_chain_digest.as_bytes());
+        hex::encode(hasher.finalize())
+    }
+}
 
 pub struct LocalLedger {
     root_dir: PathBuf,
@@ -49,7 +77,13 @@ impl LocalLedger {
             return Ok(()); // Idempotent
         }
 
-        fs::write(file_path, task.to_yaml()?)?;
+        let yaml = task.to_yaml()?;
+        fs::write(&file_path, &yaml)?;
+        self.append_chain_entry(
+            "task",
+            &digest,
+            &hex::encode(Sha256::digest(yaml.as_bytes())),
+        )?;
         Ok(())
     }
 
@@ -71,7 +105,13 @@ impl LocalLedger {
             return Ok(()); // Idempotent
         }
 
-        fs::write(file_path, wu.to_yaml()?)?;
+        let yaml = wu.to_yaml()?;
+        fs::write(&file_path, &yaml)?;
+        self.append_chain_entry(
+            "work_unit",
+            &wu.commit,
+            &hex::encode(Sha256::digest(yaml.as_bytes())),
+        )?;
         Ok(())
     }
 
@@ -86,7 +126,13 @@ impl LocalLedger {
             return Ok(()); // Idempotent
         }
 
-        fs::write(file_path, proof.to_yaml()?)?;
+        let yaml = proof.to_yaml()?;
+        fs::write(&file_path, &yaml)?;
+        self.append_chain_entry(
+            "proof",
+            &digest,
+            &hex::encode(Sha256::digest(yaml.as_bytes())),
+        )?;
         Ok(())
     }
 
@@ -495,5 +541,200 @@ impl LocalLedger {
         }
         incidents.sort_by(|a, b| a.outcome_id.cmp(&b.outcome_id));
         Ok(incidents)
+    }
+
+    fn append_chain_entry(&self, kind: &str, object_id: &str, record_digest: &str) -> Result<()> {
+        let chain_path = self.root_dir.join("chain.jsonl");
+        let (next_seq, prev_digest) = if chain_path.exists() {
+            let raw = fs::read_to_string(&chain_path)?;
+            let lines: Vec<&str> = raw.lines().filter(|l| !l.trim().is_empty()).collect();
+            if let Some(last_line) = lines.last() {
+                let last: LedgerChainEntry = serde_json::from_str(last_line)
+                    .map_err(|e| VwlError::SerializationError(e.to_string()))?;
+                (last.seq + 1, last.entry_digest)
+            } else {
+                (1, "GENESIS".to_string())
+            }
+        } else {
+            (1, "GENESIS".to_string())
+        };
+
+        let mut entry = LedgerChainEntry {
+            seq: next_seq,
+            kind: kind.to_string(),
+            object_id: object_id.to_string(),
+            record_digest: record_digest.to_string(),
+            prev_chain_digest: prev_digest,
+            entry_digest: String::new(),
+        };
+        entry.entry_digest = entry.compute_digest();
+        let line = serde_json::to_string(&entry)
+            .map_err(|e| VwlError::SerializationError(e.to_string()))?;
+
+        let mut f = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(chain_path)?;
+        writeln!(f, "{}", line)?;
+        f.sync_all()?;
+        Ok(())
+    }
+
+    pub fn verify_integrity(&self) -> Result<()> {
+        fn is_hex64(s: &str) -> bool {
+            s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+        }
+
+        // 1. Verify content-addressed Task digests match their filenames
+        let tasks_dir = self.root_dir.join("tasks");
+        if tasks_dir.exists() {
+            for entry in fs::read_dir(&tasks_dir)? {
+                let entry = entry?;
+                let path = entry.path();
+                if path.extension().is_some_and(|e| e == "yaml") {
+                    if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                        if is_hex64(stem) {
+                            let content = fs::read_to_string(&path)?;
+                            let task = Task::from_yaml(&content)?;
+                            if task.compute_digest() != stem {
+                                return Err(VwlError::ReplayDivergence(format!(
+                                    "INTEGRITY_FAILURE: Task file '{}' digest mismatch (computed {})",
+                                    stem,
+                                    task.compute_digest()
+                                )));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Verify content-addressed Proof digests match their filenames
+        let proofs_dir = self.root_dir.join("proofs");
+        if proofs_dir.exists() {
+            for entry in fs::read_dir(&proofs_dir)? {
+                let entry = entry?;
+                let path = entry.path();
+                if path.extension().is_some_and(|e| e == "yaml") {
+                    if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                        if is_hex64(stem) {
+                            let content = fs::read_to_string(&path)?;
+                            let proof = Proof::from_yaml(&content)?;
+                            if proof.compute_digest() != stem {
+                                return Err(VwlError::ReplayDivergence(format!(
+                                    "INTEGRITY_FAILURE: Proof file '{}' digest mismatch (computed {})",
+                                    stem,
+                                    proof.compute_digest()
+                                )));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Verify append-only authenticated chain.jsonl if present
+        let chain_path = self.root_dir.join("chain.jsonl");
+        if chain_path.exists() {
+            let raw = fs::read_to_string(&chain_path)?;
+            let mut expected_prev = "GENESIS".to_string();
+            for (idx, line) in raw.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+                let entry: LedgerChainEntry = serde_json::from_str(line).map_err(|e| {
+                    VwlError::ReplayDivergence(format!(
+                        "INTEGRITY_FAILURE: Invalid chain entry: {}",
+                        e
+                    ))
+                })?;
+                let expected_seq = (idx as u64) + 1;
+                if entry.seq != expected_seq || entry.prev_chain_digest != expected_prev {
+                    return Err(VwlError::ReplayDivergence(format!(
+                        "INTEGRITY_FAILURE: Ledger chain sequence/link mismatch at seq {}",
+                        entry.seq
+                    )));
+                }
+                if entry.compute_digest() != entry.entry_digest {
+                    return Err(VwlError::ReplayDivergence(format!(
+                        "INTEGRITY_FAILURE: Ledger chain entry digest mismatch at seq {}",
+                        entry.seq
+                    )));
+                }
+
+                let subdir = match entry.kind.as_str() {
+                    "task" => "tasks",
+                    "work_unit" => "work_units",
+                    "proof" => "proofs",
+                    _ => "",
+                };
+                if !subdir.is_empty() {
+                    let obj_path = self
+                        .root_dir
+                        .join(subdir)
+                        .join(format!("{}.yaml", entry.object_id));
+                    let bytes = fs::read(&obj_path).map_err(|_| {
+                        VwlError::ReplayDivergence(format!(
+                            "INTEGRITY_FAILURE: Chained {} '{}' missing on disk",
+                            entry.kind, entry.object_id
+                        ))
+                    })?;
+                    let actual_digest = hex::encode(Sha256::digest(&bytes));
+                    if actual_digest != entry.record_digest {
+                        return Err(VwlError::ReplayDivergence(format!(
+                            "INTEGRITY_FAILURE: Chained {} '{}' content hash mismatch",
+                            entry.kind, entry.object_id
+                        )));
+                    }
+                }
+                expected_prev = entry.entry_digest;
+            }
+        }
+
+        // 4. Verify runtime_ledger committed segment chain if present
+        if let Some(vwl_dir) = self.root_dir.parent() {
+            let segs_dir = vwl_dir.join("runtime_ledger").join("segments");
+            if segs_dir.exists() {
+                let mut entries: Vec<_> = fs::read_dir(&segs_dir)?
+                    .filter_map(|e| e.ok())
+                    .filter(|e| {
+                        e.path()
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .is_some_and(|n| n.ends_with(".seg.yaml"))
+                    })
+                    .collect();
+                entries.sort_by_key(|e| e.file_name());
+                let mut segs: Vec<crate::runtime_ledger::LedgerSegment> = Vec::new();
+                for e in entries {
+                    let content = fs::read_to_string(e.path())?;
+                    let s: crate::runtime_ledger::LedgerSegment = serde_yaml::from_str(&content)
+                        .map_err(|err| {
+                            VwlError::ReplayDivergence(format!(
+                                "INTEGRITY_FAILURE: Corrupt runtime segment: {}",
+                                err
+                            ))
+                        })?;
+                    segs.push(s);
+                }
+                segs.sort_by_key(|s| s.seq);
+                let mut expected_prev = "GENESIS".to_string();
+                for (idx, s) in segs.iter().enumerate() {
+                    let expected_seq = (idx as u64) + 1;
+                    if s.seq != expected_seq || s.prev_segment_digest != expected_prev {
+                        return Err(VwlError::ReplayDivergence(format!(
+                            "INTEGRITY_FAILURE: Runtime segment chain break at seq {}",
+                            s.seq
+                        )));
+                    }
+                    if s.compute_digest() != s.segment_digest {
+                        return Err(VwlError::ReplayDivergence(format!(
+                            "INTEGRITY_FAILURE: Runtime segment {} digest mismatch",
+                            s.seq
+                        )));
+                    }
+                    expected_prev = s.segment_digest.clone();
+                }
+            }
+        }
+
+        Ok(())
     }
 }

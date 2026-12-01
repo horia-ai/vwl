@@ -19,6 +19,8 @@ pub struct ReplayState {
     pub total_incidents: usize,
     #[serde(default)]
     pub active_barriers: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protocol_profile_digest: Option<String>,
 }
 
 pub struct ReplayEngine;
@@ -31,6 +33,7 @@ impl ReplayEngine {
     pub fn replay(repo_root: &Path) -> Result<ReplayState> {
         let repo_info = GitInspector::inspect(repo_root)?;
         let ledger = LocalLedger::new(repo_root)?;
+        ledger.verify_integrity()?;
 
         let graph = ledger.get_task_graph()?;
         graph.validate_no_cycles()?;
@@ -85,6 +88,10 @@ impl ReplayEngine {
         active_barriers.sort();
         active_barriers.dedup();
 
+        let protocol_profile_digest = crate::protocol_profile::ProtocolProfile::load(repo_root)
+            .ok()
+            .map(|p| p.compute_digest());
+
         Ok(ReplayState {
             total_tasks: graph.tasks.len(),
             confirmed_work_units: confirmed_wus,
@@ -95,6 +102,7 @@ impl ReplayEngine {
             active_regressions,
             total_incidents: incidents.len(),
             active_barriers,
+            protocol_profile_digest,
         })
     }
 }

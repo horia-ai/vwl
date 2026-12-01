@@ -1,0 +1,9 @@
+task: B0-CRYPTO-001
+commit: c6ea6844b3b487cf580bd49a59bfcbf57c18ed20
+base: base_root
+commits:
+- sha: c6ea6844b3b487cf580bd49a59bfcbf57c18ed20
+  role: implementation
+  actor: worker
+candidate: c6ea6844b3b487cf580bd49a59bfcbf57c18ed20
+dependency_snapshot: sha256:82354d642e7fb73eb6067e42e662ee0e7d1d0040199fe2f29b08f979449f5629

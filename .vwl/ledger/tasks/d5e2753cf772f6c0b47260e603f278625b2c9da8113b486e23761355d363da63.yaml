@@ -1,0 +1,5 @@
+id: B0-AUTH-001
+objective: Implement authenticated tamper-detectable ledger segment chain verification during ReplayEngine::replay (#249)
+acceptance:
+- cargo test -p vwl-core test_replay_detects_tampered_record
+base: f1e7faa4b2f166c091ced1a0ae2371138627ab6f

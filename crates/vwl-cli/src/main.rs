@@ -18,6 +18,7 @@ use vwl_core::{
     },
     ledger::LocalLedger,
     proof::{Proof, ProofType, Verdict, VerificationPlane, VisibilityProfile},
+    protocol_profile::{NodeProtocolCapabilities, ProtocolProfile},
     replay::ReplayEngine,
     repometer::{ImpactGraph, Outcome, OutcomeSeverity, OutcomeType, RepometerEngine},
     skills,
@@ -1013,6 +1014,18 @@ fn main() -> Result<()> {
                     .as_deref()
                     .unwrap_or("none (head is provisional)")
             );
+            if let Ok(profile) = ProtocolProfile::load(&info.root) {
+                let compat =
+                    profile.check_compatibility(&NodeProtocolCapabilities::current_binary());
+                println!(
+                    "  ProtocolProfile: epoch={} | compatibility={} | digest={}",
+                    profile.protocol_epoch,
+                    compat.label(),
+                    &profile.compute_digest()[..16]
+                );
+            } else {
+                println!("  ProtocolProfile: not initialized (run 'vwl init')");
+            }
         }
 
         Commands::Init {
@@ -1058,6 +1071,7 @@ fn main() -> Result<()> {
                 );
                 let _ = fs::write(project_yaml, manifest_content);
             }
+            let _ = ProtocolProfile::load_or_create(&repo_root)?;
 
             println!("=== VWL REPOSITORY INITIALIZATION COMPLETE ===");
             println!("  Project Name:      {}", manifest.project);
@@ -1799,6 +1813,14 @@ fn main() -> Result<()> {
             ttl_secs,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let profile = ProtocolProfile::load_or_create(&repo_root)?;
+            let compat = profile.check_compatibility(&NodeProtocolCapabilities::current_binary());
+            if !compat.can_claim() {
+                return Err(VwlError::InvalidTask(format!(
+                    "Cannot acquire claim under ProtocolProfile: {:?}",
+                    compat
+                )));
+            }
             let ledger = LocalLedger::new(&repo_root)?;
             let mut graph = ledger.get_task_graph()?;
             let now = get_now_secs();
@@ -3137,6 +3159,7 @@ fn handle_bootstrap(
     // Step 1: Detect language stack and generate .vwl/gates.yaml
     let vwl_dir = repo_root.join(".vwl");
     fs::create_dir_all(&vwl_dir)?;
+    let _ = ProtocolProfile::load_or_create(repo_root)?;
     let gates_file = vwl_dir.join("gates.yaml");
 
     // Auto-provision missing node_modules if package.json exists
@@ -4742,7 +4765,7 @@ fn handle_spec_new(
         );
 
         for dep in &dependencies {
-            let dep_record = TaskDependency::new(&final_task.id, dep, DependencyKind::Requires);
+            let dep_record = TaskDependency::new(dep, &final_task.id, DependencyKind::Requires);
             ledger.append_dependency(&dep_record)?;
             println!("Recorded dependency: {} requires {}", final_task.id, dep);
         }

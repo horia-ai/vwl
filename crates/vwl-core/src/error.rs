@@ -32,6 +32,9 @@ pub enum VwlError {
     #[error("Incident error: {0}")]
     IncidentError(String),
 
+    #[error("Crypto error: {0}")]
+    CryptoError(String),
+
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
 }
