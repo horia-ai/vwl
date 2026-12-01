@@ -1,0 +1,994 @@
+[
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace NodeProtocolCapabilities::current_binary -> Self with Default::default()\n@@ -75,23 +75,17 @@\n     pub supported_epoch_max: u64,\n     pub supported_ledger_schema_max: u64,\n     pub supported_receipt_schema_max: u64,\n     pub supported_crypto_suites: Vec<String>,\n }\n \n impl NodeProtocolCapabilities {\n     pub fn current_binary() -> Self {\n-        Self {\n-            supported_epoch_min: 1,\n-            supported_epoch_max: CURRENT_EPOCH,\n-            supported_ledger_schema_max: CURRENT_LEDGER_SCHEMA,\n-            supported_receipt_schema_max: CURRENT_RECEIPT_SCHEMA,\n-            supported_crypto_suites: vec![\"chacha20poly1305\".to_string()],\n-        }\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n #[derive(Debug, Clone, PartialEq, Eq)]\n pub enum CompatibilityVerdict {\n     Compatible,\n     ReadOnlyCompatible { reason: String },\n     UpgradeRequired { reason: String },\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "NodeProtocolCapabilities::current_binary",
+      "return_type": "-> Self",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 90
+        },
+        "start": {
+          "column": 5,
+          "line": 82
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:83:9: replace NodeProtocolCapabilities::current_binary -> Self with Default::default()",
+    "package": "vwl-core",
+    "replacement": "Default::default()",
+    "span": {
+      "end": {
+        "column": 10,
+        "line": 89
+      },
+      "start": {
+        "column": 9,
+        "line": 83
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace CompatibilityVerdict::can_claim -> bool with true\n@@ -95,17 +95,17 @@\n     Compatible,\n     ReadOnlyCompatible { reason: String },\n     UpgradeRequired { reason: String },\n     ProfileUnsupported { reason: String },\n }\n \n impl CompatibilityVerdict {\n     pub fn can_claim(&self) -> bool {\n-        matches!(self, CompatibilityVerdict::Compatible)\n+        true /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn label(&self) -> &'static str {\n         match self {\n             CompatibilityVerdict::Compatible => \"Compatible\",\n             CompatibilityVerdict::ReadOnlyCompatible { .. } => \"ReadOnlyCompatible\",\n             CompatibilityVerdict::UpgradeRequired { .. } => \"UpgradeRequired\",\n             CompatibilityVerdict::ProfileUnsupported { .. } => \"ProfileUnsupported\",\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "CompatibilityVerdict::can_claim",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 104
+        },
+        "start": {
+          "column": 5,
+          "line": 102
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:103:9: replace CompatibilityVerdict::can_claim -> bool with true",
+    "package": "vwl-core",
+    "replacement": "true",
+    "span": {
+      "end": {
+        "column": 57,
+        "line": 103
+      },
+      "start": {
+        "column": 9,
+        "line": 103
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace CompatibilityVerdict::can_claim -> bool with false\n@@ -95,17 +95,17 @@\n     Compatible,\n     ReadOnlyCompatible { reason: String },\n     UpgradeRequired { reason: String },\n     ProfileUnsupported { reason: String },\n }\n \n impl CompatibilityVerdict {\n     pub fn can_claim(&self) -> bool {\n-        matches!(self, CompatibilityVerdict::Compatible)\n+        false /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn label(&self) -> &'static str {\n         match self {\n             CompatibilityVerdict::Compatible => \"Compatible\",\n             CompatibilityVerdict::ReadOnlyCompatible { .. } => \"ReadOnlyCompatible\",\n             CompatibilityVerdict::UpgradeRequired { .. } => \"UpgradeRequired\",\n             CompatibilityVerdict::ProfileUnsupported { .. } => \"ProfileUnsupported\",\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "CompatibilityVerdict::can_claim",
+      "return_type": "-> bool",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 104
+        },
+        "start": {
+          "column": 5,
+          "line": 102
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:103:9: replace CompatibilityVerdict::can_claim -> bool with false",
+    "package": "vwl-core",
+    "replacement": "false",
+    "span": {
+      "end": {
+        "column": 57,
+        "line": 103
+      },
+      "start": {
+        "column": 9,
+        "line": 103
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace CompatibilityVerdict::label -> &'static str with \"\"\n@@ -99,22 +99,17 @@\n }\n \n impl CompatibilityVerdict {\n     pub fn can_claim(&self) -> bool {\n         matches!(self, CompatibilityVerdict::Compatible)\n     }\n \n     pub fn label(&self) -> &'static str {\n-        match self {\n-            CompatibilityVerdict::Compatible => \"Compatible\",\n-            CompatibilityVerdict::ReadOnlyCompatible { .. } => \"ReadOnlyCompatible\",\n-            CompatibilityVerdict::UpgradeRequired { .. } => \"UpgradeRequired\",\n-            CompatibilityVerdict::ProfileUnsupported { .. } => \"ProfileUnsupported\",\n-        }\n+        \"\" /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n impl ProtocolProfile {\n     pub fn bootstrap_default() -> Self {\n         Self {\n             protocol_epoch: CURRENT_EPOCH,\n             core_protocol_min: 1,\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "CompatibilityVerdict::label",
+      "return_type": "-> &'static str",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 113
+        },
+        "start": {
+          "column": 5,
+          "line": 106
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:107:9: replace CompatibilityVerdict::label -> &'static str with \"\"",
+    "package": "vwl-core",
+    "replacement": "\"\"",
+    "span": {
+      "end": {
+        "column": 10,
+        "line": 112
+      },
+      "start": {
+        "column": 9,
+        "line": 107
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace CompatibilityVerdict::label -> &'static str with \"xyzzy\"\n@@ -99,22 +99,17 @@\n }\n \n impl CompatibilityVerdict {\n     pub fn can_claim(&self) -> bool {\n         matches!(self, CompatibilityVerdict::Compatible)\n     }\n \n     pub fn label(&self) -> &'static str {\n-        match self {\n-            CompatibilityVerdict::Compatible => \"Compatible\",\n-            CompatibilityVerdict::ReadOnlyCompatible { .. } => \"ReadOnlyCompatible\",\n-            CompatibilityVerdict::UpgradeRequired { .. } => \"UpgradeRequired\",\n-            CompatibilityVerdict::ProfileUnsupported { .. } => \"ProfileUnsupported\",\n-        }\n+        \"xyzzy\" /* ~ changed by cargo-mutants ~ */\n     }\n }\n \n impl ProtocolProfile {\n     pub fn bootstrap_default() -> Self {\n         Self {\n             protocol_epoch: CURRENT_EPOCH,\n             core_protocol_min: 1,\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "CompatibilityVerdict::label",
+      "return_type": "-> &'static str",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 113
+        },
+        "start": {
+          "column": 5,
+          "line": 106
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:107:9: replace CompatibilityVerdict::label -> &'static str with \"xyzzy\"",
+    "package": "vwl-core",
+    "replacement": "\"xyzzy\"",
+    "span": {
+      "end": {
+        "column": 10,
+        "line": 112
+      },
+      "start": {
+        "column": 9,
+        "line": 107
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace ProtocolProfile::bootstrap_default -> Self with Default::default()\n@@ -110,30 +110,17 @@\n             CompatibilityVerdict::UpgradeRequired { .. } => \"UpgradeRequired\",\n             CompatibilityVerdict::ProfileUnsupported { .. } => \"ProfileUnsupported\",\n         }\n     }\n }\n \n impl ProtocolProfile {\n     pub fn bootstrap_default() -> Self {\n-        Self {\n-            protocol_epoch: CURRENT_EPOCH,\n-            core_protocol_min: 1,\n-            core_protocol_max: CURRENT_EPOCH,\n-            base_policy_package: PolicyPackageRef::default(),\n-            ledger_schema_version: CURRENT_LEDGER_SCHEMA,\n-            receipt_schema_version: CURRENT_RECEIPT_SCHEMA,\n-            crypto_suite: CryptoSuiteVersion::default(),\n-            roleplan_composition_version: 1,\n-            decision_policy_version: 1,\n-            license_policy: ActivationState::Inactive,\n-            economic_policy: ActivationState::Inactive,\n-            migration_state: \"none\".to_string(),\n-        }\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn compute_digest(&self) -> String {\n         let mut hasher = Sha256::new();\n         hasher.update(self.protocol_epoch.to_be_bytes());\n         hasher.update(self.core_protocol_min.to_be_bytes());\n         hasher.update(self.core_protocol_max.to_be_bytes());\n         hasher.update(self.base_policy_package.id.as_bytes());\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::bootstrap_default",
+      "return_type": "-> Self",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 132
+        },
+        "start": {
+          "column": 5,
+          "line": 117
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:118:9: replace ProtocolProfile::bootstrap_default -> Self with Default::default()",
+    "package": "vwl-core",
+    "replacement": "Default::default()",
+    "span": {
+      "end": {
+        "column": 10,
+        "line": 131
+      },
+      "start": {
+        "column": 9,
+        "line": 118
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace ProtocolProfile::compute_digest -> String with String::new()\n@@ -127,50 +127,17 @@\n             decision_policy_version: 1,\n             license_policy: ActivationState::Inactive,\n             economic_policy: ActivationState::Inactive,\n             migration_state: \"none\".to_string(),\n         }\n     }\n \n     pub fn compute_digest(&self) -> String {\n-        let mut hasher = Sha256::new();\n-        hasher.update(self.protocol_epoch.to_be_bytes());\n-        hasher.update(self.core_protocol_min.to_be_bytes());\n-        hasher.update(self.core_protocol_max.to_be_bytes());\n-        hasher.update(self.base_policy_package.id.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.base_policy_package.version.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.base_policy_package.digest.as_bytes());\n-        hasher.update(self.ledger_schema_version.to_be_bytes());\n-        hasher.update(self.receipt_schema_version.to_be_bytes());\n-        hasher.update(self.crypto_suite.aead.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.crypto_suite.key_wrap.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.crypto_suite.compression.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.crypto_suite.hash.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.crypto_suite.signature.as_bytes());\n-        hasher.update(self.roleplan_composition_version.to_be_bytes());\n-        hasher.update(self.decision_policy_version.to_be_bytes());\n-        let lic = match self.license_policy {\n-            ActivationState::Inactive => b\"inactive\" as &[u8],\n-            ActivationState::Active => b\"active\" as &[u8],\n-        };\n-        let econ = match self.economic_policy {\n-            ActivationState::Inactive => b\"inactive\" as &[u8],\n-            ActivationState::Active => b\"active\" as &[u8],\n-        };\n-        hasher.update(lic);\n-        hasher.update(econ);\n-        hasher.update(self.migration_state.as_bytes());\n-        hex::encode(hasher.finalize())\n+        String::new() /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn check_compatibility(&self, caps: &NodeProtocolCapabilities) -> CompatibilityVerdict {\n         if !caps\n             .supported_crypto_suites\n             .iter()\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::compute_digest",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 169
+        },
+        "start": {
+          "column": 5,
+          "line": 134
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:135:9: replace ProtocolProfile::compute_digest -> String with String::new()",
+    "package": "vwl-core",
+    "replacement": "String::new()",
+    "span": {
+      "end": {
+        "column": 39,
+        "line": 168
+      },
+      "start": {
+        "column": 9,
+        "line": 135
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace ProtocolProfile::compute_digest -> String with \"xyzzy\".into()\n@@ -127,50 +127,17 @@\n             decision_policy_version: 1,\n             license_policy: ActivationState::Inactive,\n             economic_policy: ActivationState::Inactive,\n             migration_state: \"none\".to_string(),\n         }\n     }\n \n     pub fn compute_digest(&self) -> String {\n-        let mut hasher = Sha256::new();\n-        hasher.update(self.protocol_epoch.to_be_bytes());\n-        hasher.update(self.core_protocol_min.to_be_bytes());\n-        hasher.update(self.core_protocol_max.to_be_bytes());\n-        hasher.update(self.base_policy_package.id.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.base_policy_package.version.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.base_policy_package.digest.as_bytes());\n-        hasher.update(self.ledger_schema_version.to_be_bytes());\n-        hasher.update(self.receipt_schema_version.to_be_bytes());\n-        hasher.update(self.crypto_suite.aead.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.crypto_suite.key_wrap.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.crypto_suite.compression.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.crypto_suite.hash.as_bytes());\n-        hasher.update(b\"|\");\n-        hasher.update(self.crypto_suite.signature.as_bytes());\n-        hasher.update(self.roleplan_composition_version.to_be_bytes());\n-        hasher.update(self.decision_policy_version.to_be_bytes());\n-        let lic = match self.license_policy {\n-            ActivationState::Inactive => b\"inactive\" as &[u8],\n-            ActivationState::Active => b\"active\" as &[u8],\n-        };\n-        let econ = match self.economic_policy {\n-            ActivationState::Inactive => b\"inactive\" as &[u8],\n-            ActivationState::Active => b\"active\" as &[u8],\n-        };\n-        hasher.update(lic);\n-        hasher.update(econ);\n-        hasher.update(self.migration_state.as_bytes());\n-        hex::encode(hasher.finalize())\n+        \"xyzzy\".into() /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn check_compatibility(&self, caps: &NodeProtocolCapabilities) -> CompatibilityVerdict {\n         if !caps\n             .supported_crypto_suites\n             .iter()\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::compute_digest",
+      "return_type": "-> String",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 169
+        },
+        "start": {
+          "column": 5,
+          "line": 134
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:135:9: replace ProtocolProfile::compute_digest -> String with \"xyzzy\".into()",
+    "package": "vwl-core",
+    "replacement": "\"xyzzy\".into()",
+    "span": {
+      "end": {
+        "column": 39,
+        "line": 168
+      },
+      "start": {
+        "column": 9,
+        "line": 135
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace ProtocolProfile::check_compatibility -> CompatibilityVerdict with Default::default()\n@@ -164,61 +164,17 @@\n         };\n         hasher.update(lic);\n         hasher.update(econ);\n         hasher.update(self.migration_state.as_bytes());\n         hex::encode(hasher.finalize())\n     }\n \n     pub fn check_compatibility(&self, caps: &NodeProtocolCapabilities) -> CompatibilityVerdict {\n-        if !caps\n-            .supported_crypto_suites\n-            .iter()\n-            .any(|s| s == &self.crypto_suite.aead)\n-        {\n-            return CompatibilityVerdict::ProfileUnsupported {\n-                reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n-            };\n-        }\n-\n-        if self.ledger_schema_version > caps.supported_ledger_schema_max\n-            || self.receipt_schema_version > caps.supported_receipt_schema_max\n-        {\n-            return CompatibilityVerdict::ProfileUnsupported {\n-                reason: format!(\n-                    \"Schema version (ledger={}, receipt={}) exceeds node support (ledger<={}, receipt<={})\",\n-                    self.ledger_schema_version,\n-                    self.receipt_schema_version,\n-                    caps.supported_ledger_schema_max,\n-                    caps.supported_receipt_schema_max\n-                ),\n-            };\n-        }\n-\n-        if self.protocol_epoch > caps.supported_epoch_max {\n-            return CompatibilityVerdict::UpgradeRequired {\n-                reason: format!(\n-                    \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n-                    self.protocol_epoch, caps.supported_epoch_max\n-                ),\n-            };\n-        }\n-\n-        if self.protocol_epoch < caps.supported_epoch_min\n-            || self.core_protocol_max < caps.supported_epoch_min\n-        {\n-            return CompatibilityVerdict::ReadOnlyCompatible {\n-                reason: format!(\n-                    \"Historical epoch {} predates active claim epoch minimum {}; read/replay only\",\n-                    self.protocol_epoch, caps.supported_epoch_min\n-                ),\n-            };\n-        }\n-\n-        CompatibilityVerdict::Compatible\n+        Default::default() /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn load(repo_root: &Path) -> Result<Self> {\n         let path = repo_root.join(\".vwl\").join(\"protocol_profile.yaml\");\n         let content = fs::read_to_string(path)?;\n         serde_yaml::from_str(&content).map_err(|e| VwlError::SerializationError(e.to_string()))\n     }\n \n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:172:9: replace ProtocolProfile::check_compatibility -> CompatibilityVerdict with Default::default()",
+    "package": "vwl-core",
+    "replacement": "Default::default()",
+    "span": {
+      "end": {
+        "column": 41,
+        "line": 216
+      },
+      "start": {
+        "column": 9,
+        "line": 172
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ delete ! in ProtocolProfile::check_compatibility\n@@ -164,17 +164,17 @@\n         };\n         hasher.update(lic);\n         hasher.update(econ);\n         hasher.update(self.migration_state.as_bytes());\n         hex::encode(hasher.finalize())\n     }\n \n     pub fn check_compatibility(&self, caps: &NodeProtocolCapabilities) -> CompatibilityVerdict {\n-        if !caps\n+        if  /* ~ changed by cargo-mutants ~ */caps\n             .supported_crypto_suites\n             .iter()\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n             };\n         }\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "UnaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:172:12: delete ! in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "",
+    "span": {
+      "end": {
+        "column": 13,
+        "line": 172
+      },
+      "start": {
+        "column": 12,
+        "line": 172
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace == with != in ProtocolProfile::check_compatibility\n@@ -167,17 +167,17 @@\n         hasher.update(self.migration_state.as_bytes());\n         hex::encode(hasher.finalize())\n     }\n \n     pub fn check_compatibility(&self, caps: &NodeProtocolCapabilities) -> CompatibilityVerdict {\n         if !caps\n             .supported_crypto_suites\n             .iter()\n-            .any(|s| s == &self.crypto_suite.aead)\n+            .any(|s| s != /* ~ changed by cargo-mutants ~ */ &self.crypto_suite.aead)\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n             };\n         }\n \n         if self.ledger_schema_version > caps.supported_ledger_schema_max\n             || self.receipt_schema_version > caps.supported_receipt_schema_max\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:175:24: replace == with != in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "!=",
+    "span": {
+      "end": {
+        "column": 26,
+        "line": 175
+      },
+      "start": {
+        "column": 24,
+        "line": 175
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace || with && in ProtocolProfile::check_compatibility\n@@ -175,17 +175,17 @@\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n             };\n         }\n \n         if self.ledger_schema_version > caps.supported_ledger_schema_max\n-            || self.receipt_schema_version > caps.supported_receipt_schema_max\n+            && /* ~ changed by cargo-mutants ~ */ self.receipt_schema_version > caps.supported_receipt_schema_max\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\n                     \"Schema version (ledger={}, receipt={}) exceeds node support (ledger<={}, receipt<={})\",\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n                     caps.supported_receipt_schema_max\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:183:13: replace || with && in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 15,
+        "line": 183
+      },
+      "start": {
+        "column": 13,
+        "line": 183
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace > with == in ProtocolProfile::check_compatibility\n@@ -174,17 +174,17 @@\n             .iter()\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n             };\n         }\n \n-        if self.ledger_schema_version > caps.supported_ledger_schema_max\n+        if self.ledger_schema_version == /* ~ changed by cargo-mutants ~ */ caps.supported_ledger_schema_max\n             || self.receipt_schema_version > caps.supported_receipt_schema_max\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\n                     \"Schema version (ledger={}, receipt={}) exceeds node support (ledger<={}, receipt<={})\",\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:182:39: replace > with == in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 40,
+        "line": 182
+      },
+      "start": {
+        "column": 39,
+        "line": 182
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace > with < in ProtocolProfile::check_compatibility\n@@ -174,17 +174,17 @@\n             .iter()\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n             };\n         }\n \n-        if self.ledger_schema_version > caps.supported_ledger_schema_max\n+        if self.ledger_schema_version < /* ~ changed by cargo-mutants ~ */ caps.supported_ledger_schema_max\n             || self.receipt_schema_version > caps.supported_receipt_schema_max\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\n                     \"Schema version (ledger={}, receipt={}) exceeds node support (ledger<={}, receipt<={})\",\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:182:39: replace > with < in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 40,
+        "line": 182
+      },
+      "start": {
+        "column": 39,
+        "line": 182
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace > with >= in ProtocolProfile::check_compatibility\n@@ -174,17 +174,17 @@\n             .iter()\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n             };\n         }\n \n-        if self.ledger_schema_version > caps.supported_ledger_schema_max\n+        if self.ledger_schema_version >= /* ~ changed by cargo-mutants ~ */ caps.supported_ledger_schema_max\n             || self.receipt_schema_version > caps.supported_receipt_schema_max\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\n                     \"Schema version (ledger={}, receipt={}) exceeds node support (ledger<={}, receipt<={})\",\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:182:39: replace > with >= in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": ">=",
+    "span": {
+      "end": {
+        "column": 40,
+        "line": 182
+      },
+      "start": {
+        "column": 39,
+        "line": 182
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace > with == in ProtocolProfile::check_compatibility\n@@ -175,17 +175,17 @@\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n             };\n         }\n \n         if self.ledger_schema_version > caps.supported_ledger_schema_max\n-            || self.receipt_schema_version > caps.supported_receipt_schema_max\n+            || self.receipt_schema_version == /* ~ changed by cargo-mutants ~ */ caps.supported_receipt_schema_max\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\n                     \"Schema version (ledger={}, receipt={}) exceeds node support (ledger<={}, receipt<={})\",\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n                     caps.supported_receipt_schema_max\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:183:44: replace > with == in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 45,
+        "line": 183
+      },
+      "start": {
+        "column": 44,
+        "line": 183
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace > with < in ProtocolProfile::check_compatibility\n@@ -175,17 +175,17 @@\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n             };\n         }\n \n         if self.ledger_schema_version > caps.supported_ledger_schema_max\n-            || self.receipt_schema_version > caps.supported_receipt_schema_max\n+            || self.receipt_schema_version < /* ~ changed by cargo-mutants ~ */ caps.supported_receipt_schema_max\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\n                     \"Schema version (ledger={}, receipt={}) exceeds node support (ledger<={}, receipt<={})\",\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n                     caps.supported_receipt_schema_max\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:183:44: replace > with < in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 45,
+        "line": 183
+      },
+      "start": {
+        "column": 44,
+        "line": 183
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace > with >= in ProtocolProfile::check_compatibility\n@@ -175,17 +175,17 @@\n             .any(|s| s == &self.crypto_suite.aead)\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\"Unsupported AEAD crypto suite '{}'\", self.crypto_suite.aead),\n             };\n         }\n \n         if self.ledger_schema_version > caps.supported_ledger_schema_max\n-            || self.receipt_schema_version > caps.supported_receipt_schema_max\n+            || self.receipt_schema_version >= /* ~ changed by cargo-mutants ~ */ caps.supported_receipt_schema_max\n         {\n             return CompatibilityVerdict::ProfileUnsupported {\n                 reason: format!(\n                     \"Schema version (ledger={}, receipt={}) exceeds node support (ledger<={}, receipt<={})\",\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n                     caps.supported_receipt_schema_max\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:183:44: replace > with >= in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": ">=",
+    "span": {
+      "end": {
+        "column": 45,
+        "line": 183
+      },
+      "start": {
+        "column": 44,
+        "line": 183
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace > with == in ProtocolProfile::check_compatibility\n@@ -188,17 +188,17 @@\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n                     caps.supported_receipt_schema_max\n                 ),\n             };\n         }\n \n-        if self.protocol_epoch > caps.supported_epoch_max {\n+        if self.protocol_epoch == /* ~ changed by cargo-mutants ~ */ caps.supported_epoch_max {\n             return CompatibilityVerdict::UpgradeRequired {\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:196:32: replace > with == in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 196
+      },
+      "start": {
+        "column": 32,
+        "line": 196
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace > with < in ProtocolProfile::check_compatibility\n@@ -188,17 +188,17 @@\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n                     caps.supported_receipt_schema_max\n                 ),\n             };\n         }\n \n-        if self.protocol_epoch > caps.supported_epoch_max {\n+        if self.protocol_epoch < /* ~ changed by cargo-mutants ~ */ caps.supported_epoch_max {\n             return CompatibilityVerdict::UpgradeRequired {\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:196:32: replace > with < in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 196
+      },
+      "start": {
+        "column": 32,
+        "line": 196
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace > with >= in ProtocolProfile::check_compatibility\n@@ -188,17 +188,17 @@\n                     self.ledger_schema_version,\n                     self.receipt_schema_version,\n                     caps.supported_ledger_schema_max,\n                     caps.supported_receipt_schema_max\n                 ),\n             };\n         }\n \n-        if self.protocol_epoch > caps.supported_epoch_max {\n+        if self.protocol_epoch >= /* ~ changed by cargo-mutants ~ */ caps.supported_epoch_max {\n             return CompatibilityVerdict::UpgradeRequired {\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:196:32: replace > with >= in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": ">=",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 196
+      },
+      "start": {
+        "column": 32,
+        "line": 196
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace || with && in ProtocolProfile::check_compatibility\n@@ -198,17 +198,17 @@\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n         if self.protocol_epoch < caps.supported_epoch_min\n-            || self.core_protocol_max < caps.supported_epoch_min\n+            && /* ~ changed by cargo-mutants ~ */ self.core_protocol_max < caps.supported_epoch_min\n         {\n             return CompatibilityVerdict::ReadOnlyCompatible {\n                 reason: format!(\n                     \"Historical epoch {} predates active claim epoch minimum {}; read/replay only\",\n                     self.protocol_epoch, caps.supported_epoch_min\n                 ),\n             };\n         }\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:206:13: replace || with && in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "&&",
+    "span": {
+      "end": {
+        "column": 15,
+        "line": 206
+      },
+      "start": {
+        "column": 13,
+        "line": 206
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace < with == in ProtocolProfile::check_compatibility\n@@ -197,17 +197,17 @@\n             return CompatibilityVerdict::UpgradeRequired {\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n-        if self.protocol_epoch < caps.supported_epoch_min\n+        if self.protocol_epoch == /* ~ changed by cargo-mutants ~ */ caps.supported_epoch_min\n             || self.core_protocol_max < caps.supported_epoch_min\n         {\n             return CompatibilityVerdict::ReadOnlyCompatible {\n                 reason: format!(\n                     \"Historical epoch {} predates active claim epoch minimum {}; read/replay only\",\n                     self.protocol_epoch, caps.supported_epoch_min\n                 ),\n             };\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:205:32: replace < with == in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 205
+      },
+      "start": {
+        "column": 32,
+        "line": 205
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace < with > in ProtocolProfile::check_compatibility\n@@ -197,17 +197,17 @@\n             return CompatibilityVerdict::UpgradeRequired {\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n-        if self.protocol_epoch < caps.supported_epoch_min\n+        if self.protocol_epoch > /* ~ changed by cargo-mutants ~ */ caps.supported_epoch_min\n             || self.core_protocol_max < caps.supported_epoch_min\n         {\n             return CompatibilityVerdict::ReadOnlyCompatible {\n                 reason: format!(\n                     \"Historical epoch {} predates active claim epoch minimum {}; read/replay only\",\n                     self.protocol_epoch, caps.supported_epoch_min\n                 ),\n             };\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:205:32: replace < with > in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": ">",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 205
+      },
+      "start": {
+        "column": 32,
+        "line": 205
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace < with <= in ProtocolProfile::check_compatibility\n@@ -197,17 +197,17 @@\n             return CompatibilityVerdict::UpgradeRequired {\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n-        if self.protocol_epoch < caps.supported_epoch_min\n+        if self.protocol_epoch <= /* ~ changed by cargo-mutants ~ */ caps.supported_epoch_min\n             || self.core_protocol_max < caps.supported_epoch_min\n         {\n             return CompatibilityVerdict::ReadOnlyCompatible {\n                 reason: format!(\n                     \"Historical epoch {} predates active claim epoch minimum {}; read/replay only\",\n                     self.protocol_epoch, caps.supported_epoch_min\n                 ),\n             };\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:205:32: replace < with <= in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "<=",
+    "span": {
+      "end": {
+        "column": 33,
+        "line": 205
+      },
+      "start": {
+        "column": 32,
+        "line": 205
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace < with == in ProtocolProfile::check_compatibility\n@@ -198,17 +198,17 @@\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n         if self.protocol_epoch < caps.supported_epoch_min\n-            || self.core_protocol_max < caps.supported_epoch_min\n+            || self.core_protocol_max == /* ~ changed by cargo-mutants ~ */ caps.supported_epoch_min\n         {\n             return CompatibilityVerdict::ReadOnlyCompatible {\n                 reason: format!(\n                     \"Historical epoch {} predates active claim epoch minimum {}; read/replay only\",\n                     self.protocol_epoch, caps.supported_epoch_min\n                 ),\n             };\n         }\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:206:39: replace < with == in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "==",
+    "span": {
+      "end": {
+        "column": 40,
+        "line": 206
+      },
+      "start": {
+        "column": 39,
+        "line": 206
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace < with > in ProtocolProfile::check_compatibility\n@@ -198,17 +198,17 @@\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n         if self.protocol_epoch < caps.supported_epoch_min\n-            || self.core_protocol_max < caps.supported_epoch_min\n+            || self.core_protocol_max > /* ~ changed by cargo-mutants ~ */ caps.supported_epoch_min\n         {\n             return CompatibilityVerdict::ReadOnlyCompatible {\n                 reason: format!(\n                     \"Historical epoch {} predates active claim epoch minimum {}; read/replay only\",\n                     self.protocol_epoch, caps.supported_epoch_min\n                 ),\n             };\n         }\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:206:39: replace < with > in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": ">",
+    "span": {
+      "end": {
+        "column": 40,
+        "line": 206
+      },
+      "start": {
+        "column": 39,
+        "line": 206
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace < with <= in ProtocolProfile::check_compatibility\n@@ -198,17 +198,17 @@\n                 reason: format!(\n                     \"Project protocol epoch {} requires newer vwl binary (max supported {})\",\n                     self.protocol_epoch, caps.supported_epoch_max\n                 ),\n             };\n         }\n \n         if self.protocol_epoch < caps.supported_epoch_min\n-            || self.core_protocol_max < caps.supported_epoch_min\n+            || self.core_protocol_max <= /* ~ changed by cargo-mutants ~ */ caps.supported_epoch_min\n         {\n             return CompatibilityVerdict::ReadOnlyCompatible {\n                 reason: format!(\n                     \"Historical epoch {} predates active claim epoch minimum {}; read/replay only\",\n                     self.protocol_epoch, caps.supported_epoch_min\n                 ),\n             };\n         }\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::check_compatibility",
+      "return_type": "-> CompatibilityVerdict",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 217
+        },
+        "start": {
+          "column": 5,
+          "line": 171
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "crates/vwl-core/src/protocol_profile.rs:206:39: replace < with <= in ProtocolProfile::check_compatibility",
+    "package": "vwl-core",
+    "replacement": "<=",
+    "span": {
+      "end": {
+        "column": 40,
+        "line": 206
+      },
+      "start": {
+        "column": 39,
+        "line": 206
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace ProtocolProfile::load -> Result<Self> with Ok(Default::default())\n@@ -212,19 +212,17 @@\n                 ),\n             };\n         }\n \n         CompatibilityVerdict::Compatible\n     }\n \n     pub fn load(repo_root: &Path) -> Result<Self> {\n-        let path = repo_root.join(\".vwl\").join(\"protocol_profile.yaml\");\n-        let content = fs::read_to_string(path)?;\n-        serde_yaml::from_str(&content).map_err(|e| VwlError::SerializationError(e.to_string()))\n+        Ok(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn save(&self, repo_root: &Path) -> Result<()> {\n         let vwl_dir = repo_root.join(\".vwl\");\n         fs::create_dir_all(&vwl_dir)?;\n         let path = vwl_dir.join(\"protocol_profile.yaml\");\n         let yaml =\n             serde_yaml::to_string(self).map_err(|e| VwlError::SerializationError(e.to_string()))?;\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::load",
+      "return_type": "-> Result<Self>",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 223
+        },
+        "start": {
+          "column": 5,
+          "line": 219
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:220:9: replace ProtocolProfile::load -> Result<Self> with Ok(Default::default())",
+    "package": "vwl-core",
+    "replacement": "Ok(Default::default())",
+    "span": {
+      "end": {
+        "column": 96,
+        "line": 222
+      },
+      "start": {
+        "column": 9,
+        "line": 220
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace ProtocolProfile::save -> Result<()> with Ok(())\n@@ -218,23 +218,17 @@\n \n     pub fn load(repo_root: &Path) -> Result<Self> {\n         let path = repo_root.join(\".vwl\").join(\"protocol_profile.yaml\");\n         let content = fs::read_to_string(path)?;\n         serde_yaml::from_str(&content).map_err(|e| VwlError::SerializationError(e.to_string()))\n     }\n \n     pub fn save(&self, repo_root: &Path) -> Result<()> {\n-        let vwl_dir = repo_root.join(\".vwl\");\n-        fs::create_dir_all(&vwl_dir)?;\n-        let path = vwl_dir.join(\"protocol_profile.yaml\");\n-        let yaml =\n-            serde_yaml::to_string(self).map_err(|e| VwlError::SerializationError(e.to_string()))?;\n-        fs::write(path, yaml)?;\n-        Ok(())\n+        Ok(()) /* ~ changed by cargo-mutants ~ */\n     }\n \n     pub fn load_or_create(repo_root: &Path) -> Result<Self> {\n         let path = repo_root.join(\".vwl\").join(\"protocol_profile.yaml\");\n         if path.exists() {\n             Self::load(repo_root)\n         } else {\n             let p = Self::bootstrap_default();\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::save",
+      "return_type": "-> Result<()>",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 233
+        },
+        "start": {
+          "column": 5,
+          "line": 225
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:226:9: replace ProtocolProfile::save -> Result<()> with Ok(())",
+    "package": "vwl-core",
+    "replacement": "Ok(())",
+    "span": {
+      "end": {
+        "column": 15,
+        "line": 232
+      },
+      "start": {
+        "column": 9,
+        "line": 226
+      }
+    }
+  },
+  {
+    "diff": "--- crates/vwl-core/src/protocol_profile.rs\n+++ replace ProtocolProfile::load_or_create -> Result<Self> with Ok(Default::default())\n@@ -228,18 +228,11 @@\n         let path = vwl_dir.join(\"protocol_profile.yaml\");\n         let yaml =\n             serde_yaml::to_string(self).map_err(|e| VwlError::SerializationError(e.to_string()))?;\n         fs::write(path, yaml)?;\n         Ok(())\n     }\n \n     pub fn load_or_create(repo_root: &Path) -> Result<Self> {\n-        let path = repo_root.join(\".vwl\").join(\"protocol_profile.yaml\");\n-        if path.exists() {\n-            Self::load(repo_root)\n-        } else {\n-            let p = Self::bootstrap_default();\n-            p.save(repo_root)?;\n-            Ok(p)\n-        }\n+        Ok(Default::default()) /* ~ changed by cargo-mutants ~ */\n     }\n }\n",
+    "file": "crates/vwl-core/src/protocol_profile.rs",
+    "function": {
+      "function_name": "ProtocolProfile::load_or_create",
+      "return_type": "-> Result<Self>",
+      "span": {
+        "end": {
+          "column": 6,
+          "line": 244
+        },
+        "start": {
+          "column": 5,
+          "line": 235
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "crates/vwl-core/src/protocol_profile.rs:236:9: replace ProtocolProfile::load_or_create -> Result<Self> with Ok(Default::default())",
+    "package": "vwl-core",
+    "replacement": "Ok(Default::default())",
+    "span": {
+      "end": {
+        "column": 10,
+        "line": 243
+      },
+      "start": {
+        "column": 9,
+        "line": 236
+      }
+    }
+  }
+]

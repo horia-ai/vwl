@@ -1,0 +1,5 @@
+crates/vwl-core/src/protocol_profile.rs:83:9: replace NodeProtocolCapabilities::current_binary -> Self with Default::default()
+crates/vwl-core/src/protocol_profile.rs:118:9: replace ProtocolProfile::bootstrap_default -> Self with Default::default()
+crates/vwl-core/src/protocol_profile.rs:172:9: replace ProtocolProfile::check_compatibility -> CompatibilityVerdict with Default::default()
+crates/vwl-core/src/protocol_profile.rs:220:9: replace ProtocolProfile::load -> Result<Self> with Ok(Default::default())
+crates/vwl-core/src/protocol_profile.rs:236:9: replace ProtocolProfile::load_or_create -> Result<Self> with Ok(Default::default())

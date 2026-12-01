@@ -1,0 +1,5 @@
+crates/vwl-core/src/protocol_profile.rs:107:9: replace CompatibilityVerdict::label -> &'static str with ""
+crates/vwl-core/src/protocol_profile.rs:107:9: replace CompatibilityVerdict::label -> &'static str with "xyzzy"
+crates/vwl-core/src/protocol_profile.rs:206:13: replace || with && in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:205:32: replace < with > in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:206:39: replace < with > in ProtocolProfile::check_compatibility

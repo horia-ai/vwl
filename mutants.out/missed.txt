@@ -1,0 +1,1 @@
+crates/vwl-core/src/protocol_profile.rs:205:32: replace < with > in ProtocolProfile::check_compatibility

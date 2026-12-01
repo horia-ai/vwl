@@ -1,0 +1,65 @@
+--- crates/vwl-core/src/protocol_profile.rs
++++ replace ProtocolProfile::check_compatibility -> CompatibilityVerdict with Default::default()
+@@ -164,61 +164,17 @@
+         };
+         hasher.update(lic);
+         hasher.update(econ);
+         hasher.update(self.migration_state.as_bytes());
+         hex::encode(hasher.finalize())
+     }
+ 
+     pub fn check_compatibility(&self, caps: &NodeProtocolCapabilities) -> CompatibilityVerdict {
+-        if !caps
+-            .supported_crypto_suites
+-            .iter()
+-            .any(|s| s == &self.crypto_suite.aead)
+-        {
+-            return CompatibilityVerdict::ProfileUnsupported {
+-                reason: format!("Unsupported AEAD crypto suite '{}'", self.crypto_suite.aead),
+-            };
+-        }
+-
+-        if self.ledger_schema_version > caps.supported_ledger_schema_max
+-            || self.receipt_schema_version > caps.supported_receipt_schema_max
+-        {
+-            return CompatibilityVerdict::ProfileUnsupported {
+-                reason: format!(
+-                    "Schema version (ledger={}, receipt={}) exceeds node support (ledger<={}, receipt<={})",
+-                    self.ledger_schema_version,
+-                    self.receipt_schema_version,
+-                    caps.supported_ledger_schema_max,
+-                    caps.supported_receipt_schema_max
+-                ),
+-            };
+-        }
+-
+-        if self.protocol_epoch > caps.supported_epoch_max {
+-            return CompatibilityVerdict::UpgradeRequired {
+-                reason: format!(
+-                    "Project protocol epoch {} requires newer vwl binary (max supported {})",
+-                    self.protocol_epoch, caps.supported_epoch_max
+-                ),
+-            };
+-        }
+-
+-        if self.protocol_epoch < caps.supported_epoch_min
+-            || self.core_protocol_max < caps.supported_epoch_min
+-        {
+-            return CompatibilityVerdict::ReadOnlyCompatible {
+-                reason: format!(
+-                    "Historical epoch {} predates active claim epoch minimum {}; read/replay only",
+-                    self.protocol_epoch, caps.supported_epoch_min
+-                ),
+-            };
+-        }
+-
+-        CompatibilityVerdict::Compatible
++        Default::default() /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     pub fn load(repo_root: &Path) -> Result<Self> {
+         let path = repo_root.join(".vwl").join("protocol_profile.yaml");
+         let content = fs::read_to_string(path)?;
+         serde_yaml::from_str(&content).map_err(|e| VwlError::SerializationError(e.to_string()))
+     }
+ 

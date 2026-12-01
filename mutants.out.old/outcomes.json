@@ -1,0 +1,2102 @@
+{
+  "outcomes": [
+    {
+      "scenario": "Baseline",
+      "summary": "Success",
+      "log_path": "log/baseline.log",
+      "diff_path": null,
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 7.175956458,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.438100667,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:83:9: replace NodeProtocolCapabilities::current_binary -> Self with Default::default()",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "NodeProtocolCapabilities::current_binary",
+            "return_type": "-> Self",
+            "span": {
+              "start": {
+                "line": 82,
+                "column": 5
+              },
+              "end": {
+                "line": 90,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 83,
+              "column": 9
+            },
+            "end": {
+              "line": 89,
+              "column": 10
+            }
+          },
+          "replacement": "Default::default()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "Unviable",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_83_col_9.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_83_col_9.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 0.435242917,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:103:9: replace CompatibilityVerdict::can_claim -> bool with true",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "CompatibilityVerdict::can_claim",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 102,
+                "column": 5
+              },
+              "end": {
+                "line": 104,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 103,
+              "column": 9
+            },
+            "end": {
+              "line": 103,
+              "column": 57
+            }
+          },
+          "replacement": "true",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_103_col_9.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_103_col_9.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.190896875,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.428629209,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:103:9: replace CompatibilityVerdict::can_claim -> bool with false",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "CompatibilityVerdict::can_claim",
+            "return_type": "-> bool",
+            "span": {
+              "start": {
+                "line": 102,
+                "column": 5
+              },
+              "end": {
+                "line": 104,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 103,
+              "column": 9
+            },
+            "end": {
+              "line": 103,
+              "column": 57
+            }
+          },
+          "replacement": "false",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_103_col_9_001.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_103_col_9_001.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.363647125,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.707024875,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:107:9: replace CompatibilityVerdict::label -> &'static str with \"\"",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "CompatibilityVerdict::label",
+            "return_type": "-> &'static str",
+            "span": {
+              "start": {
+                "line": 106,
+                "column": 5
+              },
+              "end": {
+                "line": 113,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 107,
+              "column": 9
+            },
+            "end": {
+              "line": 112,
+              "column": 10
+            }
+          },
+          "replacement": "\"\"",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "MissedMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_107_col_9.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_107_col_9.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.3092967500000001,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.4300685,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:107:9: replace CompatibilityVerdict::label -> &'static str with \"xyzzy\"",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "CompatibilityVerdict::label",
+            "return_type": "-> &'static str",
+            "span": {
+              "start": {
+                "line": 106,
+                "column": 5
+              },
+              "end": {
+                "line": 113,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 107,
+              "column": 9
+            },
+            "end": {
+              "line": 112,
+              "column": 10
+            }
+          },
+          "replacement": "\"xyzzy\"",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "MissedMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_107_col_9_001.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_107_col_9_001.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.237542125,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.430248625,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:118:9: replace ProtocolProfile::bootstrap_default -> Self with Default::default()",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::bootstrap_default",
+            "return_type": "-> Self",
+            "span": {
+              "start": {
+                "line": 117,
+                "column": 5
+              },
+              "end": {
+                "line": 132,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 118,
+              "column": 9
+            },
+            "end": {
+              "line": 131,
+              "column": 10
+            }
+          },
+          "replacement": "Default::default()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "Unviable",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_118_col_9.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_118_col_9.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 0.388742083,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:135:9: replace ProtocolProfile::compute_digest -> String with String::new()",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::compute_digest",
+            "return_type": "-> String",
+            "span": {
+              "start": {
+                "line": 134,
+                "column": 5
+              },
+              "end": {
+                "line": 169,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 135,
+              "column": 9
+            },
+            "end": {
+              "line": 168,
+              "column": 39
+            }
+          },
+          "replacement": "String::new()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_135_col_9.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_135_col_9.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.258577083,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 1.234594708,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:135:9: replace ProtocolProfile::compute_digest -> String with \"xyzzy\".into()",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::compute_digest",
+            "return_type": "-> String",
+            "span": {
+              "start": {
+                "line": 134,
+                "column": 5
+              },
+              "end": {
+                "line": 169,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 135,
+              "column": 9
+            },
+            "end": {
+              "line": 168,
+              "column": 39
+            }
+          },
+          "replacement": "\"xyzzy\".into()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_135_col_9_001.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_135_col_9_001.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.255042584,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.4391305,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:172:9: replace ProtocolProfile::check_compatibility -> CompatibilityVerdict with Default::default()",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 172,
+              "column": 9
+            },
+            "end": {
+              "line": 216,
+              "column": 41
+            }
+          },
+          "replacement": "Default::default()",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "Unviable",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_172_col_9.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_172_col_9.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 0.383246167,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:172:12: delete ! in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 172,
+              "column": 12
+            },
+            "end": {
+              "line": 172,
+              "column": 13
+            }
+          },
+          "replacement": "",
+          "genre": "UnaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_172_col_12.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_172_col_12.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.199312083,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.434986917,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:175:24: replace == with != in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 175,
+              "column": 24
+            },
+            "end": {
+              "line": 175,
+              "column": 26
+            }
+          },
+          "replacement": "!=",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_175_col_24.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_175_col_24.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.24857825,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.440080792,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:183:13: replace || with && in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 183,
+              "column": 13
+            },
+            "end": {
+              "line": 183,
+              "column": 15
+            }
+          },
+          "replacement": "&&",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_183_col_13.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_183_col_13.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.295205125,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.430831459,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:182:39: replace > with == in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 182,
+              "column": 39
+            },
+            "end": {
+              "line": 182,
+              "column": 40
+            }
+          },
+          "replacement": "==",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_182_col_39.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_182_col_39.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.297213041,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.64135575,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:182:39: replace > with < in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 182,
+              "column": 39
+            },
+            "end": {
+              "line": 182,
+              "column": 40
+            }
+          },
+          "replacement": "<",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_182_col_39_001.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_182_col_39_001.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.3057856669999999,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.441191875,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:182:39: replace > with >= in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 182,
+              "column": 39
+            },
+            "end": {
+              "line": 182,
+              "column": 40
+            }
+          },
+          "replacement": ">=",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_182_col_39_002.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_182_col_39_002.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.246321125,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.432484167,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:183:44: replace > with == in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 183,
+              "column": 44
+            },
+            "end": {
+              "line": 183,
+              "column": 45
+            }
+          },
+          "replacement": "==",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_183_col_44.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_183_col_44.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.241866458,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.483192958,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:183:44: replace > with < in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 183,
+              "column": 44
+            },
+            "end": {
+              "line": 183,
+              "column": 45
+            }
+          },
+          "replacement": "<",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_183_col_44_001.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_183_col_44_001.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.243629916,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.426374625,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:183:44: replace > with >= in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 183,
+              "column": 44
+            },
+            "end": {
+              "line": 183,
+              "column": 45
+            }
+          },
+          "replacement": ">=",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_183_col_44_002.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_183_col_44_002.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.2524392500000001,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.484803542,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:196:32: replace > with == in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 196,
+              "column": 32
+            },
+            "end": {
+              "line": 196,
+              "column": 33
+            }
+          },
+          "replacement": "==",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_196_col_32.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_196_col_32.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.306703209,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.687790625,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:196:32: replace > with < in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 196,
+              "column": 32
+            },
+            "end": {
+              "line": 196,
+              "column": 33
+            }
+          },
+          "replacement": "<",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_196_col_32_001.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_196_col_32_001.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.304948042,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.423766125,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:196:32: replace > with >= in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 196,
+              "column": 32
+            },
+            "end": {
+              "line": 196,
+              "column": 33
+            }
+          },
+          "replacement": ">=",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_196_col_32_002.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_196_col_32_002.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.239127375,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.438295583,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:206:13: replace || with && in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 206,
+              "column": 13
+            },
+            "end": {
+              "line": 206,
+              "column": 15
+            }
+          },
+          "replacement": "&&",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "MissedMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_206_col_13.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_206_col_13.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.199182375,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.4280705,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:205:32: replace < with == in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 205,
+              "column": 32
+            },
+            "end": {
+              "line": 205,
+              "column": 33
+            }
+          },
+          "replacement": "==",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_205_col_32.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_205_col_32.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.252250125,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.438525666,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:205:32: replace < with > in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 205,
+              "column": 32
+            },
+            "end": {
+              "line": 205,
+              "column": 33
+            }
+          },
+          "replacement": ">",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "MissedMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_205_col_32_001.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_205_col_32_001.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.262780042,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.43163275,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:205:32: replace < with <= in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 205,
+              "column": 32
+            },
+            "end": {
+              "line": 205,
+              "column": 33
+            }
+          },
+          "replacement": "<=",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_205_col_32_002.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_205_col_32_002.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.244618042,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.431561084,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:206:39: replace < with == in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 206,
+              "column": 39
+            },
+            "end": {
+              "line": 206,
+              "column": 40
+            }
+          },
+          "replacement": "==",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_206_col_39.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_206_col_39.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.308133083,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.438312792,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:206:39: replace < with > in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 206,
+              "column": 39
+            },
+            "end": {
+              "line": 206,
+              "column": 40
+            }
+          },
+          "replacement": ">",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "MissedMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_206_col_39_001.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_206_col_39_001.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.3056549579999999,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.431681625,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:206:39: replace < with <= in ProtocolProfile::check_compatibility",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::check_compatibility",
+            "return_type": "-> CompatibilityVerdict",
+            "span": {
+              "start": {
+                "line": 171,
+                "column": 5
+              },
+              "end": {
+                "line": 217,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 206,
+              "column": 39
+            },
+            "end": {
+              "line": 206,
+              "column": 40
+            }
+          },
+          "replacement": "<=",
+          "genre": "BinaryOperator"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_206_col_39_002.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_206_col_39_002.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.301186041,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.809933167,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:220:9: replace ProtocolProfile::load -> Result<Self> with Ok(Default::default())",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::load",
+            "return_type": "-> Result<Self>",
+            "span": {
+              "start": {
+                "line": 219,
+                "column": 5
+              },
+              "end": {
+                "line": 223,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 220,
+              "column": 9
+            },
+            "end": {
+              "line": 222,
+              "column": 96
+            }
+          },
+          "replacement": "Ok(Default::default())",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "Unviable",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_220_col_9.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_220_col_9.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 0.3852775,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:226:9: replace ProtocolProfile::save -> Result<()> with Ok(())",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::save",
+            "return_type": "-> Result<()>",
+            "span": {
+              "start": {
+                "line": 225,
+                "column": 5
+              },
+              "end": {
+                "line": 233,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 226,
+              "column": 9
+            },
+            "end": {
+              "line": 232,
+              "column": 15
+            }
+          },
+          "replacement": "Ok(())",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "CaughtMutant",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_226_col_9.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_226_col_9.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 1.3552629999999999,
+          "process_status": "Success",
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        },
+        {
+          "phase": "Test",
+          "duration": 0.435211792,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--verbose",
+            "--package=vwl-core@0.1.0",
+            "--test",
+            "protocol_profile_tests",
+            "--",
+            "--nocapture"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "Mutant": {
+          "name": "crates/vwl-core/src/protocol_profile.rs:236:9: replace ProtocolProfile::load_or_create -> Result<Self> with Ok(Default::default())",
+          "package": "vwl-core",
+          "file": "crates/vwl-core/src/protocol_profile.rs",
+          "function": {
+            "function_name": "ProtocolProfile::load_or_create",
+            "return_type": "-> Result<Self>",
+            "span": {
+              "start": {
+                "line": 235,
+                "column": 5
+              },
+              "end": {
+                "line": 244,
+                "column": 6
+              }
+            }
+          },
+          "span": {
+            "start": {
+              "line": 236,
+              "column": 9
+            },
+            "end": {
+              "line": 243,
+              "column": 10
+            }
+          },
+          "replacement": "Ok(Default::default())",
+          "genre": "FnValue"
+        }
+      },
+      "summary": "Unviable",
+      "log_path": "log/crates__vwl-core__src__protocol_profile.rs_line_236_col_9.log",
+      "diff_path": "diff/crates__vwl-core__src__protocol_profile.rs_line_236_col_9.diff",
+      "phase_results": [
+        {
+          "phase": "Build",
+          "duration": 0.385621875,
+          "process_status": {
+            "Failure": 101
+          },
+          "argv": [
+            "/Users/trifan/.rustup/toolchains/stable-aarch64-apple-darwin/bin/cargo",
+            "test",
+            "--no-run",
+            "--verbose",
+            "--package=vwl-core@0.1.0"
+          ]
+        }
+      ]
+    }
+  ],
+  "total_mutants": 31,
+  "missed": 5,
+  "caught": 21,
+  "timeout": 0,
+  "unviable": 5,
+  "success": 0,
+  "start_time": "2026-12-01T21:05:23.871154Z",
+  "end_time": "2026-12-01T21:06:26.167311Z",
+  "cargo_mutants_version": "27.1.0"
+}

@@ -11,6 +11,7 @@ pub mod incident;
 pub mod ledger;
 pub mod market;
 pub mod proof;
+pub mod protocol_profile;
 pub mod replay;
 pub mod repometer;
 pub mod skills;
@@ -47,6 +48,10 @@ pub use ledger::LocalLedger;
 pub use market::{Offer, ProjectManifest, Role};
 pub use proof::{
     Proof, ProofEvidence, ProofPremises, ProofType, Verdict, VerificationPlane, VisibilityProfile,
+};
+pub use protocol_profile::{
+    ActivationState, CompatibilityVerdict, CryptoSuiteVersion, NodeProtocolCapabilities,
+    PolicyPackageRef, ProtocolProfile,
 };
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{

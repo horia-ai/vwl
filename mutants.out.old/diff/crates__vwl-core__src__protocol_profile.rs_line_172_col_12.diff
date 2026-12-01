@@ -1,0 +1,21 @@
+--- crates/vwl-core/src/protocol_profile.rs
++++ delete ! in ProtocolProfile::check_compatibility
+@@ -164,17 +164,17 @@
+         };
+         hasher.update(lic);
+         hasher.update(econ);
+         hasher.update(self.migration_state.as_bytes());
+         hex::encode(hasher.finalize())
+     }
+ 
+     pub fn check_compatibility(&self, caps: &NodeProtocolCapabilities) -> CompatibilityVerdict {
+-        if !caps
++        if  /* ~ changed by cargo-mutants ~ */caps
+             .supported_crypto_suites
+             .iter()
+             .any(|s| s == &self.crypto_suite.aead)
+         {
+             return CompatibilityVerdict::ProfileUnsupported {
+                 reason: format!("Unsupported AEAD crypto suite '{}'", self.crypto_suite.aead),
+             };
+         }

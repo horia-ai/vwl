@@ -1,0 +1,25 @@
+crates/vwl-core/src/protocol_profile.rs:103:9: replace CompatibilityVerdict::can_claim -> bool with true
+crates/vwl-core/src/protocol_profile.rs:103:9: replace CompatibilityVerdict::can_claim -> bool with false
+crates/vwl-core/src/protocol_profile.rs:107:9: replace CompatibilityVerdict::label -> &'static str with ""
+crates/vwl-core/src/protocol_profile.rs:107:9: replace CompatibilityVerdict::label -> &'static str with "xyzzy"
+crates/vwl-core/src/protocol_profile.rs:135:9: replace ProtocolProfile::compute_digest -> String with String::new()
+crates/vwl-core/src/protocol_profile.rs:135:9: replace ProtocolProfile::compute_digest -> String with "xyzzy".into()
+crates/vwl-core/src/protocol_profile.rs:172:12: delete ! in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:175:24: replace == with != in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:183:13: replace || with && in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:182:39: replace > with == in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:182:39: replace > with < in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:182:39: replace > with >= in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:183:44: replace > with == in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:183:44: replace > with < in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:183:44: replace > with >= in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:196:32: replace > with == in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:196:32: replace > with < in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:196:32: replace > with >= in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:206:13: replace || with && in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:205:32: replace < with == in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:205:32: replace < with <= in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:206:39: replace < with == in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:206:39: replace < with > in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:206:39: replace < with <= in ProtocolProfile::check_compatibility
+crates/vwl-core/src/protocol_profile.rs:226:9: replace ProtocolProfile::save -> Result<()> with Ok(())

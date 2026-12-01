@@ -2099,3 +2099,130 @@ commits:
         .join(".vwl/ledger/tasks/REPAIR-INC-cand_fail_sh.yaml");
     assert!(repair_spec.exists());
 }
+
+#[test]
+fn test_cli_spec_new_dep_frontier_direction() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // Admit base task T-BASE
+    let t1 = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "T-BASE",
+            "--objective",
+            "Implement prerequisite base feature",
+            "-a",
+            "cargo test -p vwl-core",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(t1.status.success());
+
+    // Admit dependent task T-CHILD requiring T-BASE
+    let t2 = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "T-CHILD",
+            "--objective",
+            "Implement child feature depending on base",
+            "-a",
+            "cargo test -p vwl-core",
+            "-d",
+            "T-BASE",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(t2.status.success());
+
+    let frontier_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["frontier", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(frontier_out.status.success());
+    let frontier_str = String::from_utf8_lossy(&frontier_out.stdout);
+    assert!(
+        frontier_str.contains("T-BASE") && !frontier_str.contains("T-CHILD"),
+        "Expected T-BASE ready and T-CHILD blocked, got: {}",
+        frontier_str
+    );
+}
+
+#[test]
+fn test_cli_protocol_profile_bootstrap_and_claim_compatibility() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let init_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-hooks"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(init_out.status.success());
+    let profile_path = temp.path().join(".vwl/protocol_profile.yaml");
+    assert!(profile_path.exists());
+
+    let status_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .arg("status")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(status_out.status.success());
+    let status_str = String::from_utf8_lossy(&status_out.stdout);
+    assert!(status_str.contains("ProtocolProfile:"));
+    assert!(status_str.contains("epoch=1"));
+    assert!(status_str.contains("Compatible"));
+
+    // Admit a task, then bump project protocol epoch past binary capability to prove Claim is blocked
+    let spec_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "T-PROF-1",
+            "--objective",
+            "Verify claim blocked on incompatible ProtocolProfile",
+            "-a",
+            "cargo test -p vwl-core",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(spec_out.status.success());
+
+    // Bump epoch to 999
+    let content = fs::read_to_string(&profile_path).unwrap();
+    let bumped = content
+        .replace("protocol_epoch: 1", "protocol_epoch: 999")
+        .replace("core_protocol_min: 1", "core_protocol_min: 999")
+        .replace("core_protocol_max: 1", "core_protocol_max: 999");
+    fs::write(&profile_path, bumped).unwrap();
+
+    let claim_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["claim", "T-PROF-1"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        !claim_out.status.success(),
+        "Expected claim on epoch 999 ProtocolProfile to fail!"
+    );
+}
