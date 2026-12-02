@@ -2498,3 +2498,72 @@ fn test_cli_supervised_exec_and_receipts_recording() {
         .collect();
     assert_eq!(prov_entries.len(), 2);
 }
+
+#[test]
+fn test_cli_independent_verifier_command() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "t@vwl.network"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "VWL"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    fs::write(temp.path().join("lib.rs"), "pub fn f() {}\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-commit"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let head = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let head_sha = String::from_utf8_lossy(&head.stdout).trim().to_string();
+
+    let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["verify", "independent", &head_sha])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("VWL INDEPENDENT VERIFIER"));
+    assert!(stdout.contains("Parity Match:    true"));
+
+    // Non-existent commit triggers discrepancy/failure cleanly
+    let bad = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "verify",
+            "independent",
+            "deadbeef00000000000000000000000000000000",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!bad.status.success());
+}

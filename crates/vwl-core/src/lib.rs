@@ -10,6 +10,7 @@ pub mod github;
 pub mod graph;
 pub mod identity;
 pub mod incident;
+pub mod independent_verifier;
 pub mod ledger;
 pub mod market;
 pub mod proof;
@@ -61,6 +62,10 @@ pub use incident::{
     evaluate_node_rep_impact, ContainmentEvent, ContainmentStrategy, IncidentFrontierEngine,
     IncidentRecord, IncidentState, ObligationAssessment, RepairBarrier, RestorationClocks,
     SkillContribution, SlaMetric, ValidatorObligation, WaveProcessingOutcome,
+};
+pub use independent_verifier::{
+    reconcile_decision, IndependentReconciliation, IndependentVerdict,
+    IndependentVerificationInput, IndependentVerifier,
 };
 pub use ledger::LocalLedger;
 pub use market::{Offer, ProjectManifest, Role};
