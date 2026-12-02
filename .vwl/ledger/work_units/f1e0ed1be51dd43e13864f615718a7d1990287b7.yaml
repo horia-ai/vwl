@@ -1,0 +1,9 @@
+task: B2-PROV-001
+commit: f1e0ed1be51dd43e13864f615718a7d1990287b7
+base: base_root
+commits:
+- sha: f1e0ed1be51dd43e13864f615718a7d1990287b7
+  role: implementation
+  actor: worker
+candidate: f1e0ed1be51dd43e13864f615718a7d1990287b7
+dependency_snapshot: sha256:2ba5810a21e197cd8122a990689ddb1389fa24dd63bd026db5598095873bf8a0
