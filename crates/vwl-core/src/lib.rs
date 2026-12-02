@@ -1,6 +1,7 @@
 pub mod analytics;
 pub mod challenger;
 pub mod claim_lease;
+pub mod composition;
 pub mod context_builder;
 pub mod decision;
 pub mod economics;
@@ -42,6 +43,10 @@ pub use challenger::{
     ChallengeReport, ChallengeReportStore, ChallengeSubmission, ChallengerEngine, ChallengerOutcome,
 };
 pub use claim_lease::{ClaimLease, ClaimLeaseRequest, ClaimLeaseStore, LeaseDecision, SlotKind};
+pub use composition::{
+    CompositionCandidate, CompositionEngine, CompositionProof, CompositionProofStore,
+    CompositionResult, CompositionVerdict,
+};
 pub use context_builder::{
     validate_agent_surface_policy, validate_agent_surface_policy_for_role,
     validate_capability_request, BoundedContextProjection, ContextBuilder, ContextVisibilityPolicy,

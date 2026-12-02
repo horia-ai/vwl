@@ -7,6 +7,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use vwl_core::{
     challenger::{ChallengeReportStore, ChallengeSubmission, ChallengerEngine},
     claim_lease::{ClaimLeaseRequest, ClaimLeaseStore, SlotKind},
+    composition::{
+        CompositionCandidate, CompositionEngine, CompositionProofStore, CompositionVerdict,
+    },
     context_builder::{ContextBuilder, ContextVisibilityPolicy, ProjectionInput},
     decision::{Decision, DecisionEngine, DecisionOutcome},
     economics::{EconomicLedger, WORK_PER_USD},
@@ -271,6 +274,18 @@ enum Commands {
     Escalate {
         #[command(subcommand)]
         cmd: EscalateCommands,
+    },
+
+    /// Compose confirmed Candidate WorkUnits into canonical state under a CompositionSlot
+    Compose {
+        /// Task ID or candidate commit SHAs to compose
+        targets: Vec<String>,
+        #[arg(long)]
+        base: Option<String>,
+        #[arg(long, default_value = "canon-coordinator")]
+        node: String,
+        #[arg(long)]
+        json: bool,
     },
 
     /// Execute a command under the VWL Execution Supervisor and emit an ExecutionReceipt
@@ -1996,6 +2011,79 @@ fn main() -> Result<()> {
                         resolved.resume.decision.decision_id, resolved.resume.waiting_execution_id
                     );
                 }
+            }
+        }
+
+        Commands::Compose {
+            targets,
+            base,
+            node,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let ledger = LocalLedger::new(&repo_root)?;
+            let git_info = GitInspector::inspect(&repo_root)?;
+            let canonical_head = base.unwrap_or(git_info.head_sha);
+            let wus = ledger.get_work_units()?;
+            let decisions = ledger.get_decisions()?;
+
+            let mut candidates = Vec::new();
+            for target in &targets {
+                let wu = wus
+                    .iter()
+                    .find(|w| &w.candidate == target || &w.task == target)
+                    .ok_or_else(|| {
+                        VwlError::LedgerError(format!("No submitted WorkUnit matches '{}'", target))
+                    })?;
+                let outcome = decisions
+                    .iter()
+                    .find(|d| d.subject == wu.candidate)
+                    .map(|d| d.outcome)
+                    .unwrap_or(DecisionOutcome::Pending);
+                let base_commit = if wu.base == "base_root" {
+                    canonical_head.clone()
+                } else {
+                    wu.base.clone()
+                };
+                candidates.push(CompositionCandidate {
+                    work_unit_id: wu.task.clone(),
+                    candidate_commit: wu.candidate.clone(),
+                    base_commit,
+                    decision_outcome: outcome,
+                    touched_files: Vec::new(),
+                });
+            }
+
+            let queue_store = TypedQueueStore::new(&repo_root);
+            let lease_store = ClaimLeaseStore::new(&repo_root);
+            let comp_store = CompositionProofStore::new(&repo_root);
+            let result = CompositionEngine::compose_batch(
+                Some(&repo_root),
+                &queue_store,
+                &lease_store,
+                &comp_store,
+                &canonical_head,
+                &candidates,
+                true,
+                &node,
+                get_now_secs(),
+            )?;
+
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&result.proof)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                );
+            } else {
+                println!(
+                    "VWL CompositionProof {} -> {:?}",
+                    result.proof.proof_id, result.proof.verdict
+                );
+                println!("  Composed Head: {}", result.proof.composed_head);
+            }
+            if result.proof.verdict != CompositionVerdict::Passed {
+                return Err(VwlError::VerificationFailed(result.proof.reason));
             }
         }
 
