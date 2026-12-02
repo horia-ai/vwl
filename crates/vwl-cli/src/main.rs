@@ -18,6 +18,7 @@ use vwl_core::{
     incident::{
         ContainmentStrategy, IncidentFrontierEngine, IncidentRecord, IncidentState, SlaMetric,
     },
+    independent_verifier::{reconcile_decision, IndependentVerificationInput, IndependentVerifier},
     ledger::LocalLedger,
     proof::{Proof, ProofType, Verdict, VerificationPlane, VisibilityProfile},
     protocol_profile::{NodeProtocolCapabilities, ProtocolProfile},
@@ -561,6 +562,15 @@ enum VerifyCommands {
         /// Execute all gates sequentially and report results
         #[arg(long)]
         run: bool,
+    },
+    /// Independently recompute verification predicates for a candidate commit
+    Independent {
+        /// Candidate Git commit SHA
+        candidate: String,
+        #[arg(long)]
+        task: Option<String>,
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -2366,6 +2376,64 @@ fn main() -> Result<()> {
                             println!("      command: {}", g.command);
                             println!("      desc:    {}", g.description);
                         }
+                    }
+                }
+                VerifyCommands::Independent {
+                    candidate,
+                    task,
+                    json,
+                } => {
+                    let ledger = LocalLedger::new(&repo_root)?;
+                    let proofs = ledger.get_proofs()?;
+                    let receipt_store = ReceiptStore::new(&repo_root);
+                    let receipts = receipt_store.list_receipts()?;
+                    let lease_store = ClaimLeaseStore::new(&repo_root);
+                    let claim_lease = if let Some(ref tid) = task {
+                        lease_store.get_lease(tid).ok().flatten()
+                    } else {
+                        None
+                    };
+                    let required = vec![ProofType::Work];
+                    let engine_decision = DecisionEngine::evaluate(&candidate, &proofs, &required);
+                    let expected_fence = claim_lease.as_ref().map(|l| l.fencing_token);
+                    let indep = IndependentVerifier::recompute(&IndependentVerificationInput {
+                        repo_root: Some(&repo_root),
+                        candidate_commit: &candidate,
+                        proofs: &proofs,
+                        required_proof_types: &required,
+                        role_plan: None,
+                        role_ledger: None,
+                        receipts: &receipts,
+                        receipt_expectation: None,
+                        claim_lease: claim_lease.as_ref(),
+                        expected_fence,
+                        now: get_now_secs(),
+                    });
+                    let rec = reconcile_decision(&engine_decision, &indep);
+                    if json {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&serde_json::json!({
+                                "independent_verdict": indep,
+                                "reconciliation": rec,
+                            }))
+                            .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                        );
+                    } else {
+                        println!("=== [VWL INDEPENDENT VERIFIER] ===");
+                        println!("Candidate:       {}", indep.candidate_commit);
+                        println!("Tree Digest:     {:?}", indep.git_tree_digest);
+                        println!("Indep Outcome:   {:?}", indep.outcome);
+                        println!("Parity Match:    {}", rec.parity);
+                        if let Some(ref msg) = rec.discrepancy_reason {
+                            println!("Discrepancy:     {}", msg);
+                        }
+                    }
+                    if !rec.parity || indep.outcome == DecisionOutcome::Rejected {
+                        return Err(VwlError::VerificationFailed(
+                            "Independent verifier rejected candidate or detected parity discrepancy"
+                                .to_string(),
+                        ));
                     }
                 }
             }

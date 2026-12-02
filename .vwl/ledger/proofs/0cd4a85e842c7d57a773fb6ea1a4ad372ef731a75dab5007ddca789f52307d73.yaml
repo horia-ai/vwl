@@ -1,0 +1,10 @@
+subject: 7e737ef356a16e3139f9889aabc9e8326b49c16e
+type: work
+verdict: pass
+evidence:
+  command: cargo test --workspace
+  output: Configured gate 'unit-tests' execution (7206ms)
+gate: unit-tests
+plane: deterministic
+visibility: interface-integration
+environment: gates-manifest

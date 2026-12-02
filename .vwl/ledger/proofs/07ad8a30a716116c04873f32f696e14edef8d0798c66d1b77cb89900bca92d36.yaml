@@ -1,0 +1,10 @@
+subject: fe77f3a1e85c033a3d7e961024f91d0e26f8a3bf
+type: work
+verdict: pass
+evidence:
+  command: npm test
+  output: Configured gate 'node-tests' execution (1844ms)
+gate: node-tests
+plane: deterministic
+visibility: interface-integration
+environment: gates-manifest

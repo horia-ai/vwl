@@ -1,0 +1,5 @@
+id: B3-PLAN-001
+objective: Implement canonical base RolePlans, RoleWorkLedger, WaiverRecord, and LedgerVerifier integrated with DecisionEngine (#257)
+acceptance:
+- cargo test -p vwl-core --test role_plan_tests
+base: d45348dc8f0f45989b91190433d147638991d2c4

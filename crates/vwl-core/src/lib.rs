@@ -10,14 +10,17 @@ pub mod github;
 pub mod graph;
 pub mod identity;
 pub mod incident;
+pub mod independent_verifier;
 pub mod ledger;
 pub mod market;
 pub mod proof;
 pub mod protocol_profile;
 pub mod provenance;
 pub mod queues;
+pub mod receipt_verifier;
 pub mod replay;
 pub mod repometer;
+pub mod role_plan;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
 pub mod sandbox;
@@ -60,6 +63,10 @@ pub use incident::{
     IncidentRecord, IncidentState, ObligationAssessment, RepairBarrier, RestorationClocks,
     SkillContribution, SlaMetric, ValidatorObligation, WaveProcessingOutcome,
 };
+pub use independent_verifier::{
+    reconcile_decision, IndependentReconciliation, IndependentVerdict,
+    IndependentVerificationInput, IndependentVerifier,
+};
 pub use ledger::LocalLedger;
 pub use market::{Offer, ProjectManifest, Role};
 pub use proof::{
@@ -78,10 +85,18 @@ pub use queues::{
     IngestOutcome, ObjectKind, ObjectProvenance, OriginType, QueueItemStatus, QueueKind,
     TypedQueueItem, TypedQueueStore,
 };
+pub use receipt_verifier::{
+    ReceiptExpectation, ReceiptQuarantineStore, ReceiptSecurityEvent, ReceiptVerdictKind,
+    ReceiptVerificationResult, ReceiptVerifier,
+};
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{
     Attribution, AttributionConfidence, ImpactAssessment, ImpactGraph, ImpactState, Outcome,
     OutcomeSeverity, OutcomeType, RepometerEngine, RepometerMetrics,
+};
+pub use role_plan::{
+    EvidenceClass, LedgerVerificationReport, LedgerVerifier, RolePlan, RolePlanExtension, RoleStep,
+    RoleStepEntry, RoleWorkLedger, RoleWorkLedgerStore, StepRequirement, WaiverRecord,
 };
 pub use runtime_crypto::{
     EncryptedPayload, EncryptionKeypair, KeyDomain, KeyEnvelope, ProjectDataKey,
