@@ -16,6 +16,7 @@ pub mod proof;
 pub mod protocol_profile;
 pub mod provenance;
 pub mod queues;
+pub mod receipt_verifier;
 pub mod replay;
 pub mod repometer;
 pub mod runtime_crypto;
@@ -77,6 +78,10 @@ pub use provenance::{
 pub use queues::{
     IngestOutcome, ObjectKind, ObjectProvenance, OriginType, QueueItemStatus, QueueKind,
     TypedQueueItem, TypedQueueStore,
+};
+pub use receipt_verifier::{
+    ReceiptExpectation, ReceiptQuarantineStore, ReceiptSecurityEvent, ReceiptVerdictKind,
+    ReceiptVerificationResult, ReceiptVerifier,
 };
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{

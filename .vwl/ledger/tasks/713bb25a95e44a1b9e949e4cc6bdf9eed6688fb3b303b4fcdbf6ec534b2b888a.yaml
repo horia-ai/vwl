@@ -1,0 +1,5 @@
+id: B3-RCPT-001
+objective: Implement deterministic ReceiptVerifier distinguishing Valid, ResultFailure, EvidenceFailure, and IntegrityFailure (#256)
+acceptance:
+- cargo test -p vwl-core --test receipt_verifier_tests
+base: d45348dc8f0f45989b91190433d147638991d2c4
