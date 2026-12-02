@@ -333,9 +333,12 @@ impl ExecutionSupervisor {
         candidate_commit: &str,
         timestamp: u64,
     ) -> Result<ExecutionReceipt> {
-        let output = Command::new("sh")
-            .args(["-c", command])
-            .current_dir(working_dir)
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", command]).current_dir(working_dir);
+        for var in crate::sandbox::SCRUBBED_SENSITIVE_ENV_VARS {
+            cmd.env_remove(var);
+        }
+        let output = cmd
             .output()
             .map_err(|e| VwlError::VerificationFailed(format!("Supervisor spawn error: {}", e)))?;
 

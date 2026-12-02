@@ -19,6 +19,7 @@ pub mod replay;
 pub mod repometer;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
+pub mod sandbox;
 pub mod skills;
 pub mod supervisor;
 pub mod task;
@@ -81,6 +82,10 @@ pub use runtime_crypto::{
 pub use runtime_ledger::{
     CheckpointRecovery, LedgerSegment, RuntimeCheckpoint, RuntimeLedgerStore, SegmentEventInput,
     VerifiedSegmentRecord,
+};
+pub use sandbox::{
+    GitPublicationMode, NetworkPolicy, SandboxDriver, SandboxProfile, TreeStabilityGuard,
+    SCRUBBED_SENSITIVE_ENV_VARS,
 };
 pub use skills::{install_skill, list_skills, SkillDef, SKILLS};
 pub use supervisor::{
