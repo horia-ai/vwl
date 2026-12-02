@@ -1,8 +1,10 @@
 use crate::proof::{Proof, ProofType, Verdict};
 use crate::receipt_verifier::ReceiptExpectation;
 use crate::role_plan::{LedgerVerifier, RolePlan, RoleWorkLedger};
+use crate::semantic_proof::{SemanticConclusion, SemanticProof, SemanticProofGroundingChecker};
 use crate::supervisor::ExecutionReceipt;
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -107,5 +109,58 @@ impl DecisionEngine {
         }
 
         base
+    }
+
+    /// Evaluates verification proofs together with a grounded `SemanticProof`.
+    /// Bare semantic assertions or fabricated file/receipt references fail with `Rejected`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn evaluate_with_semantic_proof(
+        subject: &str,
+        proofs: &[Proof],
+        required_types: &[ProofType],
+        repo_root: Option<&Path>,
+        task_acceptance: &[String],
+        semantic_proof: &SemanticProof,
+        receipts: &[ExecutionReceipt],
+        expectation: Option<&ReceiptExpectation>,
+        now: u64,
+    ) -> Decision {
+        let base = Self::evaluate(subject, proofs, required_types);
+        if base.outcome != DecisionOutcome::Confirmed {
+            return base;
+        }
+
+        let report = SemanticProofGroundingChecker::verify(
+            repo_root,
+            task_acceptance,
+            semantic_proof,
+            receipts,
+            expectation,
+            now,
+        );
+        if !report.grounded {
+            return Decision {
+                subject: subject.to_string(),
+                outcome: DecisionOutcome::Rejected,
+                reason: format!(
+                    "SemanticProof grounding failed (EVIDENCE_FAILURE): {}",
+                    report.reasons.join("; ")
+                ),
+            };
+        }
+
+        match semantic_proof.conclusion {
+            SemanticConclusion::Pass => base,
+            SemanticConclusion::Fail => Decision {
+                subject: subject.to_string(),
+                outcome: DecisionOutcome::Rejected,
+                reason: "SemanticProof concluded Fail".to_string(),
+            },
+            SemanticConclusion::Blocked => Decision {
+                subject: subject.to_string(),
+                outcome: DecisionOutcome::Pending,
+                reason: "SemanticProof concluded Blocked".to_string(),
+            },
+        }
     }
 }

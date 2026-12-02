@@ -24,6 +24,7 @@ pub mod role_plan;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
 pub mod sandbox;
+pub mod semantic_proof;
 pub mod skills;
 pub mod supervisor;
 pub mod task;
@@ -109,6 +110,10 @@ pub use runtime_ledger::{
 pub use sandbox::{
     GitPublicationMode, NetworkPolicy, SandboxDriver, SandboxProfile, TreeStabilityGuard,
     SCRUBBED_SENSITIVE_ENV_VARS,
+};
+pub use semantic_proof::{
+    ChangedBehaviorItem, GroundingOutcome, GroundingReport, RequirementMapping, SemanticConclusion,
+    SemanticProof, SemanticProofGroundingChecker, SemanticProofStore,
 };
 pub use skills::{install_skill, list_skills, SkillDef, SKILLS};
 pub use supervisor::{
