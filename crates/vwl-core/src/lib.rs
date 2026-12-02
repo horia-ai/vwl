@@ -1,5 +1,6 @@
 pub mod analytics;
 pub mod claim_lease;
+pub mod context_builder;
 pub mod decision;
 pub mod economics;
 pub mod error;
@@ -13,12 +14,15 @@ pub mod ledger;
 pub mod market;
 pub mod proof;
 pub mod protocol_profile;
+pub mod provenance;
 pub mod queues;
 pub mod replay;
 pub mod repometer;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
+pub mod sandbox;
 pub mod skills;
+pub mod supervisor;
 pub mod task;
 pub mod taxonomy;
 pub mod work_unit;
@@ -28,6 +32,12 @@ pub use analytics::{
     ProjectLedgerReport,
 };
 pub use claim_lease::{ClaimLease, ClaimLeaseRequest, ClaimLeaseStore, LeaseDecision, SlotKind};
+pub use context_builder::{
+    validate_agent_surface_policy, validate_agent_surface_policy_for_role,
+    validate_capability_request, BoundedContextProjection, ContextBuilder, ContextVisibilityPolicy,
+    HeldOutTestCase, LedgerSliceSummary, PdkSession, ProjectionInput, FORBIDDEN_AGENT_CAPABILITIES,
+    FORBIDDEN_AGENT_PATH_PREFIXES,
+};
 pub use decision::{Decision, DecisionEngine, DecisionOutcome};
 pub use economics::{
     EconomicLedger, Engagement, EngagementParams, NodeAccount, ProjectAccount, WORK_PER_USD,
@@ -59,6 +69,11 @@ pub use protocol_profile::{
     ActivationState, CompatibilityVerdict, CryptoSuiteVersion, NodeProtocolCapabilities,
     PolicyPackageRef, ProtocolProfile,
 };
+pub use provenance::{
+    assert_independent_executions, AIExecutionProvenance, ExecutionProvenanceStore,
+    HarnessCapabilityMatrix, HarnessInfo, ModelProvenance, ProviderProvenance, ReasoningProvenance,
+    UNKNOWN_PROVENANCE,
+};
 pub use queues::{
     IngestOutcome, ObjectKind, ObjectProvenance, OriginType, QueueItemStatus, QueueKind,
     TypedQueueItem, TypedQueueStore,
@@ -75,7 +90,15 @@ pub use runtime_ledger::{
     CheckpointRecovery, LedgerSegment, RuntimeCheckpoint, RuntimeLedgerStore, SegmentEventInput,
     VerifiedSegmentRecord,
 };
+pub use sandbox::{
+    GitPublicationMode, NetworkPolicy, SandboxDriver, SandboxProfile, TreeStabilityGuard,
+    SCRUBBED_SENSITIVE_ENV_VARS,
+};
 pub use skills::{install_skill, list_skills, SkillDef, SKILLS};
+pub use supervisor::{
+    compute_workspace_tree_digest, evaluate_receipt_claims, ExecutionReceipt, ExecutionSupervisor,
+    ReceiptClaimEvaluation, ReceiptStore, SupervisorConfig, RECEIPT_SCHEMA_VERSION,
+};
 pub use task::{SkepticReviewVerdict, Task, TaskSkeptic};
 pub use taxonomy::{
     ExecutionIdentity, Mode, NodeProfile, NodeRegistryStore, NodeResolutionRequest, ScopeHierarchy,

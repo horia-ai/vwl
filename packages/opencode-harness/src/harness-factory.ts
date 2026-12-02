@@ -14,6 +14,71 @@ import { execSync } from "node:child_process";
 
 export type HarnessType = "opencode" | "claude" | "copilot" | "gemini" | "custom";
 
+export interface AIExecutionProvenance {
+  executionId: string;
+  parentExecutionId?: string;
+  harness: {
+    name: HarnessType;
+    version: string;
+    adapterVersion: string;
+  };
+  provider: {
+    requested: string;
+    resolved: string;
+  };
+  model: {
+    requested: string;
+    resolved: string;
+    family: string;
+  };
+  reasoning: {
+    requestedEffort: string;
+    resolvedEffort: string;
+  };
+  role: "developer" | "validator";
+}
+
+export function buildExecutionProvenance(
+  harness: HarnessType,
+  role: "developer" | "validator",
+  executionId: string,
+  opts?: {
+    requestedProvider?: string;
+    resolvedProvider?: string;
+    requestedModel?: string;
+    resolvedModel?: string;
+    modelFamily?: string;
+    requestedEffort?: string;
+    resolvedEffort?: string;
+    parentExecutionId?: string;
+  }
+): AIExecutionProvenance {
+  const norm = (val?: string) => (val && val.trim().length > 0 ? val.trim() : "UNKNOWN");
+  return {
+    executionId,
+    parentExecutionId: opts?.parentExecutionId,
+    harness: {
+      name: harness,
+      version: process.env.VWL_HARNESS_VERSION || "UNKNOWN",
+      adapterVersion: "0.2.0",
+    },
+    provider: {
+      requested: opts?.requestedProvider || (harness === "gemini" ? "google" : "opencode"),
+      resolved: norm(opts?.resolvedProvider),
+    },
+    model: {
+      requested: opts?.requestedModel || process.env.VWL_MODEL || "gemini-2.5-pro",
+      resolved: norm(opts?.resolvedModel),
+      family: norm(opts?.modelFamily),
+    },
+    reasoning: {
+      requestedEffort: opts?.requestedEffort || "medium",
+      resolvedEffort: norm(opts?.resolvedEffort),
+    },
+    role,
+  };
+}
+
 export interface HarnessAdapter {
   name: HarnessType;
   executeDeveloper(context: TaskContext): Promise<WorkerExecutionResult>;
@@ -62,6 +127,18 @@ ${acceptanceBullets}
             { cwd: worktreeDir, encoding: "utf-8", timeout: 180000, stdio: ["ignore", "pipe", "pipe"] }
           );
           logs = `OpenCode executed task: ${out.slice(0, 300)}`;
+        }
+      } else if (harness === "gemini") {
+        const hasGemini = execSync("which gemini", { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+        if (hasGemini) {
+          const cleanEnv = { ...process.env };
+          delete cleanEnv.GH_TOKEN;
+          delete cleanEnv.GITHUB_TOKEN;
+          const out = execSync(
+            'gemini -p "Implement the requirements in TASK.md following strict TDD. Verify with vwl verify precommit." --yolo',
+            { cwd: worktreeDir, env: cleanEnv, encoding: "utf-8", timeout: 180000, stdio: ["ignore", "pipe", "pipe"] }
+          );
+          logs = `Gemini executed task: ${out.slice(0, 300)}`;
         }
       } else if (harness === "claude") {
         const hasClaude = execSync("which claude", { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();

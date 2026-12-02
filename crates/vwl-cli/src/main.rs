@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use vwl_core::{
     claim_lease::{ClaimLeaseRequest, ClaimLeaseStore, SlotKind},
+    context_builder::{ContextBuilder, ContextVisibilityPolicy, ProjectionInput},
     decision::{Decision, DecisionEngine, DecisionOutcome},
     economics::{EconomicLedger, WORK_PER_USD},
     factory::{Challenge, ChangeProfile, GatesManifest, RiskLevel, RiskProfile, VerificationPlan},
@@ -20,14 +21,19 @@ use vwl_core::{
     ledger::LocalLedger,
     proof::{Proof, ProofType, Verdict, VerificationPlane, VisibilityProfile},
     protocol_profile::{NodeProtocolCapabilities, ProtocolProfile},
+    provenance::{
+        AIExecutionProvenance, ExecutionProvenanceStore, HarnessCapabilityMatrix, HarnessInfo,
+        ModelProvenance, ProviderProvenance, ReasoningProvenance,
+    },
     queues::{
         ObjectKind, ObjectProvenance, OriginType, QueueKind, TypedQueueItem, TypedQueueStore,
     },
     replay::ReplayEngine,
     repometer::{ImpactGraph, Outcome, OutcomeSeverity, OutcomeType, RepometerEngine},
     skills,
+    supervisor::{ExecutionSupervisor, ReceiptStore, SupervisorConfig},
     task::{Task, TaskSkeptic},
-    taxonomy::{Mode, NodeRegistryStore, NodeResolutionRequest, ValidatorRole},
+    taxonomy::{ExecutionIdentity, Mode, NodeRegistryStore, NodeResolutionRequest, ValidatorRole},
     verify_signature,
     work_unit::{CommitEntry, WorkUnit},
     Result, VwlError,
@@ -244,6 +250,24 @@ enum Commands {
     Queue {
         #[command(subcommand)]
         cmd: QueueCommands,
+    },
+
+    /// Execute a command under the VWL Execution Supervisor and emit an ExecutionReceipt
+    Exec {
+        #[arg(long)]
+        task: String,
+        #[arg(long, default_value = "developer")]
+        role: String,
+        #[arg(long)]
+        node: Option<String>,
+        #[arg(last = true, required = true)]
+        command: Vec<String>,
+    },
+
+    /// List and verify ExecutionReceipts in .vwl/ledger/receipts/
+    Receipts {
+        #[arg(long)]
+        task: Option<String>,
     },
 
     /// View node wallet balance, liquid WORK, vesting schedule, and manage payouts/deposits
@@ -1635,6 +1659,7 @@ fn main() -> Result<()> {
                     None,
                     get_now_secs(),
                 )?;
+                record_cli_provenance(&repo_root, &exec, &harness, "developer", "sbx-dev")?;
                 println!(
                     "  Execution Minted: {} (node={}, mode={})",
                     exec.execution_id, exec.node_id, exec.mode
@@ -1712,6 +1737,13 @@ fn main() -> Result<()> {
                     None,
                     None,
                     get_now_secs(),
+                )?;
+                record_cli_provenance(
+                    &repo_root,
+                    &exec,
+                    &harness,
+                    &format!("validator:{}", val_role),
+                    "sbx-val",
                 )?;
                 println!(
                     "  Execution Minted: {} (node={}, mode={}:{})",
@@ -1805,6 +1837,83 @@ fn main() -> Result<()> {
                 }
             }
         },
+
+        Commands::Exec {
+            task,
+            role,
+            node,
+            command,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let info = GitInspector::inspect(&repo_root)?;
+            let registry = NodeRegistryStore::new(&repo_root);
+            let mode = Mode::from_str_flexible(&role).unwrap_or(Mode::Developer);
+            let val_role = if mode == Mode::Validator {
+                Some(ValidatorRole::Integration)
+            } else {
+                None
+            };
+            let now = get_now_secs();
+            let exec = registry.mint_execution(
+                &NodeResolutionRequest::new(node, mode, val_role),
+                None,
+                None,
+                now,
+            )?;
+            let kp = registry.load_keypair(&exec.node_id)?;
+            let mut sup = ExecutionSupervisor::new(SupervisorConfig {
+                repo_root: repo_root.clone(),
+                signing_keypair: kp,
+                execution_id: exec.execution_id.clone(),
+                node_id: exec.node_id.clone(),
+                work_unit_id: task.clone(),
+                role: role.clone(),
+                sandbox_id: format!("SBX-{}", task),
+                base_commit: info.canonical_base.unwrap_or_else(|| info.head_sha.clone()),
+            });
+            let cmd_str = command.join(" ");
+            record_cli_provenance(
+                &repo_root,
+                &exec,
+                "opencode",
+                &role,
+                &format!("sbx-{}", task),
+            )?;
+            let rcpt = sup.run_command(&cmd_str, &repo_root, &info.head_sha, now)?;
+            println!("ExecutionReceipt emitted:");
+            println!("  Receipt ID:   {}", rcpt.receipt_id);
+            println!("  Execution ID: {}", rcpt.execution_id);
+            println!("  Exit Code:    {}", rcpt.exit_code);
+            println!("  Tree Digest:  {}", rcpt.tree_digest);
+            if rcpt.exit_code != 0 {
+                return Err(VwlError::VerificationFailed(format!(
+                    "RESULT_FAILURE: Supervised command '{}' exited with code {} (receipt {})",
+                    cmd_str, rcpt.exit_code, rcpt.receipt_id
+                )));
+            }
+        }
+
+        Commands::Receipts { task } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let store = ReceiptStore::new(&repo_root);
+            let receipts = if let Some(ref t) = task {
+                store.list_for_work_unit(t)?
+            } else {
+                store.list_receipts()?
+            };
+            println!("VWL ExecutionReceipts ({}):", receipts.len());
+            for r in receipts {
+                let valid = r.verify_integrity().unwrap_or(false);
+                println!(
+                    "  - {} | wu={} | ex={} | exit={} | sig={}",
+                    r.receipt_id,
+                    r.work_unit_id,
+                    r.execution_id,
+                    r.exit_code,
+                    if valid { "VALID" } else { "INVALID" }
+                );
+            }
+        }
 
         Commands::Wallet { cmd } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
@@ -3941,16 +4050,42 @@ fn execute_bounded_developer(
         worktree_dir.display()
     );
 
-    // Write bounded TASK.md in isolated worktree
-    let acceptance_bullets = task
-        .acceptance
-        .iter()
-        .map(|a| format!("- {}", a))
-        .collect::<Vec<_>>()
-        .join("\n");
+    // Write bounded TASK.md via ContextBuilder (PDK-free, held-out-free Developer projection)
+    let dev_exec = ExecutionIdentity {
+        execution_id: format!("exec-dev-{}", task.id),
+        parent_execution_id: None,
+        node_id: "local-dev".to_string(),
+        mode: Mode::Developer,
+        validator_role: None,
+        project_id: None,
+        started_at: get_now_secs(),
+        signature: "local-projection".to_string(),
+    };
+    let dev_input = ProjectionInput {
+        task_id: task.id.clone(),
+        objective: task.objective.clone(),
+        acceptance: task.acceptance.clone(),
+        worktree_path: worktree_dir.to_string_lossy().into_owned(),
+        allowed_doc_paths: Vec::new(),
+        relevant_files: Vec::new(),
+        ledger_entries: Vec::new(),
+        held_out_cases: Vec::new(),
+        implementer_chat_log: None,
+        candidate_sha: None,
+        receipt_digests: Vec::new(),
+        org_recovery_key_ref: None,
+        other_node_key_refs: Vec::new(),
+    };
+    let dev_projection = ContextBuilder::build_projection(
+        None,
+        &dev_exec,
+        &dev_input,
+        &ContextVisibilityPolicy::default(),
+    )?;
     let task_md = format!(
-        "# Task: {}\n\n## Objective\n{}\n\n## Canonical Base\n{}\n\n## Acceptance Criteria\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
-        task.id, task.objective, task.base, acceptance_bullets
+        "{}\n## Canonical Base\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
+        dev_projection.render_markdown(),
+        task.base
     );
     let _ = fs::write(worktree_dir.join("TASK.md"), task_md);
 
@@ -4327,10 +4462,51 @@ fn execute_bounded_verifier(
     extra_args: &[String],
 ) -> Result<Decision> {
     let ledger = LocalLedger::new(repo_root)?;
+    let val_role = match specialist {
+        "challenger" => ValidatorRole::Challenger,
+        "security" => ValidatorRole::Security,
+        "regression" => ValidatorRole::Regression,
+        _ => ValidatorRole::Integration,
+    };
+    let val_exec = ExecutionIdentity {
+        execution_id: format!("exec-val-{}", wu.task),
+        parent_execution_id: None,
+        node_id: "local-validator".to_string(),
+        mode: Mode::Validator,
+        validator_role: Some(val_role),
+        project_id: None,
+        started_at: get_now_secs(),
+        signature: "local-projection".to_string(),
+    };
+    let val_input = ProjectionInput {
+        task_id: wu.task.clone(),
+        objective: format!("Verify candidate {}", wu.candidate),
+        acceptance: Vec::new(),
+        worktree_path: repo_root.to_string_lossy().into_owned(),
+        allowed_doc_paths: Vec::new(),
+        relevant_files: Vec::new(),
+        ledger_entries: Vec::new(),
+        held_out_cases: Vec::new(),
+        implementer_chat_log: None,
+        candidate_sha: Some(wu.candidate.clone()),
+        receipt_digests: Vec::new(),
+        org_recovery_key_ref: None,
+        other_node_key_refs: Vec::new(),
+    };
+    let val_projection = ContextBuilder::build_projection(
+        None,
+        &val_exec,
+        &val_input,
+        &ContextVisibilityPolicy::default(),
+    )?;
 
     println!("=== [Validator Worker Node: Verification Factory] ===");
     println!("  Zero-Chat Invariant: IMPLEMENTER CHAT LOGS STRICTLY BARRED (0 tokens)");
     println!("  Candidate Isolation: READ-ONLY EVALUATION (NO SILENT REWRITES)");
+    println!(
+        "  Projection Digest:   {}",
+        val_projection.projection_digest()
+    );
     println!("  Target Candidate:    {}", wu.candidate);
     println!("  Task Ref:            {}", wu.task);
     println!("  Verifier Harness:    {}", harness);
@@ -5969,4 +6145,48 @@ fn handle_work_unit_show(repo_root: &Path, identifier: &str, json: bool) -> Resu
             identifier
         ))),
     }
+}
+
+fn record_cli_provenance(
+    repo_root: &Path,
+    exec: &ExecutionIdentity,
+    harness: &str,
+    role: &str,
+    sandbox_id: &str,
+) -> Result<()> {
+    let caps = HarnessCapabilityMatrix::for_harness(harness);
+    let req_provider = if caps.harness == "gemini" || caps.harness == "opencode" {
+        "google".to_string()
+    } else {
+        caps.harness.clone()
+    };
+    let prov = AIExecutionProvenance::new(
+        &exec.execution_id,
+        exec.parent_execution_id.clone(),
+        HarnessInfo {
+            name: caps.harness,
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            adapter_version: "0.2.0".to_string(),
+        },
+        ProviderProvenance::new(req_provider, std::env::var("VWL_RESOLVED_PROVIDER").ok()),
+        ModelProvenance::new(
+            std::env::var("VWL_MODEL").unwrap_or_else(|_| "gemini-2.5-pro".to_string()),
+            std::env::var("VWL_RESOLVED_MODEL").ok(),
+            std::env::var("VWL_MODEL_FAMILY").ok(),
+        ),
+        ReasoningProvenance::new(
+            Some("medium".to_string()),
+            std::env::var("VWL_RESOLVED_EFFORT").ok(),
+            None,
+        ),
+        role,
+        format!("agent-profile-{}", role),
+        format!("prompt-policy-{}", role),
+        "skills-v1",
+        "tool-policy-v1",
+        format!("ctx-{}-{}", role, exec.execution_id),
+        sandbox_id,
+    )?;
+    ExecutionProvenanceStore::new(repo_root).save(&prov)?;
+    Ok(())
 }

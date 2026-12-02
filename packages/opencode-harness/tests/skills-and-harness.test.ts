@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getHarnessAdapter } from "../src/harness-factory.js";
+import { buildExecutionProvenance, getHarnessAdapter } from "../src/harness-factory.js";
 import { installSkill, listAvailableSkills } from "../src/skill-installer.js";
 import fs from "node:fs";
 import os from "node:os";
@@ -85,5 +85,18 @@ describe("Agent Harness Factory & Skill Installer Tests", () => {
 
   it("throws when installing unknown skill", () => {
     expect(() => installSkill("/tmp", "non-existent-skill")).toThrow("Unknown skill");
+  });
+
+  it("builds honest AIExecutionProvenance with UNKNOWN fallback when unresolved", () => {
+    const prov = buildExecutionProvenance("gemini", "developer", "EX-TS-1", {
+      requestedModel: "gemini-2.5-pro",
+      requestedEffort: "high",
+    });
+    expect(prov.provider.requested).toBe("google");
+    expect(prov.provider.resolved).toBe("UNKNOWN");
+    expect(prov.model.requested).toBe("gemini-2.5-pro");
+    expect(prov.model.resolved).toBe("UNKNOWN");
+    expect(prov.reasoning.requestedEffort).toBe("high");
+    expect(prov.reasoning.resolvedEffort).toBe("UNKNOWN");
   });
 });
