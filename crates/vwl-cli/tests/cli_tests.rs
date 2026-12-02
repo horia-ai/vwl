@@ -2491,4 +2491,10 @@ fn test_cli_supervised_exec_and_receipts_recording() {
     let list_str = String::from_utf8_lossy(&list.stdout);
     assert!(list_str.contains("VWL ExecutionReceipts (2):"));
     assert!(list_str.contains("sig=VALID"));
+
+    // Verify AIExecutionProvenance was persisted in .vwl/ledger/provenance/
+    let prov_entries: Vec<_> = fs::read_dir(temp.path().join(".vwl/ledger/provenance"))
+        .unwrap()
+        .collect();
+    assert_eq!(prov_entries.len(), 2);
 }

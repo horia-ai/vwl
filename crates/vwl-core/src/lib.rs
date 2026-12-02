@@ -13,6 +13,7 @@ pub mod ledger;
 pub mod market;
 pub mod proof;
 pub mod protocol_profile;
+pub mod provenance;
 pub mod queues;
 pub mod replay;
 pub mod repometer;
@@ -59,6 +60,11 @@ pub use proof::{
 pub use protocol_profile::{
     ActivationState, CompatibilityVerdict, CryptoSuiteVersion, NodeProtocolCapabilities,
     PolicyPackageRef, ProtocolProfile,
+};
+pub use provenance::{
+    assert_independent_executions, AIExecutionProvenance, ExecutionProvenanceStore,
+    HarnessCapabilityMatrix, HarnessInfo, ModelProvenance, ProviderProvenance, ReasoningProvenance,
+    UNKNOWN_PROVENANCE,
 };
 pub use queues::{
     IngestOutcome, ObjectKind, ObjectProvenance, OriginType, QueueItemStatus, QueueKind,

@@ -20,6 +20,10 @@ use vwl_core::{
     ledger::LocalLedger,
     proof::{Proof, ProofType, Verdict, VerificationPlane, VisibilityProfile},
     protocol_profile::{NodeProtocolCapabilities, ProtocolProfile},
+    provenance::{
+        AIExecutionProvenance, ExecutionProvenanceStore, HarnessCapabilityMatrix, HarnessInfo,
+        ModelProvenance, ProviderProvenance, ReasoningProvenance,
+    },
     queues::{
         ObjectKind, ObjectProvenance, OriginType, QueueKind, TypedQueueItem, TypedQueueStore,
     },
@@ -28,7 +32,7 @@ use vwl_core::{
     skills,
     supervisor::{ExecutionSupervisor, ReceiptStore, SupervisorConfig},
     task::{Task, TaskSkeptic},
-    taxonomy::{Mode, NodeRegistryStore, NodeResolutionRequest, ValidatorRole},
+    taxonomy::{ExecutionIdentity, Mode, NodeRegistryStore, NodeResolutionRequest, ValidatorRole},
     verify_signature,
     work_unit::{CommitEntry, WorkUnit},
     Result, VwlError,
@@ -1654,6 +1658,7 @@ fn main() -> Result<()> {
                     None,
                     get_now_secs(),
                 )?;
+                record_cli_provenance(&repo_root, &exec, &harness, "developer", "sbx-dev")?;
                 println!(
                     "  Execution Minted: {} (node={}, mode={})",
                     exec.execution_id, exec.node_id, exec.mode
@@ -1731,6 +1736,13 @@ fn main() -> Result<()> {
                     None,
                     None,
                     get_now_secs(),
+                )?;
+                record_cli_provenance(
+                    &repo_root,
+                    &exec,
+                    &harness,
+                    &format!("validator:{}", val_role),
+                    "sbx-val",
                 )?;
                 println!(
                     "  Execution Minted: {} (node={}, mode={}:{})",
@@ -1859,6 +1871,13 @@ fn main() -> Result<()> {
                 base_commit: info.canonical_base.unwrap_or_else(|| info.head_sha.clone()),
             });
             let cmd_str = command.join(" ");
+            record_cli_provenance(
+                &repo_root,
+                &exec,
+                "opencode",
+                &role,
+                &format!("sbx-{}", task),
+            )?;
             let rcpt = sup.run_command(&cmd_str, &repo_root, &info.head_sha, now)?;
             println!("ExecutionReceipt emitted:");
             println!("  Receipt ID:   {}", rcpt.receipt_id);
@@ -6058,4 +6077,48 @@ fn handle_work_unit_show(repo_root: &Path, identifier: &str, json: bool) -> Resu
             identifier
         ))),
     }
+}
+
+fn record_cli_provenance(
+    repo_root: &Path,
+    exec: &ExecutionIdentity,
+    harness: &str,
+    role: &str,
+    sandbox_id: &str,
+) -> Result<()> {
+    let caps = HarnessCapabilityMatrix::for_harness(harness);
+    let req_provider = if caps.harness == "gemini" || caps.harness == "opencode" {
+        "google".to_string()
+    } else {
+        caps.harness.clone()
+    };
+    let prov = AIExecutionProvenance::new(
+        &exec.execution_id,
+        exec.parent_execution_id.clone(),
+        HarnessInfo {
+            name: caps.harness,
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            adapter_version: "0.2.0".to_string(),
+        },
+        ProviderProvenance::new(req_provider, std::env::var("VWL_RESOLVED_PROVIDER").ok()),
+        ModelProvenance::new(
+            std::env::var("VWL_MODEL").unwrap_or_else(|_| "gemini-2.5-pro".to_string()),
+            std::env::var("VWL_RESOLVED_MODEL").ok(),
+            std::env::var("VWL_MODEL_FAMILY").ok(),
+        ),
+        ReasoningProvenance::new(
+            Some("medium".to_string()),
+            std::env::var("VWL_RESOLVED_EFFORT").ok(),
+            None,
+        ),
+        role,
+        format!("agent-profile-{}", role),
+        format!("prompt-policy-{}", role),
+        "skills-v1",
+        "tool-policy-v1",
+        format!("ctx-{}-{}", role, exec.execution_id),
+        sandbox_id,
+    )?;
+    ExecutionProvenanceStore::new(repo_root).save(&prov)?;
+    Ok(())
 }
