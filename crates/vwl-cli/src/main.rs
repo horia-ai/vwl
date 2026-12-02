@@ -40,6 +40,9 @@ use vwl_core::{
     queues::{
         ObjectKind, ObjectProvenance, OriginType, QueueKind, TypedQueueItem, TypedQueueStore,
     },
+    readiness::{
+        AutonomyMode, DoctorEngine, DoctorStatus, GitHubPrincipal, InitOptions, InitPipeline,
+    },
     replay::ReplayEngine,
     repometer::{ImpactGraph, Outcome, OutcomeSeverity, OutcomeType, RepometerEngine},
     skills,
@@ -107,6 +110,15 @@ enum Commands {
         /// Generate GitHub Actions CI verification workflow (.github/workflows/vwl-verify.yml)
         #[arg(long)]
         ci: bool,
+        /// Optional GitHub organization slug
+        #[arg(long)]
+        org: Option<String>,
+    },
+
+    /// Run all 12 operational readiness predicates and report READY_FOR_GOVERNED_WORK
+    Doctor {
+        #[arg(long)]
+        json: bool,
     },
 
     /// Fully bootstrap repository: detect stack, configure and validate static gates, install hooks and skills, and create node identity
@@ -1225,6 +1237,7 @@ fn main() -> Result<()> {
             validate,
             commit,
             ci,
+            org,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
             let vwl_dir = repo_root.join(".vwl");
@@ -1254,18 +1267,31 @@ fn main() -> Result<()> {
                 }
             };
 
-            let project_yaml = vwl_dir.join("project.yaml");
-            if !project_yaml.exists() {
-                let manifest_content = format!(
-                    "name: \"{}\"\nrepository: \"\"\ndescription: \"VWL Decentralized Project\"\ntopics: [\"vwl-project\"]\nroles: []\n",
-                    manifest.project
-                );
-                let _ = fs::write(project_yaml, manifest_content);
-            }
-            let _ = ProtocolProfile::load_or_create(&repo_root)?;
+            let init_res = InitPipeline::run(
+                &repo_root,
+                &InitOptions {
+                    org_name: org,
+                    repo_name: Some(manifest.project.clone()),
+                    principal: GitHubPrincipal {
+                        github_user_id: 1,
+                        login: "operator".to_string(),
+                        role: "owner".to_string(),
+                        recorded_at: get_now_secs(),
+                    },
+                    autonomy_mode: AutonomyMode::Assisted,
+                    force,
+                    install_hooks: !no_hooks,
+                    now: get_now_secs(),
+                },
+            )?;
 
             println!("=== VWL REPOSITORY INITIALIZATION COMPLETE ===");
             println!("  Project Name:      {}", manifest.project);
+            println!(
+                "  Bindings:          {} -> {} -> {}",
+                init_res.bindings.org_id, init_res.bindings.repo_id, init_res.bindings.project_id
+            );
+            println!("  Bootstrap Nodes:   {}", init_res.nodes_count);
             println!("  Detected Stack:    {:?}", manifest.languages);
             println!("  Validator Gates:   {} configured", manifest.gates.len());
             for g in &manifest.gates {
@@ -1315,8 +1341,36 @@ fn main() -> Result<()> {
 
             println!("  Next Steps:");
             println!("    1. Test pre-commit gates:  vwl verify precommit");
-            println!("    2. Initialize node key:    vwl node init --role developer");
+            println!("    2. Check readiness:        vwl doctor");
             println!("    3. Ingest task specs:      vwl task add <spec.yaml> --skeptic");
+        }
+
+        Commands::Doctor { json } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let report = DoctorEngine::check(&repo_root, get_now_secs())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                );
+            } else {
+                println!("=== [VWL /doctor READINESS DIAGNOSTICS] ===");
+                for pred in &report.predicates {
+                    println!(
+                        "  {:<28} {} ({})",
+                        pred.name,
+                        if pred.passed { "PASS" } else { "FAIL" },
+                        pred.detail
+                    );
+                }
+                println!("\n{}", report.status.label());
+            }
+            if report.status != DoctorStatus::ReadyForGovernedWork {
+                return Err(VwlError::VerificationFailed(
+                    "VWL repository failed /doctor readiness predicates".to_string(),
+                ));
+            }
         }
 
         Commands::Bootstrap {

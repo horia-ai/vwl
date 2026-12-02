@@ -2678,3 +2678,59 @@ fn test_cli_canonicalizer_promote_and_branch() {
         .unwrap();
     assert!(!no_yes.status.success());
 }
+
+#[test]
+fn test_cli_init_pipeline_and_doctor_ready() {
+    let temp = tempdir().unwrap();
+    for args in [
+        vec!["init", "-b", "main"],
+        vec!["config", "user.email", "t@vwl.local"],
+        vec!["config", "user.name", "VWL"],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(
+        temp.path().join("Cargo.toml"),
+        "[package]\nname = \"doc_test\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(temp.path().join("src")).unwrap();
+    fs::write(temp.path().join("src/lib.rs"), "pub fn ok() {}\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let init_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-hooks", "--org", "horia-ai"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        init_out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init_out.stderr)
+    );
+
+    let doc_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["doctor"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        doc_out.status.success(),
+        "doctor failed: {}",
+        String::from_utf8_lossy(&doc_out.stdout)
+    );
+    assert!(String::from_utf8_lossy(&doc_out.stdout).contains("READY_FOR_GOVERNED_WORK"));
+}
