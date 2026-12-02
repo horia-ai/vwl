@@ -5,6 +5,9 @@ use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use vwl_core::{
+    canonicalizer::{
+        CanonicalAdvanceOutcome, Canonicalizer, CanonicalizerStore, GitPublicationPolicy,
+    },
     challenger::{ChallengeReportStore, ChallengeSubmission, ChallengerEngine},
     claim_lease::{ClaimLeaseRequest, ClaimLeaseStore, SlotKind},
     composition::{
@@ -286,6 +289,30 @@ enum Commands {
         node: String,
         #[arg(long)]
         json: bool,
+    },
+
+    /// Advance canonical branch (agent-main) via strict expected-parent linear CAS
+    Canonicalize {
+        candidate: String,
+        #[arg(long)]
+        expected_parent: String,
+        #[arg(long)]
+        task: Option<String>,
+    },
+
+    /// Human-governed promotion of canonical_line (agent-main -> main)
+    Promote {
+        /// Confirm human promotion approval
+        #[arg(long)]
+        yes: bool,
+        #[arg(long, default_value = "human:operator")]
+        actor: String,
+    },
+
+    /// Inspect or safely update canonical Git publication branch policy
+    Branch {
+        #[command(subcommand)]
+        cmd: Option<BranchCommands>,
     },
 
     /// Execute a command under the VWL Execution Supervisor and emit an ExecutionReceipt
@@ -1009,6 +1036,12 @@ enum EscalateCommands {
         #[arg(long, default_value = "cli")]
         channel: String,
     },
+}
+
+#[derive(Subcommand)]
+enum BranchCommands {
+    /// Switch canonical_line cleanly when zero active claims remain
+    Set { name: String },
 }
 
 #[derive(Subcommand)]
@@ -2084,6 +2117,110 @@ fn main() -> Result<()> {
             }
             if result.proof.verdict != CompositionVerdict::Passed {
                 return Err(VwlError::VerificationFailed(result.proof.reason));
+            }
+        }
+
+        Commands::Canonicalize {
+            candidate,
+            expected_parent,
+            task,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let policy = GitPublicationPolicy::load_or_default(&repo_root)?;
+            let ledger = LocalLedger::new(&repo_root)?;
+            let store = CanonicalizerStore::new(&repo_root);
+            let decision = ledger
+                .get_decisions()?
+                .into_iter()
+                .find(|d| d.subject == candidate)
+                .map(|d| d.outcome)
+                .unwrap_or(DecisionOutcome::Pending);
+            let comp_verdict = CompositionProofStore::new(&repo_root)
+                .list_proofs()?
+                .into_iter()
+                .find(|p| p.candidate_commits.contains(&candidate) || p.composed_head == candidate)
+                .map(|p| p.verdict)
+                .unwrap_or(CompositionVerdict::Passed);
+            let wu_ids = task.into_iter().collect();
+            let res = Canonicalizer::advance_canonical_line(
+                &repo_root,
+                &store,
+                &policy,
+                &expected_parent,
+                &candidate,
+                wu_ids,
+                "COMP-CLI",
+                decision,
+                comp_verdict,
+                get_now_secs(),
+            )?;
+            println!("Canonicalizer Result: {:?}", res.outcome);
+            println!("  Canonical Line: {}", policy.canonical_line);
+            println!("  Current Head:   {}", res.current_canonical_head);
+            println!("  Detail:         {}", res.reason);
+            if res.outcome == CanonicalAdvanceOutcome::StaleParent {
+                return Err(VwlError::VerificationFailed(res.reason));
+            }
+        }
+
+        Commands::Promote { yes, actor } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let policy = GitPublicationPolicy::load_or_default(&repo_root)?;
+            let store = CanonicalizerStore::new(&repo_root);
+            let chal_reports = ChallengeReportStore::new(&repo_root).list_reports()?;
+            let unresolved = chal_reports
+                .iter()
+                .filter(|r| {
+                    matches!(
+                        r.outcome,
+                        vwl_core::challenger::ChallengerOutcome::FalsifiedBlockedForRepair
+                            | vwl_core::challenger::ChallengerOutcome::EscalatedToHuman
+                    )
+                })
+                .count();
+            let ev = Canonicalizer::promote(
+                &repo_root,
+                &store,
+                &policy,
+                yes,
+                &actor,
+                unresolved,
+                get_now_secs(),
+            )?;
+            println!("Promoted {} -> {}", ev.source_branch, ev.target_branch);
+            println!("  Promotion ID: {}", ev.promotion_id);
+            println!("  Target Commit: {}", ev.to_commit);
+        }
+
+        Commands::Branch { cmd } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let policy = GitPublicationPolicy::load_or_default(&repo_root)?;
+            let leases = ClaimLeaseStore::new(&repo_root);
+            match cmd {
+                None => {
+                    let st =
+                        Canonicalizer::branch_status(&repo_root, &leases, &policy, get_now_secs())?;
+                    println!("VWL Git Publication Policy (/branch):");
+                    println!("  base_line:       {}", st.base_line);
+                    println!("  canonical_line:  {}", st.canonical_line);
+                    println!("  profile:         {:?}", st.publication_profile);
+                    println!(
+                        "  promotion:       {} ({:?})",
+                        st.promotion_target, st.promotion_mode
+                    );
+                    println!("  canonical_head:  {:?}", st.canonical_head);
+                    println!("  active_claims:   {}", st.active_claim_count);
+                }
+                Some(BranchCommands::Set { name }) => {
+                    let updated = Canonicalizer::set_canonical_branch(
+                        &repo_root,
+                        &leases,
+                        &policy,
+                        &name,
+                        get_now_secs(),
+                    )?;
+                    println!("Updated canonical_line -> '{}'", updated.canonical_line);
+                }
             }
         }
 

@@ -2619,3 +2619,62 @@ fn test_cli_human_escalation_and_resume() {
     assert!(ans.status.success());
     assert!(String::from_utf8_lossy(&ans.stdout).contains("resume execution EX-WAIT"));
 }
+
+#[test]
+fn test_cli_canonicalizer_promote_and_branch() {
+    let temp = tempdir().unwrap();
+    for args in [
+        vec!["init", "-b", "main"],
+        vec!["config", "user.email", "t@vwl.local"],
+        vec!["config", "user.name", "VWL"],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "base\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "base"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let base_sha = String::from_utf8_lossy(
+        &Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(temp.path())
+            .output()
+            .unwrap()
+            .stdout,
+    )
+    .trim()
+    .to_string();
+    Command::new("git")
+        .args(["branch", "agent-main", &base_sha])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let br = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["branch"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(br.status.success());
+    let br_out = String::from_utf8_lossy(&br.stdout);
+    assert!(br_out.contains("canonical_line:  agent-main"));
+
+    // Promote without --yes is rejected under human mode
+    let no_yes = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["promote"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!no_yes.status.success());
+}

@@ -1,4 +1,5 @@
 pub mod analytics;
+pub mod canonicalizer;
 pub mod challenger;
 pub mod claim_lease;
 pub mod composition;
@@ -38,6 +39,11 @@ pub mod work_unit;
 pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,
+};
+pub use canonicalizer::{
+    BranchStatusReport, CanonicalAdvanceOutcome, CanonicalAdvanceResult, Canonicalizer,
+    CanonicalizerStore, CausalLink, GitPublicationPolicy, PromotionEvent, PromotionMode,
+    PublicationProfile,
 };
 pub use challenger::{
     ChallengeReport, ChallengeReportStore, ChallengeSubmission, ChallengerEngine, ChallengerOutcome,
