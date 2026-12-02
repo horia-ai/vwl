@@ -1,3 +1,4 @@
+use crate::challenger::{ChallengeReport, ChallengerOutcome};
 use crate::proof::{Proof, ProofType, Verdict};
 use crate::receipt_verifier::ReceiptExpectation;
 use crate::role_plan::{LedgerVerifier, RolePlan, RoleWorkLedger};
@@ -160,6 +161,43 @@ impl DecisionEngine {
                 subject: subject.to_string(),
                 outcome: DecisionOutcome::Pending,
                 reason: "SemanticProof concluded Blocked".to_string(),
+            },
+        }
+    }
+
+    /// Combines primary proof evaluation with an isolated `Challenger` report.
+    pub fn evaluate_with_challenger(
+        subject: &str,
+        proofs: &[Proof],
+        required_types: &[ProofType],
+        report: &ChallengeReport,
+    ) -> Decision {
+        let base = Self::evaluate(subject, proofs, required_types);
+        if base.outcome != DecisionOutcome::Confirmed {
+            return base;
+        }
+        match report.outcome {
+            ChallengerOutcome::ChallengedCleared => base,
+            ChallengerOutcome::FalsifiedBlockedForRepair => Decision {
+                subject: subject.to_string(),
+                outcome: DecisionOutcome::Rejected,
+                reason: format!(
+                    "Challenger falsified Candidate (report {}): {}",
+                    report.report_id,
+                    report
+                        .challenge
+                        .as_ref()
+                        .map(|c| c.reason.as_str())
+                        .unwrap_or("reproduced defect")
+                ),
+            },
+            ChallengerOutcome::EscalatedToHuman => Decision {
+                subject: subject.to_string(),
+                outcome: DecisionOutcome::Pending,
+                reason: format!(
+                    "Challenger escalation pending human tie-break (report {})",
+                    report.report_id
+                ),
             },
         }
     }

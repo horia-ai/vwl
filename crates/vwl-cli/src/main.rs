@@ -5,6 +5,7 @@ use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use vwl_core::{
+    challenger::{ChallengeReportStore, ChallengeSubmission, ChallengerEngine},
     claim_lease::{ClaimLeaseRequest, ClaimLeaseStore, SlotKind},
     context_builder::{ContextBuilder, ContextVisibilityPolicy, ProjectionInput},
     decision::{Decision, DecisionEngine, DecisionOutcome},
@@ -4682,6 +4683,11 @@ fn execute_bounded_verifier(
                 VerificationPlane::Deterministic,
                 ProofType::Work,
             ),
+            "challenger" => (
+                "challenger-blind",
+                VerificationPlane::Judgment,
+                ProofType::Work,
+            ),
             _ => (
                 "acceptance",
                 VerificationPlane::Deterministic,
@@ -4689,10 +4695,56 @@ fn execute_bounded_verifier(
             ),
         };
 
+        let verdict = if specialist == "challenger" {
+            let store = ChallengeReportStore::new(repo_root);
+            let now = get_now_secs();
+            let chal_exec = ExecutionIdentity {
+                execution_id: format!("exec-chal-{}-{}", wu.task, now),
+                parent_execution_id: None,
+                node_id: "local-challenger".to_string(),
+                mode: Mode::Validator,
+                validator_role: Some(ValidatorRole::Challenger),
+                project_id: None,
+                started_at: now,
+                signature: "local-challenger".to_string(),
+            };
+            let failing_gate = gate_results.iter().find(|g| !g.passed);
+            let _report = ChallengerEngine::evaluate(
+                repo_root,
+                &store,
+                &ChallengeSubmission {
+                    candidate_commit: wu.candidate.clone(),
+                    work_unit_id: wu.task.clone(),
+                    primary_validator_execution_id: format!("exec-val-{}", wu.task),
+                    challenger_execution: chal_exec,
+                    objection_claim: false,
+                    failing_gate: failing_gate.map(|g| g.name.clone()),
+                    reproducer_receipt: None,
+                    reproducer_reason: None,
+                    counterexample_notes: format!(
+                        "Blind Challenger run on candidate {} (gates_checked={})",
+                        wu.candidate,
+                        gate_results.len()
+                    ),
+                    round: 1,
+                    max_rounds: 2,
+                    now,
+                },
+                None,
+            )?;
+            if failing_gate.is_some() {
+                Verdict::Fail
+            } else {
+                Verdict::Pass
+            }
+        } else {
+            Verdict::Pass
+        };
+
         let proof = Proof::new_v22(
             &wu.candidate,
             proof_type,
-            Verdict::Pass,
+            verdict,
             format!(
                 "specialist-validator --role {} --task {} --harness {}",
                 specialist, wu.task, harness

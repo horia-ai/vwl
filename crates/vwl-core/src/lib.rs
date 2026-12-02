@@ -1,4 +1,5 @@
 pub mod analytics;
+pub mod challenger;
 pub mod claim_lease;
 pub mod context_builder;
 pub mod decision;
@@ -35,6 +36,9 @@ pub mod work_unit;
 pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,
+};
+pub use challenger::{
+    ChallengeReport, ChallengeReportStore, ChallengeSubmission, ChallengerEngine, ChallengerOutcome,
 };
 pub use claim_lease::{ClaimLease, ClaimLeaseRequest, ClaimLeaseStore, LeaseDecision, SlotKind};
 pub use context_builder::{
