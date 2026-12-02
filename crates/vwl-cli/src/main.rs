@@ -10,6 +10,10 @@ use vwl_core::{
     context_builder::{ContextBuilder, ContextVisibilityPolicy, ProjectionInput},
     decision::{Decision, DecisionEngine, DecisionOutcome},
     economics::{EconomicLedger, WORK_PER_USD},
+    escalation::{
+        EscalationEngine, EscalationReasonCode, EscalationRequest, EscalationStore,
+        HumanDecisionInput,
+    },
     factory::{Challenge, ChangeProfile, GatesManifest, RiskLevel, RiskProfile, VerificationPlan},
     git::GitInspector,
     github::{resolve_github_token_with_source, GithubClient},
@@ -261,6 +265,12 @@ enum Commands {
     Queue {
         #[command(subcommand)]
         cmd: QueueCommands,
+    },
+
+    /// Manage HumanEscalation WAITING records and record HumanDecisions
+    Escalate {
+        #[command(subcommand)]
+        cmd: EscalateCommands,
     },
 
     /// Execute a command under the VWL Execution Supervisor and emit an ExecutionReceipt
@@ -955,6 +965,35 @@ enum WorkerCommands {
 enum QueueCommands {
     /// List typed queue counts and pending slots
     List,
+}
+
+#[derive(Subcommand)]
+enum EscalateCommands {
+    /// Raise a WAITING HumanEscalation routed to HUMAN_QUEUE
+    Raise {
+        #[arg(long)]
+        task: String,
+        #[arg(long)]
+        question: String,
+        #[arg(long, default_value = "AMBIGUOUS_INTENT")]
+        reason: String,
+        #[arg(long, default_value = "EX-WAIT")]
+        exec_id: String,
+        #[arg(long, default_value = "cli-agent")]
+        node: String,
+    },
+    /// List recorded HumanEscalations
+    List,
+    /// Record an authoritative HumanDecision to resume WAITING execution
+    Answer {
+        escalation_id: String,
+        #[arg(long)]
+        answer: String,
+        #[arg(long, default_value = "human:operator")]
+        by: String,
+        #[arg(long, default_value = "cli")]
+        channel: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1886,6 +1925,79 @@ fn main() -> Result<()> {
                 }
             }
         },
+
+        Commands::Escalate { cmd } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let store = EscalationStore::new(&repo_root);
+            let queue_store = TypedQueueStore::new(&repo_root);
+            match cmd {
+                EscalateCommands::Raise {
+                    task,
+                    question,
+                    reason,
+                    exec_id,
+                    node,
+                } => {
+                    let reason_code =
+                        EscalationReasonCode::from_str_flexible(&reason).ok_or_else(|| {
+                            VwlError::InvalidTask(format!("Unknown escalation reason '{}'", reason))
+                        })?;
+                    let esc = EscalationEngine::open_escalation(
+                        &store,
+                        &queue_store,
+                        &EscalationRequest {
+                            work_unit_id: task.clone(),
+                            waiting_execution_id: exec_id,
+                            raised_by_node_id: node,
+                            origin_type: OriginType::InternalSpec,
+                            reason_code,
+                            question,
+                            correlation_key: format!("cli-{}", task),
+                            now: get_now_secs(),
+                        },
+                    )?;
+                    println!(
+                        "Raised HumanEscalation {} ({:?})",
+                        esc.escalation_id, esc.status
+                    );
+                    println!("  Label:  {}", esc.github_label);
+                    println!("  Queue:  HUMAN_QUEUE");
+                }
+                EscalateCommands::List => {
+                    let list = store.list_escalations()?;
+                    println!("VWL HumanEscalations ({}):", list.len());
+                    for e in &list {
+                        println!(
+                            "  {} | {:?} | {:?} | task={} | {}",
+                            e.escalation_id, e.status, e.reason_code, e.work_unit_id, e.question
+                        );
+                    }
+                }
+                EscalateCommands::Answer {
+                    escalation_id,
+                    answer,
+                    by,
+                    channel,
+                } => {
+                    let resolved = EscalationEngine::record_decision(
+                        &store,
+                        &queue_store,
+                        &HumanDecisionInput {
+                            escalation_id,
+                            decided_by: by,
+                            answer,
+                            via_channel: channel,
+                            promote_as_new_intent: false,
+                            now: get_now_secs(),
+                        },
+                    )?;
+                    println!(
+                        "Recorded HumanDecision {} -> resume execution {}",
+                        resolved.resume.decision.decision_id, resolved.resume.waiting_execution_id
+                    );
+                }
+            }
+        }
 
         Commands::Exec {
             task,

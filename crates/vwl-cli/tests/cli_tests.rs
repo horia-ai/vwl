@@ -2567,3 +2567,55 @@ fn test_cli_independent_verifier_command() {
         .unwrap();
     assert!(!bad.status.success());
 }
+
+#[test]
+fn test_cli_human_escalation_and_resume() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let raise = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "escalate",
+            "raise",
+            "--task",
+            "B4-ESC-CLI",
+            "--question",
+            "Linear or exponential retry?",
+            "--reason",
+            "AMBIGUOUS_INTENT",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        raise.status.success(),
+        "{}",
+        String::from_utf8_lossy(&raise.stderr)
+    );
+    let raise_out = String::from_utf8_lossy(&raise.stdout);
+    let esc_id = raise_out
+        .split_whitespace()
+        .find(|w| w.starts_with("ESC-"))
+        .expect("ESC id")
+        .to_string();
+
+    let ans = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "escalate",
+            "answer",
+            &esc_id,
+            "--answer",
+            "Use exponential retry",
+            "--by",
+            "human:trifan",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(ans.status.success());
+    assert!(String::from_utf8_lossy(&ans.stdout).contains("resume execution EX-WAIT"));
+}

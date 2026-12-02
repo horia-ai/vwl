@@ -5,6 +5,7 @@ pub mod context_builder;
 pub mod decision;
 pub mod economics;
 pub mod error;
+pub mod escalation;
 pub mod factory;
 pub mod git;
 pub mod github;
@@ -52,6 +53,11 @@ pub use economics::{
     EconomicLedger, Engagement, EngagementParams, NodeAccount, ProjectAccount, WORK_PER_USD,
 };
 pub use error::{Result, VwlError};
+pub use escalation::{
+    EscalationEngine, EscalationReasonCode, EscalationRequest, EscalationResolution,
+    EscalationStatus, EscalationStore, HumanDecision, HumanDecisionInput, HumanEscalation,
+    ResumeToken,
+};
 pub use factory::{
     Challenge, ChangeProfile, GateDefinition, GateRunResult, GatesManifest, RiskLevel, RiskProfile,
     ShadowTrafficContract, TestIntegrityGate, VerificationPlan, VerifierArtifact, WiringGate,
