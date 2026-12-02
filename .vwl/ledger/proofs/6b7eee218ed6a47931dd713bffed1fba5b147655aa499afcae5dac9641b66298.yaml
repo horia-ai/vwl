@@ -1,0 +1,10 @@
+subject: 8f954966155110a2a5edc161a4cfe3af5e7f65f3
+type: work
+verdict: pass
+evidence:
+  command: npm run lint
+  output: Configured gate 'node-lint' execution (231ms)
+gate: node-lint
+plane: deterministic
+visibility: interface-integration
+environment: gates-manifest
