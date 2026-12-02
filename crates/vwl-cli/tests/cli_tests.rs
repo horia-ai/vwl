@@ -2567,3 +2567,170 @@ fn test_cli_independent_verifier_command() {
         .unwrap();
     assert!(!bad.status.success());
 }
+
+#[test]
+fn test_cli_human_escalation_and_resume() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let raise = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "escalate",
+            "raise",
+            "--task",
+            "B4-ESC-CLI",
+            "--question",
+            "Linear or exponential retry?",
+            "--reason",
+            "AMBIGUOUS_INTENT",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        raise.status.success(),
+        "{}",
+        String::from_utf8_lossy(&raise.stderr)
+    );
+    let raise_out = String::from_utf8_lossy(&raise.stdout);
+    let esc_id = raise_out
+        .split_whitespace()
+        .find(|w| w.starts_with("ESC-"))
+        .expect("ESC id")
+        .to_string();
+
+    let ans = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "escalate",
+            "answer",
+            &esc_id,
+            "--answer",
+            "Use exponential retry",
+            "--by",
+            "human:trifan",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(ans.status.success());
+    assert!(String::from_utf8_lossy(&ans.stdout).contains("resume execution EX-WAIT"));
+}
+
+#[test]
+fn test_cli_canonicalizer_promote_and_branch() {
+    let temp = tempdir().unwrap();
+    for args in [
+        vec!["init", "-b", "main"],
+        vec!["config", "user.email", "t@vwl.local"],
+        vec!["config", "user.name", "VWL"],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "base\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "base"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let base_sha = String::from_utf8_lossy(
+        &Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .current_dir(temp.path())
+            .output()
+            .unwrap()
+            .stdout,
+    )
+    .trim()
+    .to_string();
+    Command::new("git")
+        .args(["branch", "agent-main", &base_sha])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let br = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["branch"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(br.status.success());
+    let br_out = String::from_utf8_lossy(&br.stdout);
+    assert!(br_out.contains("canonical_line:  agent-main"));
+
+    // Promote without --yes is rejected under human mode
+    let no_yes = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["promote"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!no_yes.status.success());
+}
+
+#[test]
+fn test_cli_init_pipeline_and_doctor_ready() {
+    let temp = tempdir().unwrap();
+    for args in [
+        vec!["init", "-b", "main"],
+        vec!["config", "user.email", "t@vwl.local"],
+        vec!["config", "user.name", "VWL"],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(
+        temp.path().join("Cargo.toml"),
+        "[package]\nname = \"doc_test\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(temp.path().join("src")).unwrap();
+    fs::write(temp.path().join("src/lib.rs"), "pub fn ok() {}\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let init_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-hooks", "--org", "horia-ai"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        init_out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init_out.stderr)
+    );
+
+    let doc_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["doctor"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        doc_out.status.success(),
+        "doctor failed: {}",
+        String::from_utf8_lossy(&doc_out.stdout)
+    );
+    assert!(String::from_utf8_lossy(&doc_out.stdout).contains("READY_FOR_GOVERNED_WORK"));
+}

@@ -1,0 +1,5 @@
+id: B4-TRIAGE-001
+objective: Implement Validator:Triage /triage front door, IssueIntakeProof, and typed queue routing (#259)
+acceptance:
+- cargo test -p vwl-core --test triage_tests
+base: aa977610159b68e703af3c0916f71c8324538165

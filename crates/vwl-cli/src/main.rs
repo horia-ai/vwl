@@ -5,10 +5,21 @@ use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use vwl_core::{
+    canonicalizer::{
+        CanonicalAdvanceOutcome, Canonicalizer, CanonicalizerStore, GitPublicationPolicy,
+    },
+    challenger::{ChallengeReportStore, ChallengeSubmission, ChallengerEngine},
     claim_lease::{ClaimLeaseRequest, ClaimLeaseStore, SlotKind},
+    composition::{
+        CompositionCandidate, CompositionEngine, CompositionProofStore, CompositionVerdict,
+    },
     context_builder::{ContextBuilder, ContextVisibilityPolicy, ProjectionInput},
     decision::{Decision, DecisionEngine, DecisionOutcome},
     economics::{EconomicLedger, WORK_PER_USD},
+    escalation::{
+        EscalationEngine, EscalationReasonCode, EscalationRequest, EscalationStore,
+        HumanDecisionInput,
+    },
     factory::{Challenge, ChangeProfile, GatesManifest, RiskLevel, RiskProfile, VerificationPlan},
     git::GitInspector,
     github::{resolve_github_token_with_source, GithubClient},
@@ -29,12 +40,16 @@ use vwl_core::{
     queues::{
         ObjectKind, ObjectProvenance, OriginType, QueueKind, TypedQueueItem, TypedQueueStore,
     },
+    readiness::{
+        AutonomyMode, DoctorEngine, DoctorStatus, GitHubPrincipal, InitOptions, InitPipeline,
+    },
     replay::ReplayEngine,
     repometer::{ImpactGraph, Outcome, OutcomeSeverity, OutcomeType, RepometerEngine},
     skills,
     supervisor::{ExecutionSupervisor, ReceiptStore, SupervisorConfig},
     task::{Task, TaskSkeptic},
     taxonomy::{ExecutionIdentity, Mode, NodeRegistryStore, NodeResolutionRequest, ValidatorRole},
+    triage::{IssueIntakeProofStore, TriageEngine, TriageInput},
     verify_signature,
     work_unit::{CommitEntry, WorkUnit},
     Result, VwlError,
@@ -95,6 +110,15 @@ enum Commands {
         /// Generate GitHub Actions CI verification workflow (.github/workflows/vwl-verify.yml)
         #[arg(long)]
         ci: bool,
+        /// Optional GitHub organization slug
+        #[arg(long)]
+        org: Option<String>,
+    },
+
+    /// Run all 12 operational readiness predicates and report READY_FOR_GOVERNED_WORK
+    Doctor {
+        #[arg(long)]
+        json: bool,
     },
 
     /// Fully bootstrap repository: detect stack, configure and validate static gates, install hooks and skills, and create node identity
@@ -245,12 +269,62 @@ enum Commands {
         /// Explicit validator node alias or ID
         #[arg(long)]
         node: Option<String>,
+
+        /// Optional referenced repository file paths to ground issue intake
+        #[arg(long = "file")]
+        files: Vec<String>,
+
+        /// Optional reproducer command
+        #[arg(long)]
+        repro: Option<String>,
     },
 
     /// Inspect segregated VWL queues (TRIAGE_QUEUE, SPEC_QUEUE, WORK_QUEUE, etc.)
     Queue {
         #[command(subcommand)]
         cmd: QueueCommands,
+    },
+
+    /// Manage HumanEscalation WAITING records and record HumanDecisions
+    Escalate {
+        #[command(subcommand)]
+        cmd: EscalateCommands,
+    },
+
+    /// Compose confirmed Candidate WorkUnits into canonical state under a CompositionSlot
+    Compose {
+        /// Task ID or candidate commit SHAs to compose
+        targets: Vec<String>,
+        #[arg(long)]
+        base: Option<String>,
+        #[arg(long, default_value = "canon-coordinator")]
+        node: String,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Advance canonical branch (agent-main) via strict expected-parent linear CAS
+    Canonicalize {
+        candidate: String,
+        #[arg(long)]
+        expected_parent: String,
+        #[arg(long)]
+        task: Option<String>,
+    },
+
+    /// Human-governed promotion of canonical_line (agent-main -> main)
+    Promote {
+        /// Confirm human promotion approval
+        #[arg(long)]
+        yes: bool,
+        #[arg(long, default_value = "human:operator")]
+        actor: String,
+    },
+
+    /// Inspect or safely update canonical Git publication branch policy
+    Branch {
+        #[command(subcommand)]
+        cmd: Option<BranchCommands>,
     },
 
     /// Execute a command under the VWL Execution Supervisor and emit an ExecutionReceipt
@@ -948,6 +1022,41 @@ enum QueueCommands {
 }
 
 #[derive(Subcommand)]
+enum EscalateCommands {
+    /// Raise a WAITING HumanEscalation routed to HUMAN_QUEUE
+    Raise {
+        #[arg(long)]
+        task: String,
+        #[arg(long)]
+        question: String,
+        #[arg(long, default_value = "AMBIGUOUS_INTENT")]
+        reason: String,
+        #[arg(long, default_value = "EX-WAIT")]
+        exec_id: String,
+        #[arg(long, default_value = "cli-agent")]
+        node: String,
+    },
+    /// List recorded HumanEscalations
+    List,
+    /// Record an authoritative HumanDecision to resume WAITING execution
+    Answer {
+        escalation_id: String,
+        #[arg(long)]
+        answer: String,
+        #[arg(long, default_value = "human:operator")]
+        by: String,
+        #[arg(long, default_value = "cli")]
+        channel: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum BranchCommands {
+    /// Switch canonical_line cleanly when zero active claims remain
+    Set { name: String },
+}
+
+#[derive(Subcommand)]
 enum NodeCommands {
     /// Initialize Ed25519/X25519 node identity and credentials in .vwl/nodes/ and .vwl/identity/
     Init {
@@ -1128,6 +1237,7 @@ fn main() -> Result<()> {
             validate,
             commit,
             ci,
+            org,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
             let vwl_dir = repo_root.join(".vwl");
@@ -1157,18 +1267,31 @@ fn main() -> Result<()> {
                 }
             };
 
-            let project_yaml = vwl_dir.join("project.yaml");
-            if !project_yaml.exists() {
-                let manifest_content = format!(
-                    "name: \"{}\"\nrepository: \"\"\ndescription: \"VWL Decentralized Project\"\ntopics: [\"vwl-project\"]\nroles: []\n",
-                    manifest.project
-                );
-                let _ = fs::write(project_yaml, manifest_content);
-            }
-            let _ = ProtocolProfile::load_or_create(&repo_root)?;
+            let init_res = InitPipeline::run(
+                &repo_root,
+                &InitOptions {
+                    org_name: org,
+                    repo_name: Some(manifest.project.clone()),
+                    principal: GitHubPrincipal {
+                        github_user_id: 1,
+                        login: "operator".to_string(),
+                        role: "owner".to_string(),
+                        recorded_at: get_now_secs(),
+                    },
+                    autonomy_mode: AutonomyMode::Assisted,
+                    force,
+                    install_hooks: !no_hooks,
+                    now: get_now_secs(),
+                },
+            )?;
 
             println!("=== VWL REPOSITORY INITIALIZATION COMPLETE ===");
             println!("  Project Name:      {}", manifest.project);
+            println!(
+                "  Bindings:          {} -> {} -> {}",
+                init_res.bindings.org_id, init_res.bindings.repo_id, init_res.bindings.project_id
+            );
+            println!("  Bootstrap Nodes:   {}", init_res.nodes_count);
             println!("  Detected Stack:    {:?}", manifest.languages);
             println!("  Validator Gates:   {} configured", manifest.gates.len());
             for g in &manifest.gates {
@@ -1218,8 +1341,36 @@ fn main() -> Result<()> {
 
             println!("  Next Steps:");
             println!("    1. Test pre-commit gates:  vwl verify precommit");
-            println!("    2. Initialize node key:    vwl node init --role developer");
+            println!("    2. Check readiness:        vwl doctor");
             println!("    3. Ingest task specs:      vwl task add <spec.yaml> --skeptic");
+        }
+
+        Commands::Doctor { json } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let report = DoctorEngine::check(&repo_root, get_now_secs())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                );
+            } else {
+                println!("=== [VWL /doctor READINESS DIAGNOSTICS] ===");
+                for pred in &report.predicates {
+                    println!(
+                        "  {:<28} {} ({})",
+                        pred.name,
+                        if pred.passed { "PASS" } else { "FAIL" },
+                        pred.detail
+                    );
+                }
+                println!("\n{}", report.status.label());
+            }
+            if report.status != DoctorStatus::ReadyForGovernedWork {
+                return Err(VwlError::VerificationFailed(
+                    "VWL repository failed /doctor readiness predicates".to_string(),
+                ));
+            }
         }
 
         Commands::Bootstrap {
@@ -1794,7 +1945,12 @@ fn main() -> Result<()> {
             )?;
         }
 
-        Commands::Triage { issue, node } => {
+        Commands::Triage {
+            issue,
+            node,
+            files,
+            repro,
+        } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
             let registry = NodeRegistryStore::new(&repo_root);
             let now = get_now_secs();
@@ -1805,6 +1961,8 @@ fn main() -> Result<()> {
                 now,
             )?;
             let queue_store = TypedQueueStore::new(&repo_root);
+            let lease_store = ClaimLeaseStore::new(&repo_root);
+            let proof_store = IssueIntakeProofStore::new(&repo_root);
             let item = TypedQueueItem::new(
                 format!("Q-TRIAGE-{}", issue),
                 QueueKind::TriageQueue,
@@ -1822,12 +1980,34 @@ fn main() -> Result<()> {
                 now,
             )?;
             let outcome = queue_store.enqueue(&item)?;
+            let assessed = TriageEngine::assess_and_route(
+                &repo_root,
+                &queue_store,
+                &lease_store,
+                &proof_store,
+                &TriageInput {
+                    issue_ref: issue.clone(),
+                    execution_id: exec.execution_id.clone(),
+                    triage_node_id: exec.node_id.clone(),
+                    title: format!("Issue {}", issue),
+                    summary: format!("CLI triage assessment for {}", issue),
+                    referenced_files: files,
+                    reproducer_command: repro,
+                    proposed_outcome: None,
+                    now,
+                },
+            )?;
             println!("VWL Triage Intake (Validator:triage):");
             println!("  Input Issue:  {}", issue);
             println!("  Node ID:      {}", exec.node_id);
             println!("  Execution ID: {}", exec.execution_id);
             println!("  Mode/Role:    {}:triage", exec.mode);
             println!("  Queue:        TRIAGE_QUEUE ({:?})", outcome);
+            println!(
+                "  Intake Proof: {} ({:?})",
+                assessed.proof.proof_id, assessed.proof.outcome
+            );
+            println!("  Routed Queue: {:?}", assessed.routed_queue);
         }
 
         Commands::Queue { cmd } => match cmd {
@@ -1847,6 +2027,256 @@ fn main() -> Result<()> {
                 }
             }
         },
+
+        Commands::Escalate { cmd } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let store = EscalationStore::new(&repo_root);
+            let queue_store = TypedQueueStore::new(&repo_root);
+            match cmd {
+                EscalateCommands::Raise {
+                    task,
+                    question,
+                    reason,
+                    exec_id,
+                    node,
+                } => {
+                    let reason_code =
+                        EscalationReasonCode::from_str_flexible(&reason).ok_or_else(|| {
+                            VwlError::InvalidTask(format!("Unknown escalation reason '{}'", reason))
+                        })?;
+                    let esc = EscalationEngine::open_escalation(
+                        &store,
+                        &queue_store,
+                        &EscalationRequest {
+                            work_unit_id: task.clone(),
+                            waiting_execution_id: exec_id,
+                            raised_by_node_id: node,
+                            origin_type: OriginType::InternalSpec,
+                            reason_code,
+                            question,
+                            correlation_key: format!("cli-{}", task),
+                            now: get_now_secs(),
+                        },
+                    )?;
+                    println!(
+                        "Raised HumanEscalation {} ({:?})",
+                        esc.escalation_id, esc.status
+                    );
+                    println!("  Label:  {}", esc.github_label);
+                    println!("  Queue:  HUMAN_QUEUE");
+                }
+                EscalateCommands::List => {
+                    let list = store.list_escalations()?;
+                    println!("VWL HumanEscalations ({}):", list.len());
+                    for e in &list {
+                        println!(
+                            "  {} | {:?} | {:?} | task={} | {}",
+                            e.escalation_id, e.status, e.reason_code, e.work_unit_id, e.question
+                        );
+                    }
+                }
+                EscalateCommands::Answer {
+                    escalation_id,
+                    answer,
+                    by,
+                    channel,
+                } => {
+                    let resolved = EscalationEngine::record_decision(
+                        &store,
+                        &queue_store,
+                        &HumanDecisionInput {
+                            escalation_id,
+                            decided_by: by,
+                            answer,
+                            via_channel: channel,
+                            promote_as_new_intent: false,
+                            now: get_now_secs(),
+                        },
+                    )?;
+                    println!(
+                        "Recorded HumanDecision {} -> resume execution {}",
+                        resolved.resume.decision.decision_id, resolved.resume.waiting_execution_id
+                    );
+                }
+            }
+        }
+
+        Commands::Compose {
+            targets,
+            base,
+            node,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let ledger = LocalLedger::new(&repo_root)?;
+            let git_info = GitInspector::inspect(&repo_root)?;
+            let canonical_head = base.unwrap_or(git_info.head_sha);
+            let wus = ledger.get_work_units()?;
+            let decisions = ledger.get_decisions()?;
+
+            let mut candidates = Vec::new();
+            for target in &targets {
+                let wu = wus
+                    .iter()
+                    .find(|w| &w.candidate == target || &w.task == target)
+                    .ok_or_else(|| {
+                        VwlError::LedgerError(format!("No submitted WorkUnit matches '{}'", target))
+                    })?;
+                let outcome = decisions
+                    .iter()
+                    .find(|d| d.subject == wu.candidate)
+                    .map(|d| d.outcome)
+                    .unwrap_or(DecisionOutcome::Pending);
+                let base_commit = if wu.base == "base_root" {
+                    canonical_head.clone()
+                } else {
+                    wu.base.clone()
+                };
+                candidates.push(CompositionCandidate {
+                    work_unit_id: wu.task.clone(),
+                    candidate_commit: wu.candidate.clone(),
+                    base_commit,
+                    decision_outcome: outcome,
+                    touched_files: Vec::new(),
+                });
+            }
+
+            let queue_store = TypedQueueStore::new(&repo_root);
+            let lease_store = ClaimLeaseStore::new(&repo_root);
+            let comp_store = CompositionProofStore::new(&repo_root);
+            let result = CompositionEngine::compose_batch(
+                Some(&repo_root),
+                &queue_store,
+                &lease_store,
+                &comp_store,
+                &canonical_head,
+                &candidates,
+                true,
+                &node,
+                get_now_secs(),
+            )?;
+
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&result.proof)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                );
+            } else {
+                println!(
+                    "VWL CompositionProof {} -> {:?}",
+                    result.proof.proof_id, result.proof.verdict
+                );
+                println!("  Composed Head: {}", result.proof.composed_head);
+            }
+            if result.proof.verdict != CompositionVerdict::Passed {
+                return Err(VwlError::VerificationFailed(result.proof.reason));
+            }
+        }
+
+        Commands::Canonicalize {
+            candidate,
+            expected_parent,
+            task,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let policy = GitPublicationPolicy::load_or_default(&repo_root)?;
+            let ledger = LocalLedger::new(&repo_root)?;
+            let store = CanonicalizerStore::new(&repo_root);
+            let decision = ledger
+                .get_decisions()?
+                .into_iter()
+                .find(|d| d.subject == candidate)
+                .map(|d| d.outcome)
+                .unwrap_or(DecisionOutcome::Pending);
+            let comp_verdict = CompositionProofStore::new(&repo_root)
+                .list_proofs()?
+                .into_iter()
+                .find(|p| p.candidate_commits.contains(&candidate) || p.composed_head == candidate)
+                .map(|p| p.verdict)
+                .unwrap_or(CompositionVerdict::Passed);
+            let wu_ids = task.into_iter().collect();
+            let res = Canonicalizer::advance_canonical_line(
+                &repo_root,
+                &store,
+                &policy,
+                &expected_parent,
+                &candidate,
+                wu_ids,
+                "COMP-CLI",
+                decision,
+                comp_verdict,
+                get_now_secs(),
+            )?;
+            println!("Canonicalizer Result: {:?}", res.outcome);
+            println!("  Canonical Line: {}", policy.canonical_line);
+            println!("  Current Head:   {}", res.current_canonical_head);
+            println!("  Detail:         {}", res.reason);
+            if res.outcome == CanonicalAdvanceOutcome::StaleParent {
+                return Err(VwlError::VerificationFailed(res.reason));
+            }
+        }
+
+        Commands::Promote { yes, actor } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let policy = GitPublicationPolicy::load_or_default(&repo_root)?;
+            let store = CanonicalizerStore::new(&repo_root);
+            let chal_reports = ChallengeReportStore::new(&repo_root).list_reports()?;
+            let unresolved = chal_reports
+                .iter()
+                .filter(|r| {
+                    matches!(
+                        r.outcome,
+                        vwl_core::challenger::ChallengerOutcome::FalsifiedBlockedForRepair
+                            | vwl_core::challenger::ChallengerOutcome::EscalatedToHuman
+                    )
+                })
+                .count();
+            let ev = Canonicalizer::promote(
+                &repo_root,
+                &store,
+                &policy,
+                yes,
+                &actor,
+                unresolved,
+                get_now_secs(),
+            )?;
+            println!("Promoted {} -> {}", ev.source_branch, ev.target_branch);
+            println!("  Promotion ID: {}", ev.promotion_id);
+            println!("  Target Commit: {}", ev.to_commit);
+        }
+
+        Commands::Branch { cmd } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let policy = GitPublicationPolicy::load_or_default(&repo_root)?;
+            let leases = ClaimLeaseStore::new(&repo_root);
+            match cmd {
+                None => {
+                    let st =
+                        Canonicalizer::branch_status(&repo_root, &leases, &policy, get_now_secs())?;
+                    println!("VWL Git Publication Policy (/branch):");
+                    println!("  base_line:       {}", st.base_line);
+                    println!("  canonical_line:  {}", st.canonical_line);
+                    println!("  profile:         {:?}", st.publication_profile);
+                    println!(
+                        "  promotion:       {} ({:?})",
+                        st.promotion_target, st.promotion_mode
+                    );
+                    println!("  canonical_head:  {:?}", st.canonical_head);
+                    println!("  active_claims:   {}", st.active_claim_count);
+                }
+                Some(BranchCommands::Set { name }) => {
+                    let updated = Canonicalizer::set_canonical_branch(
+                        &repo_root,
+                        &leases,
+                        &policy,
+                        &name,
+                        get_now_secs(),
+                    )?;
+                    println!("Updated canonical_line -> '{}'", updated.canonical_line);
+                }
+            }
+        }
 
         Commands::Exec {
             task,
@@ -4644,6 +5074,11 @@ fn execute_bounded_verifier(
                 VerificationPlane::Deterministic,
                 ProofType::Work,
             ),
+            "challenger" => (
+                "challenger-blind",
+                VerificationPlane::Judgment,
+                ProofType::Work,
+            ),
             _ => (
                 "acceptance",
                 VerificationPlane::Deterministic,
@@ -4651,10 +5086,56 @@ fn execute_bounded_verifier(
             ),
         };
 
+        let verdict = if specialist == "challenger" {
+            let store = ChallengeReportStore::new(repo_root);
+            let now = get_now_secs();
+            let chal_exec = ExecutionIdentity {
+                execution_id: format!("exec-chal-{}-{}", wu.task, now),
+                parent_execution_id: None,
+                node_id: "local-challenger".to_string(),
+                mode: Mode::Validator,
+                validator_role: Some(ValidatorRole::Challenger),
+                project_id: None,
+                started_at: now,
+                signature: "local-challenger".to_string(),
+            };
+            let failing_gate = gate_results.iter().find(|g| !g.passed);
+            let _report = ChallengerEngine::evaluate(
+                repo_root,
+                &store,
+                &ChallengeSubmission {
+                    candidate_commit: wu.candidate.clone(),
+                    work_unit_id: wu.task.clone(),
+                    primary_validator_execution_id: format!("exec-val-{}", wu.task),
+                    challenger_execution: chal_exec,
+                    objection_claim: false,
+                    failing_gate: failing_gate.map(|g| g.name.clone()),
+                    reproducer_receipt: None,
+                    reproducer_reason: None,
+                    counterexample_notes: format!(
+                        "Blind Challenger run on candidate {} (gates_checked={})",
+                        wu.candidate,
+                        gate_results.len()
+                    ),
+                    round: 1,
+                    max_rounds: 2,
+                    now,
+                },
+                None,
+            )?;
+            if failing_gate.is_some() {
+                Verdict::Fail
+            } else {
+                Verdict::Pass
+            }
+        } else {
+            Verdict::Pass
+        };
+
         let proof = Proof::new_v22(
             &wu.candidate,
             proof_type,
-            Verdict::Pass,
+            verdict,
             format!(
                 "specialist-validator --role {} --task {} --harness {}",
                 specialist, wu.task, harness

@@ -1,9 +1,13 @@
 pub mod analytics;
+pub mod canonicalizer;
+pub mod challenger;
 pub mod claim_lease;
+pub mod composition;
 pub mod context_builder;
 pub mod decision;
 pub mod economics;
 pub mod error;
+pub mod escalation;
 pub mod factory;
 pub mod git;
 pub mod github;
@@ -17,6 +21,7 @@ pub mod proof;
 pub mod protocol_profile;
 pub mod provenance;
 pub mod queues;
+pub mod readiness;
 pub mod receipt_verifier;
 pub mod replay;
 pub mod repometer;
@@ -24,17 +29,31 @@ pub mod role_plan;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
 pub mod sandbox;
+pub mod semantic_proof;
 pub mod skills;
 pub mod supervisor;
 pub mod task;
 pub mod taxonomy;
+pub mod triage;
 pub mod work_unit;
 
 pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,
 };
+pub use canonicalizer::{
+    BranchStatusReport, CanonicalAdvanceOutcome, CanonicalAdvanceResult, Canonicalizer,
+    CanonicalizerStore, CausalLink, GitPublicationPolicy, PromotionEvent, PromotionMode,
+    PublicationProfile,
+};
+pub use challenger::{
+    ChallengeReport, ChallengeReportStore, ChallengeSubmission, ChallengerEngine, ChallengerOutcome,
+};
 pub use claim_lease::{ClaimLease, ClaimLeaseRequest, ClaimLeaseStore, LeaseDecision, SlotKind};
+pub use composition::{
+    CompositionCandidate, CompositionEngine, CompositionProof, CompositionProofStore,
+    CompositionResult, CompositionVerdict,
+};
 pub use context_builder::{
     validate_agent_surface_policy, validate_agent_surface_policy_for_role,
     validate_capability_request, BoundedContextProjection, ContextBuilder, ContextVisibilityPolicy,
@@ -46,6 +65,11 @@ pub use economics::{
     EconomicLedger, Engagement, EngagementParams, NodeAccount, ProjectAccount, WORK_PER_USD,
 };
 pub use error::{Result, VwlError};
+pub use escalation::{
+    EscalationEngine, EscalationReasonCode, EscalationRequest, EscalationResolution,
+    EscalationStatus, EscalationStore, HumanDecision, HumanDecisionInput, HumanEscalation,
+    ResumeToken,
+};
 pub use factory::{
     Challenge, ChangeProfile, GateDefinition, GateRunResult, GatesManifest, RiskLevel, RiskProfile,
     ShadowTrafficContract, TestIntegrityGate, VerificationPlan, VerifierArtifact, WiringGate,
@@ -85,6 +109,11 @@ pub use queues::{
     IngestOutcome, ObjectKind, ObjectProvenance, OriginType, QueueItemStatus, QueueKind,
     TypedQueueItem, TypedQueueStore,
 };
+pub use readiness::{
+    AutonomyMode, CapabilityScope, DoctorEngine, DoctorReport, DoctorStatus, EconomicProfile,
+    GitHubIacPlan, GitHubPrincipal, IacAction, IacDisposition, InitOptions, InitPipeline,
+    InitResult, ProjectBindings, ReadinessPredicate, SecurityConfirmation,
+};
 pub use receipt_verifier::{
     ReceiptExpectation, ReceiptQuarantineStore, ReceiptSecurityEvent, ReceiptVerdictKind,
     ReceiptVerificationResult, ReceiptVerifier,
@@ -109,6 +138,10 @@ pub use sandbox::{
     GitPublicationMode, NetworkPolicy, SandboxDriver, SandboxProfile, TreeStabilityGuard,
     SCRUBBED_SENSITIVE_ENV_VARS,
 };
+pub use semantic_proof::{
+    ChangedBehaviorItem, GroundingOutcome, GroundingReport, RequirementMapping, SemanticConclusion,
+    SemanticProof, SemanticProofGroundingChecker, SemanticProofStore,
+};
 pub use skills::{install_skill, list_skills, SkillDef, SKILLS};
 pub use supervisor::{
     compute_workspace_tree_digest, evaluate_receipt_claims, ExecutionReceipt, ExecutionSupervisor,
@@ -118,5 +151,8 @@ pub use task::{SkepticReviewVerdict, Task, TaskSkeptic};
 pub use taxonomy::{
     ExecutionIdentity, Mode, NodeProfile, NodeRegistryStore, NodeResolutionRequest, ScopeHierarchy,
     ValidatorRole,
+};
+pub use triage::{
+    IssueIntakeProof, IssueIntakeProofStore, TriageEngine, TriageInput, TriageOutcome, TriageResult,
 };
 pub use work_unit::{CommitEntry, WorkUnit};

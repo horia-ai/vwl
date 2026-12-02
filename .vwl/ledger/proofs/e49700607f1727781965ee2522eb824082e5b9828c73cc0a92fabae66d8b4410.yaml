@@ -1,0 +1,10 @@
+subject: a3e890ffc50abc04762ecb9aa979cbda5e47d312
+type: work
+verdict: pass
+evidence:
+  command: cargo fmt --check
+  output: Configured gate 'format-check' execution (233ms)
+gate: format-check
+plane: deterministic
+visibility: interface-integration
+environment: gates-manifest
