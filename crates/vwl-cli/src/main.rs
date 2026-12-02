@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use vwl_core::{
     claim_lease::{ClaimLeaseRequest, ClaimLeaseStore, SlotKind},
+    context_builder::{ContextBuilder, ContextVisibilityPolicy, ProjectionInput},
     decision::{Decision, DecisionEngine, DecisionOutcome},
     economics::{EconomicLedger, WORK_PER_USD},
     factory::{Challenge, ChangeProfile, GatesManifest, RiskLevel, RiskProfile, VerificationPlan},
@@ -4049,16 +4050,42 @@ fn execute_bounded_developer(
         worktree_dir.display()
     );
 
-    // Write bounded TASK.md in isolated worktree
-    let acceptance_bullets = task
-        .acceptance
-        .iter()
-        .map(|a| format!("- {}", a))
-        .collect::<Vec<_>>()
-        .join("\n");
+    // Write bounded TASK.md via ContextBuilder (PDK-free, held-out-free Developer projection)
+    let dev_exec = ExecutionIdentity {
+        execution_id: format!("exec-dev-{}", task.id),
+        parent_execution_id: None,
+        node_id: "local-dev".to_string(),
+        mode: Mode::Developer,
+        validator_role: None,
+        project_id: None,
+        started_at: get_now_secs(),
+        signature: "local-projection".to_string(),
+    };
+    let dev_input = ProjectionInput {
+        task_id: task.id.clone(),
+        objective: task.objective.clone(),
+        acceptance: task.acceptance.clone(),
+        worktree_path: worktree_dir.to_string_lossy().into_owned(),
+        allowed_doc_paths: Vec::new(),
+        relevant_files: Vec::new(),
+        ledger_entries: Vec::new(),
+        held_out_cases: Vec::new(),
+        implementer_chat_log: None,
+        candidate_sha: None,
+        receipt_digests: Vec::new(),
+        org_recovery_key_ref: None,
+        other_node_key_refs: Vec::new(),
+    };
+    let dev_projection = ContextBuilder::build_projection(
+        None,
+        &dev_exec,
+        &dev_input,
+        &ContextVisibilityPolicy::default(),
+    )?;
     let task_md = format!(
-        "# Task: {}\n\n## Objective\n{}\n\n## Canonical Base\n{}\n\n## Acceptance Criteria\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
-        task.id, task.objective, task.base, acceptance_bullets
+        "{}\n## Canonical Base\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
+        dev_projection.render_markdown(),
+        task.base
     );
     let _ = fs::write(worktree_dir.join("TASK.md"), task_md);
 
@@ -4435,10 +4462,51 @@ fn execute_bounded_verifier(
     extra_args: &[String],
 ) -> Result<Decision> {
     let ledger = LocalLedger::new(repo_root)?;
+    let val_role = match specialist {
+        "challenger" => ValidatorRole::Challenger,
+        "security" => ValidatorRole::Security,
+        "regression" => ValidatorRole::Regression,
+        _ => ValidatorRole::Integration,
+    };
+    let val_exec = ExecutionIdentity {
+        execution_id: format!("exec-val-{}", wu.task),
+        parent_execution_id: None,
+        node_id: "local-validator".to_string(),
+        mode: Mode::Validator,
+        validator_role: Some(val_role),
+        project_id: None,
+        started_at: get_now_secs(),
+        signature: "local-projection".to_string(),
+    };
+    let val_input = ProjectionInput {
+        task_id: wu.task.clone(),
+        objective: format!("Verify candidate {}", wu.candidate),
+        acceptance: Vec::new(),
+        worktree_path: repo_root.to_string_lossy().into_owned(),
+        allowed_doc_paths: Vec::new(),
+        relevant_files: Vec::new(),
+        ledger_entries: Vec::new(),
+        held_out_cases: Vec::new(),
+        implementer_chat_log: None,
+        candidate_sha: Some(wu.candidate.clone()),
+        receipt_digests: Vec::new(),
+        org_recovery_key_ref: None,
+        other_node_key_refs: Vec::new(),
+    };
+    let val_projection = ContextBuilder::build_projection(
+        None,
+        &val_exec,
+        &val_input,
+        &ContextVisibilityPolicy::default(),
+    )?;
 
     println!("=== [Validator Worker Node: Verification Factory] ===");
     println!("  Zero-Chat Invariant: IMPLEMENTER CHAT LOGS STRICTLY BARRED (0 tokens)");
     println!("  Candidate Isolation: READ-ONLY EVALUATION (NO SILENT REWRITES)");
+    println!(
+        "  Projection Digest:   {}",
+        val_projection.projection_digest()
+    );
     println!("  Target Candidate:    {}", wu.candidate);
     println!("  Task Ref:            {}", wu.task);
     println!("  Verifier Harness:    {}", harness);

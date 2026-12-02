@@ -1,5 +1,6 @@
 pub mod analytics;
 pub mod claim_lease;
+pub mod context_builder;
 pub mod decision;
 pub mod economics;
 pub mod error;
@@ -31,6 +32,12 @@ pub use analytics::{
     ProjectLedgerReport,
 };
 pub use claim_lease::{ClaimLease, ClaimLeaseRequest, ClaimLeaseStore, LeaseDecision, SlotKind};
+pub use context_builder::{
+    validate_agent_surface_policy, validate_agent_surface_policy_for_role,
+    validate_capability_request, BoundedContextProjection, ContextBuilder, ContextVisibilityPolicy,
+    HeldOutTestCase, LedgerSliceSummary, PdkSession, ProjectionInput, FORBIDDEN_AGENT_CAPABILITIES,
+    FORBIDDEN_AGENT_PATH_PREFIXES,
+};
 pub use decision::{Decision, DecisionEngine, DecisionOutcome};
 pub use economics::{
     EconomicLedger, Engagement, EngagementParams, NodeAccount, ProjectAccount, WORK_PER_USD,
