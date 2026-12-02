@@ -1,0 +1,9 @@
+task: B4-COMP-001
+commit: bd90c515cbade73d49c66ca7665f332dd8db2acb
+base: base_root
+commits:
+- sha: bd90c515cbade73d49c66ca7665f332dd8db2acb
+  role: implementation
+  actor: worker
+candidate: bd90c515cbade73d49c66ca7665f332dd8db2acb
+dependency_snapshot: sha256:3f46ab842dea1917d54b4a05624879ffed2483d40826d57954f8a387bca59e13
