@@ -1,4 +1,7 @@
 use crate::proof::{Proof, ProofType, Verdict};
+use crate::receipt_verifier::ReceiptExpectation;
+use crate::role_plan::{LedgerVerifier, RolePlan, RoleWorkLedger};
+use crate::supervisor::ExecutionReceipt;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -66,5 +69,43 @@ impl DecisionEngine {
             outcome: DecisionOutcome::Confirmed,
             reason: "All required verification proofs passed cleanly".to_string(),
         }
+    }
+
+    /// Evaluates verification proofs together with a `RoleWorkLedger` against its pinned `RolePlan`.
+    /// Incomplete ledgers block confirmation (`Pending`); integrity or result failures yield `Rejected`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn evaluate_with_role_ledger(
+        subject: &str,
+        proofs: &[Proof],
+        required_types: &[ProofType],
+        plan: &RolePlan,
+        ledger: &RoleWorkLedger,
+        receipts: &[ExecutionReceipt],
+        expectation: &ReceiptExpectation,
+        now: u64,
+    ) -> Decision {
+        let base = Self::evaluate(subject, proofs, required_types);
+        if base.outcome != DecisionOutcome::Confirmed {
+            return base;
+        }
+
+        let report = LedgerVerifier::verify(plan, ledger, receipts, expectation, now);
+        if report.integrity_failure || report.result_failure {
+            return Decision {
+                subject: subject.to_string(),
+                outcome: DecisionOutcome::Rejected,
+                reason: format!("RoleWorkLedger rejected: {}", report.reasons.join("; ")),
+            };
+        }
+
+        if !report.valid {
+            return Decision {
+                subject: subject.to_string(),
+                outcome: DecisionOutcome::Pending,
+                reason: format!("RoleWorkLedger incomplete: {}", report.reasons.join("; ")),
+            };
+        }
+
+        base
     }
 }

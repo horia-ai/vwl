@@ -19,6 +19,7 @@ pub mod queues;
 pub mod receipt_verifier;
 pub mod replay;
 pub mod repometer;
+pub mod role_plan;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
 pub mod sandbox;
@@ -87,6 +88,10 @@ pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{
     Attribution, AttributionConfidence, ImpactAssessment, ImpactGraph, ImpactState, Outcome,
     OutcomeSeverity, OutcomeType, RepometerEngine, RepometerMetrics,
+};
+pub use role_plan::{
+    EvidenceClass, LedgerVerificationReport, LedgerVerifier, RolePlan, RolePlanExtension, RoleStep,
+    RoleStepEntry, RoleWorkLedger, RoleWorkLedgerStore, StepRequirement, WaiverRecord,
 };
 pub use runtime_crypto::{
     EncryptedPayload, EncryptionKeypair, KeyDomain, KeyEnvelope, ProjectDataKey,
