@@ -1,0 +1,5 @@
+id: B4-INIT-001
+objective: Upgrade /init Discover->Plan->Approve->Apply->Verify pipeline, v6.3 GitHubPrincipal/AutonomyMode, and /doctor 12-predicate gate (#286)
+acceptance:
+- cargo test -p vwl-core --test readiness_tests
+base: aa977610159b68e703af3c0916f71c8324538165

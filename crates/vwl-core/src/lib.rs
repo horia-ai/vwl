@@ -28,6 +28,7 @@ pub mod skills;
 pub mod supervisor;
 pub mod task;
 pub mod taxonomy;
+pub mod triage;
 pub mod work_unit;
 
 pub use analytics::{
@@ -118,5 +119,8 @@ pub use task::{SkepticReviewVerdict, Task, TaskSkeptic};
 pub use taxonomy::{
     ExecutionIdentity, Mode, NodeProfile, NodeRegistryStore, NodeResolutionRequest, ScopeHierarchy,
     ValidatorRole,
+};
+pub use triage::{
+    IssueIntakeProof, IssueIntakeProofStore, TriageEngine, TriageInput, TriageOutcome, TriageResult,
 };
 pub use work_unit::{CommitEntry, WorkUnit};

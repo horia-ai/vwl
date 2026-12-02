@@ -1,0 +1,5 @@
+id: B4-SEM-001
+objective: Implement structured SemanticProof and deterministic SemanticProofGroundingChecker (#260)
+acceptance:
+- cargo test -p vwl-core --test semantic_proof_tests
+base: aa977610159b68e703af3c0916f71c8324538165

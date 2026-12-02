@@ -35,6 +35,7 @@ use vwl_core::{
     supervisor::{ExecutionSupervisor, ReceiptStore, SupervisorConfig},
     task::{Task, TaskSkeptic},
     taxonomy::{ExecutionIdentity, Mode, NodeRegistryStore, NodeResolutionRequest, ValidatorRole},
+    triage::{IssueIntakeProofStore, TriageEngine, TriageInput},
     verify_signature,
     work_unit::{CommitEntry, WorkUnit},
     Result, VwlError,
@@ -245,6 +246,14 @@ enum Commands {
         /// Explicit validator node alias or ID
         #[arg(long)]
         node: Option<String>,
+
+        /// Optional referenced repository file paths to ground issue intake
+        #[arg(long = "file")]
+        files: Vec<String>,
+
+        /// Optional reproducer command
+        #[arg(long)]
+        repro: Option<String>,
     },
 
     /// Inspect segregated VWL queues (TRIAGE_QUEUE, SPEC_QUEUE, WORK_QUEUE, etc.)
@@ -1794,7 +1803,12 @@ fn main() -> Result<()> {
             )?;
         }
 
-        Commands::Triage { issue, node } => {
+        Commands::Triage {
+            issue,
+            node,
+            files,
+            repro,
+        } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
             let registry = NodeRegistryStore::new(&repo_root);
             let now = get_now_secs();
@@ -1805,6 +1819,8 @@ fn main() -> Result<()> {
                 now,
             )?;
             let queue_store = TypedQueueStore::new(&repo_root);
+            let lease_store = ClaimLeaseStore::new(&repo_root);
+            let proof_store = IssueIntakeProofStore::new(&repo_root);
             let item = TypedQueueItem::new(
                 format!("Q-TRIAGE-{}", issue),
                 QueueKind::TriageQueue,
@@ -1822,12 +1838,34 @@ fn main() -> Result<()> {
                 now,
             )?;
             let outcome = queue_store.enqueue(&item)?;
+            let assessed = TriageEngine::assess_and_route(
+                &repo_root,
+                &queue_store,
+                &lease_store,
+                &proof_store,
+                &TriageInput {
+                    issue_ref: issue.clone(),
+                    execution_id: exec.execution_id.clone(),
+                    triage_node_id: exec.node_id.clone(),
+                    title: format!("Issue {}", issue),
+                    summary: format!("CLI triage assessment for {}", issue),
+                    referenced_files: files,
+                    reproducer_command: repro,
+                    proposed_outcome: None,
+                    now,
+                },
+            )?;
             println!("VWL Triage Intake (Validator:triage):");
             println!("  Input Issue:  {}", issue);
             println!("  Node ID:      {}", exec.node_id);
             println!("  Execution ID: {}", exec.execution_id);
             println!("  Mode/Role:    {}:triage", exec.mode);
             println!("  Queue:        TRIAGE_QUEUE ({:?})", outcome);
+            println!(
+                "  Intake Proof: {} ({:?})",
+                assessed.proof.proof_id, assessed.proof.outcome
+            );
+            println!("  Routed Queue: {:?}", assessed.routed_queue);
         }
 
         Commands::Queue { cmd } => match cmd {

@@ -1,0 +1,5 @@
+id: B4-ESC-001
+objective: Implement HumanEscalation protocol, 10 canonical reason codes, WAITING resume, and CLI (#262)
+acceptance:
+- cargo test -p vwl-core --test escalation_tests
+base: aa977610159b68e703af3c0916f71c8324538165
