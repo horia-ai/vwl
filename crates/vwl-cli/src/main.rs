@@ -26,6 +26,7 @@ use vwl_core::{
     replay::ReplayEngine,
     repometer::{ImpactGraph, Outcome, OutcomeSeverity, OutcomeType, RepometerEngine},
     skills,
+    supervisor::{ExecutionSupervisor, ReceiptStore, SupervisorConfig},
     task::{Task, TaskSkeptic},
     taxonomy::{Mode, NodeRegistryStore, NodeResolutionRequest, ValidatorRole},
     verify_signature,
@@ -244,6 +245,24 @@ enum Commands {
     Queue {
         #[command(subcommand)]
         cmd: QueueCommands,
+    },
+
+    /// Execute a command under the VWL Execution Supervisor and emit an ExecutionReceipt
+    Exec {
+        #[arg(long)]
+        task: String,
+        #[arg(long, default_value = "developer")]
+        role: String,
+        #[arg(long)]
+        node: Option<String>,
+        #[arg(last = true, required = true)]
+        command: Vec<String>,
+    },
+
+    /// List and verify ExecutionReceipts in .vwl/ledger/receipts/
+    Receipts {
+        #[arg(long)]
+        task: Option<String>,
     },
 
     /// View node wallet balance, liquid WORK, vesting schedule, and manage payouts/deposits
@@ -1805,6 +1824,76 @@ fn main() -> Result<()> {
                 }
             }
         },
+
+        Commands::Exec {
+            task,
+            role,
+            node,
+            command,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let info = GitInspector::inspect(&repo_root)?;
+            let registry = NodeRegistryStore::new(&repo_root);
+            let mode = Mode::from_str_flexible(&role).unwrap_or(Mode::Developer);
+            let val_role = if mode == Mode::Validator {
+                Some(ValidatorRole::Integration)
+            } else {
+                None
+            };
+            let now = get_now_secs();
+            let exec = registry.mint_execution(
+                &NodeResolutionRequest::new(node, mode, val_role),
+                None,
+                None,
+                now,
+            )?;
+            let kp = registry.load_keypair(&exec.node_id)?;
+            let mut sup = ExecutionSupervisor::new(SupervisorConfig {
+                repo_root: repo_root.clone(),
+                signing_keypair: kp,
+                execution_id: exec.execution_id.clone(),
+                node_id: exec.node_id.clone(),
+                work_unit_id: task.clone(),
+                role: role.clone(),
+                sandbox_id: format!("SBX-{}", task),
+                base_commit: info.canonical_base.unwrap_or_else(|| info.head_sha.clone()),
+            });
+            let cmd_str = command.join(" ");
+            let rcpt = sup.run_command(&cmd_str, &repo_root, &info.head_sha, now)?;
+            println!("ExecutionReceipt emitted:");
+            println!("  Receipt ID:   {}", rcpt.receipt_id);
+            println!("  Execution ID: {}", rcpt.execution_id);
+            println!("  Exit Code:    {}", rcpt.exit_code);
+            println!("  Tree Digest:  {}", rcpt.tree_digest);
+            if rcpt.exit_code != 0 {
+                return Err(VwlError::VerificationFailed(format!(
+                    "RESULT_FAILURE: Supervised command '{}' exited with code {} (receipt {})",
+                    cmd_str, rcpt.exit_code, rcpt.receipt_id
+                )));
+            }
+        }
+
+        Commands::Receipts { task } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let store = ReceiptStore::new(&repo_root);
+            let receipts = if let Some(ref t) = task {
+                store.list_for_work_unit(t)?
+            } else {
+                store.list_receipts()?
+            };
+            println!("VWL ExecutionReceipts ({}):", receipts.len());
+            for r in receipts {
+                let valid = r.verify_integrity().unwrap_or(false);
+                println!(
+                    "  - {} | wu={} | ex={} | exit={} | sig={}",
+                    r.receipt_id,
+                    r.work_unit_id,
+                    r.execution_id,
+                    r.exit_code,
+                    if valid { "VALID" } else { "INVALID" }
+                );
+            }
+        }
 
         Commands::Wallet { cmd } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;

@@ -19,6 +19,7 @@ pub mod repometer;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
 pub mod skills;
+pub mod supervisor;
 pub mod task;
 pub mod taxonomy;
 pub mod work_unit;
@@ -76,6 +77,10 @@ pub use runtime_ledger::{
     VerifiedSegmentRecord,
 };
 pub use skills::{install_skill, list_skills, SkillDef, SKILLS};
+pub use supervisor::{
+    compute_workspace_tree_digest, evaluate_receipt_claims, ExecutionReceipt, ExecutionSupervisor,
+    ReceiptClaimEvaluation, ReceiptStore, SupervisorConfig, RECEIPT_SCHEMA_VERSION,
+};
 pub use task::{SkepticReviewVerdict, Task, TaskSkeptic};
 pub use taxonomy::{
     ExecutionIdentity, Mode, NodeProfile, NodeRegistryStore, NodeResolutionRequest, ScopeHierarchy,

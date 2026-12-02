@@ -2415,3 +2415,80 @@ fn test_cli_claim_lease_fencing_blocks_stale_submit() {
         String::from_utf8_lossy(&ok_submit.stderr)
     );
 }
+
+#[test]
+fn test_cli_supervised_exec_and_receipts_recording() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "t@vwl.network"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "VWL"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    fs::write(temp.path().join("lib.rs"), "pub fn f() {}\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "node",
+            "init",
+            "--role",
+            "developer",
+            "--alias",
+            "N101",
+            "--name",
+            "SupDev",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // Passing execution emits receipt
+    let exec_ok = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["exec", "--task", "WU-EXEC-1", "--", "echo", "supervised_ok"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        exec_ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&exec_ok.stderr)
+    );
+    assert!(String::from_utf8_lossy(&exec_ok.stdout).contains("RCPT-"));
+
+    // Failing execution STILL records receipt with non-zero exit_code (RESULT_FAILURE)
+    let exec_fail = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["exec", "--task", "WU-EXEC-1", "--", "false"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!exec_fail.status.success());
+
+    let list = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["receipts", "--task", "WU-EXEC-1"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(list.status.success());
+    let list_str = String::from_utf8_lossy(&list.stdout);
+    assert!(list_str.contains("VWL ExecutionReceipts (2):"));
+    assert!(list_str.contains("sig=VALID"));
+}
