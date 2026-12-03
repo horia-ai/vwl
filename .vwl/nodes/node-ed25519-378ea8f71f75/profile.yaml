@@ -1,0 +1,9 @@
+node_id: node-ed25519-378ea8f71f75
+alias: N001
+mode: spec_writer
+allowed_roles: []
+display_name: Bootstrap SpecWriter
+signing_public_key: 378ea8f71f75f09b5d95c9813e8cb6b827f0562ea38918bcb4796465c6463270
+encryption_public_key: 05bf95a23df0d0739375ff4a33fcd56bb1d21c63ebc68f0b6f7d5c9f890bff4f
+created_at: 1796315184
+signature: 9d34123b60fa402c8fb00f11598b0b1cf41d83eefaa5a990e1021c7771020792fd13dc85275df604896dc8e74752f01f15a14febde35e8d9a924dfd46ffefb0d

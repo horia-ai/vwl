@@ -1,0 +1,6 @@
+id: M1-VERIFY-ACCEPT-001
+objective: 'Deterministic acceptance runner (#321): run task acceptance in isolated worktree at candidate, record real Proofs, fail on non-zero'
+acceptance:
+- cargo test -p vwl-core --test m1_acceptance_runner_tests
+- vwl verify precommit
+base: 8bf894ed432dfc3a15868dde9d44f439fa6305f0

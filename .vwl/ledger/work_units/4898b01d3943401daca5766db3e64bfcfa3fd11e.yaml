@@ -1,0 +1,9 @@
+task: M1-HARNESS-REFRESH-001
+commit: 4898b01d3943401daca5766db3e64bfcfa3fd11e
+base: a010b701648b8b41e903129b56d380a3371296df
+commits:
+- sha: 4898b01d3943401daca5766db3e64bfcfa3fd11e
+  role: implementation
+  actor: worker
+candidate: 4898b01d3943401daca5766db3e64bfcfa3fd11e
+dependency_snapshot: sha256:bfed26896b28f8977bf3e5988c816b204ee461c3a786f8133e6be215a9e2e39b

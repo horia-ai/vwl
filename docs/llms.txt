@@ -46,3 +46,4 @@
 - `vwl report --gh-pages --json`: Generate contributor effectiveness and cost allocation report.
 
 - docs/dogfooding-opencode.md: OpenCode install, governed loop, quota handoff (`vwl wu checkpoint/handoff/lineage`), node key custody (`vwl node keys`).
+- docs/INSTALL.md: project install (init, nodes, harness refresh, pages, metrics, keys) plus what scoping/isolation/custom skills are and are not enforced yet (#321-#324).
