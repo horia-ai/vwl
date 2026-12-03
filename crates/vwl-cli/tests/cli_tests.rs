@@ -2810,3 +2810,61 @@ fn test_cli_metrics_and_telemetry() {
     let skill_stdout = String::from_utf8_lossy(&metrics_skill.stdout);
     assert!(skill_stdout.contains("tdd-mutation-testing [UsedIn]"));
 }
+
+#[test]
+fn test_cli_github_iac_plan_and_apply() {
+    let temp = tempdir().unwrap();
+    for args in [
+        &["init", "-b", "main"][..],
+        &["config", "user.email", "iac@vwl.local"][..],
+        &["config", "user.name", "VWL IaC"][..],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "# IaC CLI Test\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let snapshot = vwl_core::ExistingGithubState {
+        resources: vec![vwl_core::ExistingGithubResource {
+            resource_kind: "ruleset".to_string(),
+            name: "VWL Verification Gates".to_string(),
+            spec: "locked-custom".to_string(),
+            managed_by_vwl: false,
+            compatible: false,
+        }],
+    };
+    snapshot.save(temp.path()).unwrap();
+
+    let plan_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["github", "plan", "--repo", "horia-ai/vwl-test"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(plan_out.status.success());
+    let plan_str = String::from_utf8_lossy(&plan_out.stdout);
+    assert!(plan_str.contains("Conflict ruleset:VWL Verification Gates"));
+    assert!(plan_str.contains("Create label:vwl:needs-human"));
+
+    let apply_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["github", "apply", "--repo", "horia-ai/vwl-test", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(apply_out.status.success());
+    let apply_str = String::from_utf8_lossy(&apply_out.stdout);
+    assert!(apply_str.contains("\"skipped_conflicts\""));
+    assert!(apply_str.contains("\"projection_is_authority\": false"));
+}

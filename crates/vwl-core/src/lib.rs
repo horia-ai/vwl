@@ -112,8 +112,9 @@ pub use queues::{
 };
 pub use readiness::{
     AutonomyMode, CapabilityScope, DoctorEngine, DoctorReport, DoctorStatus, EconomicProfile,
-    GitHubIacPlan, GitHubPrincipal, IacAction, IacDisposition, InitOptions, InitPipeline,
-    InitResult, ProjectBindings, ReadinessPredicate, SecurityConfirmation,
+    ExistingGithubResource, ExistingGithubState, GitHubIacPlan, GitHubPrincipal, GithubIacPlanner,
+    IacAction, IacApplyReport, IacDisposition, IacDriftItem, InitOptions, InitPipeline, InitResult,
+    ProjectBindings, ReadinessPredicate, SecurityConfirmation,
 };
 pub use receipt_verifier::{
     ReceiptExpectation, ReceiptQuarantineStore, ReceiptSecurityEvent, ReceiptVerdictKind,
@@ -129,7 +130,9 @@ pub use role_plan::{
     RoleStepEntry, RoleWorkLedger, RoleWorkLedgerStore, StepRequirement, WaiverRecord,
 };
 pub use runtime_crypto::{
-    EncryptedPayload, EncryptionKeypair, KeyDomain, KeyEnvelope, ProjectDataKey,
+    assert_signing_and_encryption_domain_separation, EncryptedPayload, EncryptionKeypair,
+    EpochRotationRecord, KeyDomain, KeyEnvelope, KeyEnvelopeRecipient, PdkEpochManager,
+    ProjectDataKey,
 };
 pub use runtime_ledger::{
     CheckpointRecovery, LedgerSegment, RuntimeCheckpoint, RuntimeLedgerStore, SegmentEventInput,

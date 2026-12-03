@@ -87,7 +87,8 @@ enum Commands {
         summary: bool,
     },
 
-    /// GitHub API integration for issue tracking, identity check, and ledger sync
+    /// GitHub API integration and declarative GitHub IaC (`vwl github plan|apply`)
+    #[command(visible_alias = "github")]
     Gh {
         #[command(subcommand)]
         cmd: GhCommands,
@@ -715,6 +716,24 @@ enum GhCommands {
         #[arg(long, default_value = "vwl-task")]
         label: String,
     },
+    /// Generate non-destructive declarative GitHub IaC plan (KEEP/ADOPT/EXTEND/CONFLICT/CREATE)
+    Plan {
+        /// Repository in owner/repo format (default: horia-ai/vwl)
+        #[arg(long, default_value = "horia-ai/vwl")]
+        repo: String,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Apply non-destructive GitHub IaC plan against snapshot (skips CONFLICT cleanly)
+    Apply {
+        /// Repository in owner/repo format (default: horia-ai/vwl)
+        #[arg(long, default_value = "horia-ai/vwl")]
+        repo: String,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1193,6 +1212,47 @@ fn main() -> Result<()> {
                 label,
             } => {
                 handle_gh_create(&title, &repo, body.as_deref(), &label)?;
+            }
+            GhCommands::Plan { repo, json } => {
+                let (org, r) = repo.split_once('/').unwrap_or(("horia-ai", repo.as_str()));
+                let snapshot = vwl_core::ExistingGithubState::load_or_default(&repo_root)?;
+                let plan = vwl_core::GithubIacPlanner::plan(&repo_root, org, r, &snapshot)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&plan).unwrap());
+                } else {
+                    println!(
+                        "=== [VWL GITHUB IAC PLAN ({}/{})] ===",
+                        plan.org_id, plan.repo_id
+                    );
+                    println!("  projection_is_authority: false");
+                    for a in &plan.actions {
+                        println!(
+                            "  • {:?} {}:{} — {}",
+                            a.disposition, a.resource_kind, a.name, a.description
+                        );
+                    }
+                }
+            }
+            GhCommands::Apply { repo, json } => {
+                let (org, r) = repo.split_once('/').unwrap_or(("horia-ai", repo.as_str()));
+                let mut snapshot = vwl_core::ExistingGithubState::load_or_default(&repo_root)?;
+                let plan = vwl_core::GithubIacPlanner::plan(&repo_root, org, r, &snapshot)?;
+                let report = vwl_core::GithubIacPlanner::apply(&repo_root, &plan, &mut snapshot)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                } else {
+                    println!("=== [VWL GITHUB IAC APPLY ({}/{})] ===", org, r);
+                    println!("  Applied:                 {}", report.applied.len());
+                    println!("  Kept:                    {}", report.kept.len());
+                    println!(
+                        "  Skipped Conflicts:       {}",
+                        report.skipped_conflicts.len()
+                    );
+                    println!(
+                        "  projection_is_authority: {}",
+                        report.projection_is_authority
+                    );
+                }
             }
         },
 
