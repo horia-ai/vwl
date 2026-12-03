@@ -19,6 +19,9 @@ Zero-backend: ExecutionRecipes and secret-free CapabilityUse events are written 
 ## Secret sanitization
 `some-command 2>&1 | vwl sanitize` redacts credentials (GitHub/AWS/provider tokens, PEM private keys, Authorization headers, `key=value` secrets, seed phrases) and pseudonymizes home paths; `vwl sanitize --check` exits non-zero if credential material is present. Acceptance-runner output is sanitized before it is stored as Proof, and `vwl doctor` reports sanitizer health. Defense in depth, not a guarantee: always read previews.
 
+## Reporting a problem
+`vwl feedback prepare --category bug --command "<what you ran>" --error-code <CODE> --harness opencode --summary "<what happened>"` builds a `vwl.report/v1` envelope from local state (version/build digest, OS/arch, harness, `/doctor` findings), sanitizes it, prints a preview (included/excluded/redacted counts) and writes `.vwl/reports/<ReportID>.{md,json}`. Nothing is uploaded. Source code, raw ledger, prompts, private issues, tokens and keys are never included; `security` reports are marked private (never post them publicly). `vwl feedback verify <file>` detects edits after preview. Submitting to the trusted tracker, ReportID de-duplication and the harness `/report` suggestion are #327; for now attach the exported markdown to an issue at the project repository yourself.
+
 ## Keys
 Private keys never go in git. Today they are kept in `~/.vwl/keys/<project-id>` (`VWL_HOME` to move; interim file store, see #312 for the OS keychain target). `vwl node keys status|migrate|backup|restore`.
 

@@ -33,6 +33,7 @@ pub mod receipt_verifier;
 pub mod regression;
 pub mod replay;
 pub mod repometer;
+pub mod report;
 pub mod role_plan;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
