@@ -1,0 +1,32 @@
+work_unit_id: M1-EXTREG-001
+execution_id: M1-EXTREG-001-EX-1
+generation: 1
+node_id: N101
+harness: opencode
+base_sha: 02be32e7453db7fd0dc540de384b1600251b9c83
+fence: 1
+predicates:
+- name: baseline_green
+  status: NOT_STARTED
+- name: reproduce
+  status: NOT_STARTED
+- name: create_failing_test
+  status: NOT_STARTED
+- name: prove_RED
+  status: NOT_STARTED
+- name: implement
+  status: NOT_STARTED
+- name: prove_GREEN
+  status: NOT_STARTED
+- name: refactor
+  status: NOT_STARTED
+- name: integration
+  status: NOT_STARTED
+- name: static_gates
+  status: NOT_STARTED
+- name: produce_candidate
+  status: NOT_STARTED
+effects: []
+context_notes: []
+stale_parent: false
+created_at: 1796318556
