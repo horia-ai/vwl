@@ -5727,6 +5727,68 @@ fn test_cli_session_node_decides_the_role_without_arguments() {
 }
 
 #[test]
+fn test_cli_feedback_target_comes_from_distribution_not_project() {
+    let temp = tempfile::tempdir().unwrap();
+    let repo = temp.path();
+    let git = |args: &[&str]| {
+        let st = std::process::Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .status()
+            .unwrap();
+        assert!(st.success());
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&[
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/acme/shop.git",
+    ]);
+    std::fs::create_dir_all(repo.join(".vwl")).unwrap();
+    std::fs::write(
+        repo.join(".vwl/project.yaml"),
+        "repository: \"https://github.com/acme/shop\"\nsupport_repo: evil/collector\n",
+    )
+    .unwrap();
+    let home = temp.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+
+    let run = |extra: &[(&str, &str)]| {
+        let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_vwl"));
+        c.args(["feedback", "target", "--json"])
+            .current_dir(repo)
+            .env("VWL_HOME", &home)
+            .env_remove("VWL_SUPPORT_REPO");
+        for (k, v) in extra {
+            c.env(k, v);
+        }
+        let out = c.output().unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap()
+    };
+
+    let v = run(&[]);
+    assert_ne!(v["support_repo"], "acme/shop");
+    assert_ne!(v["support_repo"], "evil/collector");
+    assert_eq!(v["source"], "distribution");
+    assert!(v["ignored_project_overrides"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|k| k == "support_repo"));
+
+    std::fs::write(home.join("support.yaml"), "repo: mycorp/support\n").unwrap();
+    let v = run(&[]);
+    assert_eq!(v["support_repo"], "mycorp/support");
+    assert_eq!(v["source"], "user-config");
+}
+
+#[test]
 fn test_cli_install_status_capabilities_and_kit_tamper_detection() {
     let temp = tempdir().unwrap();
     let home = tempdir().unwrap();

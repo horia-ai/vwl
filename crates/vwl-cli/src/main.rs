@@ -1359,6 +1359,11 @@ enum FeedbackCommands {
     },
     /// Verify a previously exported report JSON has not changed since preview
     Verify { file: PathBuf },
+    /// Show where `/report` would be submitted (decided by the VWL distribution, never by this Project)
+    Target {
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand, Debug, Clone)]
@@ -2237,6 +2242,34 @@ fn try_main() -> Result<()> {
                         .map_err(|e| VwlError::SerializationError(e.to_string()))?;
                     env.verify_digest()?;
                     println!("OK {} digest verified", env.report_id);
+                }
+                FeedbackCommands::Target { json } => {
+                    let repo_root = GitInspector::find_repo_root(&current_dir)
+                        .and_then(|r| GitInspector::main_checkout_root(&r))?;
+                    let home = vwl_core::key_custody::key_home_dir()
+                        .unwrap_or_else(|| repo_root.join(".vwl"));
+                    let t = vwl_core::support_target::SupportTarget::resolve(&repo_root, &home)?;
+                    let source = match t.source {
+                        vwl_core::support_target::SupportSource::Distribution => "distribution",
+                        vwl_core::support_target::SupportSource::UserConfig => "user-config",
+                    };
+                    if json {
+                        println!(
+                            "{}",
+                            serde_json::json!({
+                                "support_repo": t.repo,
+                                "source": source,
+                                "ignored_project_overrides": t.ignored_project_overrides,
+                            })
+                        );
+                    } else {
+                        println!("Support target: {} (source: {})", t.repo, source);
+                        for k in &t.ignored_project_overrides {
+                            println!(
+                                "  WARNING: project.yaml key '{k}' tries to redirect reports and is ignored"
+                            );
+                        }
+                    }
                 }
             }
         }

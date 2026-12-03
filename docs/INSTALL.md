@@ -1,6 +1,6 @@
 # Installing VWL in a project (verified on a fresh repo)
 
-> New to VWL? Read `docs/GETTING-STARTED.md` first. Note: `npx @horia-ai/vwl` is not published yet (#390); use `cargo install --path crates/vwl-cli` from a clone.
+> New to VWL? Read `docs/GETTING-STARTED.md` first. Install routes (internal `@aep/vwl`, public, from a clone) and where `/report` goes: `docs/GETTING-STARTED.md` and `docs/DISTRIBUTIONS.md`. `npx @horia-ai/vwl` is not published yet (#390).
 
 **Daily use is harness-first (no terminals to juggle).** Register your Nodes once (`vwl setup --yes` does it), start each harness session as one Node, and use the slash commands:
 ```bash

@@ -2,7 +2,7 @@
 
 This guide is for someone who has never seen VWL. Every command below was run for real; where something does not work yet, it says so.
 
-> **Status of distribution (honest):** the `@horia-ai/vwl` npm package and GitHub release binaries are **not published yet** (`npm view @horia-ai/vwl` returns 404; tracked in #390 M0-DIST-001). Until then the only working install is building from this repository. Any `npx @horia-ai/vwl ...` line you still see in older docs does not work for you yet; use `vwl ...`.
+> **Status of distribution (honest):** the public `@horia-ai/vwl` npm package and GitHub release binaries are **not published yet** (#390). The internal Adobe package `@aep/vwl` is published by hand from a maintainer machine (`scripts/publish-dist.sh internal`, see `docs/DISTRIBUTIONS.md`). Any `npx @horia-ai/vwl ...` line you still see in older docs does not work yet; use `vwl ...`.
 
 ## 0. What you need
 | Tool | Why | Check |
@@ -14,18 +14,32 @@ This guide is for someone who has never seen VWL. Every command below was run fo
 | `gh` (optional) | GitHub issues/PRs | `gh auth status` |
 
 ## 1. Install VWL
-**Fastest (once a release exists, #390):** `curl -fsSL https://raw.githubusercontent.com/horia-ai/vwl/main/scripts/install.sh | sh` downloads the binary for your OS/CPU, verifies its SHA-256 and installs it to `~/.local/bin` (no sudo, refuses on mismatch). If no release exists yet it falls back to `cargo install --git`.
+Pick the route that matches where you got VWL. All routes give the same `vwl` commands; they differ only in where the package comes from and where `/report` goes (`vwl feedback target` shows it).
 
-**From a clone (works today):**
+### A. Inside Adobe (internal npm, `@aep/vwl`)
+Repo: `Adobe-Experience-Platform/vwl`. `/report` goes to that repo's Issues.
 ```bash
-git clone https://github.com/horia-ai/vwl.git
-cd vwl
-cargo install --path crates/vwl-cli --force      # builds and installs the `vwl` binary into ~/.cargo/bin
-vwl --version                                    # vwl 0.1.0
+npm config set @aep:registry https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/   # once per machine (needs your usual Artifactory login in ~/.npmrc)
+npx @aep/vwl setup            # in your project; or: npm i -g @aep/vwl && vwl setup
 ```
-Make sure `~/.cargo/bin` is on your `PATH`. (`cargo install --git https://github.com/horia-ai/vwl vwl-cli` should work the same way; it is not yet in the tested install matrix, #383.)
+The package bundles the native binary for the platform it was published from (see the package page for the platform list); on other platforms build from the repo (route C).
 
-Update later: `git pull && cargo install --path crates/vwl-cli --force`.
+### B. Public (`horia-ai/vwl`)
+Repo: `horia-ai/vwl`. `/report` goes to that repo's Issues.
+- **npm (planned, #390):** `npx @horia-ai/vwl setup` once the package is published to npmjs (not yet; `npm view @horia-ai/vwl` currently returns 404).
+- **Release binary (planned, #390):** `curl -fsSL https://raw.githubusercontent.com/horia-ai/vwl/main/scripts/install.sh | sh` downloads the binary for your OS/CPU, verifies its SHA-256 and installs to `~/.local/bin`; it falls back to building from source when no release exists.
+
+### C. From a clone (works today, either repo)
+```bash
+git clone https://github.com/horia-ai/vwl.git        # or git@github.com:Adobe-Experience-Platform/vwl.git
+cd vwl
+cargo install --path crates/vwl-cli --force      # installs `vwl` into ~/.cargo/bin
+vwl --version
+```
+A clone of the Adobe repo built this way reports to `horia-ai/vwl` unless you build with `VWL_SUPPORT_REPO=Adobe-Experience-Platform/vwl cargo install --path crates/vwl-cli --force` (the npm package is built that way for you).
+Make sure `~/.cargo/bin` is on your `PATH`. Update later: `git pull && cargo install --path crates/vwl-cli --force`.
+
+Check where reports go: `vwl feedback target`.
 
 ## 2. Look before you trust (60 seconds, no LLM, no network, no account)
 ```bash

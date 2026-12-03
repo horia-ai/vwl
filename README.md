@@ -14,7 +14,7 @@
 
 ---
 
-**New here?** Start with [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) (install from this repo, step by step; moving repos: [`docs/MIGRATION.md`](docs/MIGRATION.md)). Short version: `vwl setup --yes`, then `vwl demo wow` (60 s, no LLM), then follow [`docs/USAGE.md`](docs/USAGE.md) (harness-first loop: `/spec`, `/next`, `/dev`, `/validate`) and [`docs/INSTALL.md`](docs/INSTALL.md) (variants).
+**New here?** Start with [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) (install from this repo, step by step; moving repos: [`docs/MIGRATION.md`](docs/MIGRATION.md); internal vs public distribution: [`docs/DISTRIBUTIONS.md`](docs/DISTRIBUTIONS.md)). Short version: `vwl setup --yes`, then `vwl demo wow` (60 s, no LLM), then follow [`docs/USAGE.md`](docs/USAGE.md) (harness-first loop: `/spec`, `/next`, `/dev`, `/validate`) and [`docs/INSTALL.md`](docs/INSTALL.md) (variants).
 
 ## 🌟 Overview
 
