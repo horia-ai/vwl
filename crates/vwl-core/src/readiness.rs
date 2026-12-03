@@ -374,6 +374,27 @@ impl InitPipeline {
             iac_plan.save(repo_root)?;
         }
 
+        // Phase 5: Wire Antigravity IDE hooks (.agents/hooks.json) & skills (.agents/skills/) cleanly
+        let agents_dir = repo_root.join(".agents");
+        let hooks_path = agents_dir.join("hooks.json");
+        if !hooks_path.exists() {
+            fs::create_dir_all(&agents_dir)?;
+            let hooks_json = r#"{
+  "vwl-readiness-check": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "cd .. && command -v vwl >/dev/null 2>&1 && vwl doctor || echo 'VWL: run cargo install --path crates/vwl-cli --force && vwl init'",
+        "timeout": 15
+      }
+    ]
+  }
+}
+"#;
+            fs::write(hooks_path, hooks_json)?;
+        }
+        let _ = crate::skills::install_all_skills(repo_root, "antigravity");
+
         Ok(InitResult {
             bindings,
             iac_plan,

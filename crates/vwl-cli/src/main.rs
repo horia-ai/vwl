@@ -721,15 +721,21 @@ enum GhCommands {
         /// Repository in owner/repo format (default: horia-ai/vwl)
         #[arg(long, default_value = "horia-ai/vwl")]
         repo: String,
+        /// Fetch live repository state via GitHub REST API instead of offline snapshot
+        #[arg(long)]
+        live: bool,
         /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
     },
-    /// Apply non-destructive GitHub IaC plan against snapshot (skips CONFLICT cleanly)
+    /// Apply non-destructive GitHub IaC plan against snapshot or live GitHub API (skips CONFLICT cleanly)
     Apply {
         /// Repository in owner/repo format (default: horia-ai/vwl)
         #[arg(long, default_value = "horia-ai/vwl")]
         repo: String,
+        /// Apply Create/Extend label changes via live GitHub REST API
+        #[arg(long)]
+        live: bool,
         /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
@@ -1213,16 +1219,25 @@ fn main() -> Result<()> {
             } => {
                 handle_gh_create(&title, &repo, body.as_deref(), &label)?;
             }
-            GhCommands::Plan { repo, json } => {
+            GhCommands::Plan { repo, live, json } => {
                 let (org, r) = repo.split_once('/').unwrap_or(("horia-ai", repo.as_str()));
-                let snapshot = vwl_core::ExistingGithubState::load_or_default(&repo_root)?;
+                let snapshot = if live {
+                    let client = vwl_core::github::GithubClient::from_env_or_gh_cli()?;
+                    let state = client.fetch_live_iac_state(org, r)?;
+                    state.save(&repo_root)?;
+                    state
+                } else {
+                    vwl_core::ExistingGithubState::load_or_default(&repo_root)?
+                };
                 let plan = vwl_core::GithubIacPlanner::plan(&repo_root, org, r, &snapshot)?;
                 if json {
                     println!("{}", serde_json::to_string_pretty(&plan).unwrap());
                 } else {
                     println!(
-                        "=== [VWL GITHUB IAC PLAN ({}/{})] ===",
-                        plan.org_id, plan.repo_id
+                        "=== [VWL GITHUB IAC PLAN ({}/{}){}] ===",
+                        plan.org_id,
+                        plan.repo_id,
+                        if live { " [LIVE API]" } else { "" }
                     );
                     println!("  projection_is_authority: false");
                     for a in &plan.actions {
@@ -1233,15 +1248,32 @@ fn main() -> Result<()> {
                     }
                 }
             }
-            GhCommands::Apply { repo, json } => {
+            GhCommands::Apply { repo, live, json } => {
                 let (org, r) = repo.split_once('/').unwrap_or(("horia-ai", repo.as_str()));
-                let mut snapshot = vwl_core::ExistingGithubState::load_or_default(&repo_root)?;
+                let mut snapshot = if live {
+                    let client = vwl_core::github::GithubClient::from_env_or_gh_cli()?;
+                    client.fetch_live_iac_state(org, r)?
+                } else {
+                    vwl_core::ExistingGithubState::load_or_default(&repo_root)?
+                };
                 let plan = vwl_core::GithubIacPlanner::plan(&repo_root, org, r, &snapshot)?;
-                let report = vwl_core::GithubIacPlanner::apply(&repo_root, &plan, &mut snapshot)?;
+                let report = if live {
+                    let client = vwl_core::github::GithubClient::from_env_or_gh_cli()?;
+                    let live_report = client.apply_live_iac_plan(org, r, &plan)?;
+                    let _ = vwl_core::GithubIacPlanner::apply(&repo_root, &plan, &mut snapshot)?;
+                    live_report
+                } else {
+                    vwl_core::GithubIacPlanner::apply(&repo_root, &plan, &mut snapshot)?
+                };
                 if json {
                     println!("{}", serde_json::to_string_pretty(&report).unwrap());
                 } else {
-                    println!("=== [VWL GITHUB IAC APPLY ({}/{})] ===", org, r);
+                    println!(
+                        "=== [VWL GITHUB IAC APPLY ({}/{}){}] ===",
+                        org,
+                        r,
+                        if live { " [LIVE API]" } else { "" }
+                    );
                     println!("  Applied:                 {}", report.applied.len());
                     println!("  Kept:                    {}", report.kept.len());
                     println!(

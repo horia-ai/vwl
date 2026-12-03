@@ -188,42 +188,86 @@ See [FEATURES.md](FEATURES.md) for the live feature inventory (built vs ongoing 
 
 ---
 
-## 📦 Installing from This Repo (`npx`, Cargo & Antigravity IDE)
+## 📦 Installing & Using VWL (`npx` First — OpenCode & Antigravity IDE)
 
-1. **Install the native Rust CLI (`vwl`) and link the `@horia-ai/vwl` npm wrapper**:
-   ```bash
-   cargo install --path crates/vwl-cli --force
-   npm install
-   (cd packages/vwl && npm link)
-   ```
-2. **Verify `npx` uses the compiled Rust binary (`rust-vwl-core`)**:
-   ```bash
-   npx --no-install @horia-ai/vwl --npx-info
-   ```
-   > [!NOTE]
-   > When `@horia-ai/vwl` is invoked via `npx` on a machine **without** a compiled `vwl` binary or `cargo` toolchain, `packages/vwl/bin/vwl.js` drops into `runNodeFallback` (supporting `--help`, `status`, `spec`, `wu`, `wallet`/`rep`, `init`, `bootstrap`, and `verify precommit`). Commands backed by encrypted ledgers (`doctor`, `metrics`, `verify independent`, `verifier`, `github plan|apply`, `promote`) require the native Rust binary. Also note that npm environments blocking lifecycle scripts skip `postinstall`; run `npx @horia-ai/vwl init` explicitly in any target repository.
-3. **Initialize a repository & wire Antigravity IDE / harness skills**:
-   ```bash
-   vwl init --org horia-ai
-   vwl doctor                                  # Target: READY_FOR_GOVERNED_WORK
-   vwl skill install <skill> --harness all     # Installs into .vwl/, .opencode/, .claude/, .gemini/, .github/
-   ```
-   Workspace customization hooks & skills for **Antigravity IDE** live in [`.agents/hooks.json`](.agents/hooks.json) (`SessionStart` readiness check) and `.agents/skills/`.
+### Prerequisites & Lifecycle Script Policy
+- **Node.js**: **`>= 18.0.0`** (CI runs Node 20; verified on Node 20 & 24).
+- **No Cargo required for npm users**: Release tarballs built by [`.github/workflows/publish-package.yml`](.github/workflows/publish-package.yml) bundle native binaries under `packages/vwl/bin/native/<platform>-<arch>/vwl(.exe)` with SHA-256 checksums (`manifest.json`).
+- **NPM `postinstall` blocking (`allowScripts`)**: Modern npm/pnpm security settings block `postinstall` scripts by default.
+  - Option A (zero scripts needed): Skip `postinstall` and simply run `npx @horia-ai/vwl init` in your repo — VWL works identically without lifecycle scripts.
+  - Option B (approve `postinstall`): `npm install-scripts approve @horia-ai/vwl` (npm v11+) or add `@horia-ai/vwl` to your package manager's script allowlist before `npm install`.
+
+### Option 1: From npm (Once Published)
+```bash
+npx @horia-ai/vwl init --org <your-org>
+npx @horia-ai/vwl doctor                   # Expect: READY_FOR_GOVERNED_WORK
+npx @horia-ai/vwl --npx-info               # Shows resolved native binary SHA-256
+```
+
+### Option 2: From This Cloned Repo (`npx`, No Global Cargo Needed by Downstream Repos)
+```bash
+npm install
+(cd packages/vwl && npm link)
+# Verify npx resolves the Rust core authority cleanly:
+npx --no-install @horia-ai/vwl --npx-info
+```
+*(Only needed if hacking on Rust core itself: `cargo install --path crates/vwl-cli --force` builds/installs the newest `~/.cargo/bin/vwl`, which `vwl.js` picks automatically.)*
+
+### Setup & What to Expect: **OpenCode**
+1. Run `npx @horia-ai/vwl bootstrap --harness opencode` (or `--harness all`) inside your target repository.
+2. **What gets installed**:
+   - `.vwl/gates.yaml` (stack-detected static gates: Rust, Node/TypeScript, Python, Go)
+   - `.git/hooks/pre-commit` (non-bypassable gate runner calling `vwl verify precommit`)
+   - `.vwl/skills/<skill>/SKILL.md` & `.opencode/skills/<skill>/SKILL.md` (all 15 VWL skills auto-discovered by OpenCode)
+   - `AGENTS.md` governance rules
+3. **What to expect**:
+   - Starting OpenCode in the repo loads VWL's `spec-writer-adversarial-skeptic`, `tdd-mutation-testing`, and `bounded-verifier` workflows.
+   - `npx @horia-ai/vwl dev --task <ID>` executes the TDD worktree loop and `npx @horia-ai/vwl verifier --task <ID>` runs isolated verification with **0** implementer chat tokens.
+
+### Setup & What to Expect: **Antigravity IDE**
+1. Run `npx @horia-ai/vwl init --org <your-org>` (or `npx @horia-ai/vwl skill install <name> --harness antigravity` / `--harness gemini`).
+2. **What gets installed**:
+   - `.agents/hooks.json` (`SessionStart` hook running `vwl doctor`)
+   - `.agents/skills/<skill>/SKILL.md` (workspace skills auto-discovered by Antigravity IDE from `.agents/skills/`, plus `.gemini/skills/` when targeting `gemini`/`all`)
+   - `.vwl/bindings.yaml`, `.vwl/git_policy.yaml`, `.vwl/github_iac_plan.yaml`, `.vwl/nodes/*/profile.yaml`, `.vwl/ledger/envelopes/*.yaml`, `.vwl/runtime_ledger/` (encrypted segments; private `*.key` files stay gitignored in `.gitignore`)
+3. **What to expect**:
+   - Every new Antigravity session in the workspace runs `vwl doctor` via `SessionStart` and confirms **`READY_FOR_GOVERNED_WORK`** (`12/12` predicates).
+   - Commits trigger `.git/hooks/pre-commit`; ledger proofs and `docs/data/ledger_report.json` update deterministically after verification.
+
+---
+
+## 🔌 Role-Based MCP Servers per Harness Node
+
+VWL enforces **strict capability isolation** across node roles. Only attach MCP servers appropriate to each harness profile (`~/.gemini/config/mcp_config.json`, OpenCode `mcp` config, or Claude `.mcp.json`):
+
+| Node Role | Allowed / Recommended MCP Servers | Explicitly Disallowed / Must Isolate |
+|---|---|---|
+| **`Triage` / `SpecWriter`** | GitHub API / `github-mcp` (`get_issue`, `list_issues`, `vwl github plan`), read-only workspace search | Private Org recovery keys, payment/Stripe signing keys |
+| **`Developer`** | Workspace filesystem, language tooling/linters, `vwl` CLI (`claim`, `work`, `wu submit`, `verify precommit`) | Hidden Validator held-out suites, `@vwl/stripe-mcp` payout/minting tools, Org recovery keys |
+| **`Validator` (`Integration`, `Challenger`, `SpecDrift`, `Security`, `Regression`)** | Read-only repository inspection, test/mutation runners, `vwl verify independent`, `vwl verifier` | Implementer conversation logs/memory MCPs (**0 tokens**), write access to candidate worktrees, payment MCPs |
+| **`Validator:ShadowSmoke`** | Read-only HTTP/health probes against ephemeral smoke targets (`Gate 18/19`) | Any state-mutating prod DB/payment/webhook MCPs |
+| **`Treasury / Escrow Operator` (`M5+`)** | **`@vwl/stripe-mcp`** (`packages/stripe-mcp`: `stripe_create_payment_intent`, `stripe_verify_payment`, `stripe_create_escrow_deposit`), treasury telemetry | Exposed inside autonomous `Developer` or `Validator` agent sandboxes |
+
+> [!CAUTION]
+> Never grant `@vwl/stripe-mcp` (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) or `GH_TOKEN` admin scopes inside untrusted `Developer` or `Validator` harness sandboxes. Inspect active server readiness anytime with `npx @horia-ai/vwl mcp list` and `npx @horia-ai/vwl mcp status`.
 
 ---
 
 ## 🚢 Publishing `@horia-ai/vwl` to npm
 
 Publishing is automated via [`.github/workflows/publish-package.yml`](.github/workflows/publish-package.yml) against `https://registry.npmjs.org/` (`publishConfig.access = "public"`, `--provenance`):
-- **Trigger on Release / Version Tag**: Pushing a tag `v*.*.*` or publishing a GitHub Release runs `cargo build --release -p vwl-cli`, `npm test`, `cargo test --all`, and `npm publish --access public --provenance` from `packages/vwl/` using `secrets.NPM_TOKEN`.
-- **Dry-Run Verification**:
-  ```bash
-  # Local tarball dry-run (from packages/vwl)
-  npm publish --workspace=@horia-ai/vwl --access public --dry-run
-  # Or trigger GitHub Actions workflow_dispatch with dry_run=true
-  ```
-  > [!IMPORTANT]
-  > Today `publish-package.yml` publishes the Node wrapper tarball (`packages/vwl/bin/vwl.js` + `README.md`) without bundling cross-OS Rust binaries inside the npm archive; downstream users need either `cargo` on `$PATH` or a preinstalled `vwl` binary for full Rust ledger subcommands.
+1. **`build-binaries` matrix** compiles native `vwl` release binaries for:
+   - `linux-x64` (`x86_64-unknown-linux-gnu`)
+   - `darwin-arm64` (`aarch64-apple-darwin`)
+   - `darwin-x64` (`x86_64-apple-darwin`)
+   - `win32-x64` (`x86_64-pc-windows-msvc`)
+2. **`publish-npm` job** downloads artifacts into `packages/vwl/bin/native/<platform>-<arch>/vwl(.exe)`, generates `packages/vwl/bin/native/manifest.json` (SHA-256 integrity hashes verified by `vwl.js`), runs `npm test` + `cargo test --workspace`, and publishes `@horia-ai/vwl` via `secrets.NPM_TOKEN` on `v*.*.*` tags or published GitHub Releases.
+3. **Dry-Run Verification**:
+   ```bash
+   # Local tarball dry-run
+   npm publish --workspace=@horia-ai/vwl --access public --dry-run
+   # Or run GitHub Actions workflow_dispatch with dry_run=true
+   ```
 
 ---
 

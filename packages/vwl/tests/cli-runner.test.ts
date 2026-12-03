@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, rmSync, existsSync, symlinkSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, symlinkSync, mkdirSync, writeFileSync, copyFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -180,6 +180,30 @@ describe("@horia-ai/vwl NPX CLI Runner", () => {
       }
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("discovers bundled multi-OS native binary layout cleanly", async () => {
+    const { findVwlBinary, getBundledBinaryPath, loadBundledManifest } = await import("../bin/vwl.js");
+    const realBin = findVwlBinary();
+    const fakeBinDir = mkdtempSync(join(tmpdir(), "vwl-native-bin-"));
+    try {
+      const platArch = `${process.platform}-${process.arch}`;
+      const archDir = join(fakeBinDir, "native", platArch);
+      mkdirSync(archDir, { recursive: true });
+      const binName = process.platform === "win32" ? "vwl.exe" : "vwl";
+      const staged = join(archDir, binName);
+      if (realBin) {
+        copyFileSync(realBin, staged);
+        expect(getBundledBinaryPath(process.platform, process.arch, fakeBinDir)).toBe(staged);
+      }
+      writeFileSync(
+        join(fakeBinDir, "native", "manifest.json"),
+        JSON.stringify({ binaries: { [platArch]: { file: binName, sha256: "sha256:00" } } })
+      );
+      expect(loadBundledManifest(fakeBinDir)?.binaries?.[platArch]?.file).toBe(binName);
+    } finally {
+      rmSync(fakeBinDir, { recursive: true, force: true });
     }
   });
 });

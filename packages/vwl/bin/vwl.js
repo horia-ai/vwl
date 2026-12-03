@@ -58,6 +58,28 @@ export function isNativeVwlBinary(candidatePath) {
   }
 }
 
+export function getBundledBinaryPath(
+  platform = process.platform,
+  arch = process.arch,
+  binDir = __dirname
+) {
+  const binName = platform === "win32" ? "vwl.exe" : "vwl";
+  const candidate = resolve(binDir, "native", `${platform}-${arch}`, binName);
+  return isNativeVwlBinary(candidate) ? candidate : null;
+}
+
+export function loadBundledManifest(binDir = __dirname) {
+  const manifestPath = resolve(binDir, "native", "manifest.json");
+  if (!existsSync(manifestPath)) {
+    return null;
+  }
+  try {
+    return JSON.parse(readFileSync(manifestPath, "utf-8"));
+  } catch {
+    return null;
+  }
+}
+
 export function findVwlBinary() {
   const candidates = [];
 
@@ -70,8 +92,12 @@ export function findVwlBinary() {
     }
   }
 
-  // 2. Also include cargo install bin & workspace release/debug targets
+  // 2. Include cargo install bin, workspace release/debug targets, and bundled multi-OS binary
   const workspaceRoot = resolve(__dirname, "../../..");
+  const bundled = getBundledBinaryPath();
+  if (bundled) {
+    candidates.push(bundled);
+  }
   candidates.push(
     resolve(homedir(), ".cargo/bin/vwl"),
     resolve(workspaceRoot, "target/release/vwl"),
@@ -734,6 +760,18 @@ export function verifyBinaryContract(binaryPath, expected = {}) {
   const info = inspectVwlBinary(binaryPath);
   if (!info) {
     return { valid: false, reason: "MISSING_BINARY", info: null };
+  }
+  const bundled = getBundledBinaryPath();
+  if (bundled && realpathSync(binaryPath) === realpathSync(bundled) && !expected.sha256) {
+    const manifest = loadBundledManifest();
+    const entry = manifest?.binaries?.[`${process.platform}-${process.arch}`];
+    if (entry?.sha256 && info.sha256 !== entry.sha256) {
+      return {
+        valid: false,
+        reason: `MANIFEST_DIGEST_MISMATCH: expected ${entry.sha256}, got ${info.sha256}`,
+        info,
+      };
+    }
   }
   if (expected.sha256 && info.sha256 !== expected.sha256) {
     return {

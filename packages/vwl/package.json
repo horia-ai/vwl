@@ -38,6 +38,9 @@
   ],
   "author": "Alex Trifan <trifan.alex.criss@gmail.com>",
   "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "devDependencies": {
     "vitest": "^1.2.0"
   }

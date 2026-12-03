@@ -2,56 +2,40 @@
 
 Official npm distribution package for the **Virtual Work Ledger (VWL) CLI**.
 
-## 🚀 Quick Usage via NPX
+* **Node.js Required**: **`>= 18.0.0`**
+* **Zero-Postinstall Ready**: Bundled multi-OS native binaries (`bin/native/<platform>-<arch>/vwl`) mean `npx @horia-ai/vwl` works out of the box even if your package manager blocks `postinstall` (`allowScripts`). Run `npm install-scripts approve @horia-ai/vwl` only if you want `npm install` to run auto-init, or simply invoke `npx @horia-ai/vwl init` explicitly.
 
-Run any VWL command immediately without manual installation:
+## 🚀 Quick Usage via NPX (OpenCode & Antigravity IDE)
 
 ```bash
-# Initialize VWL in your repo (detects languages, sets up .vwl/gates.yaml & pre-commit hook)
-npx @horia-ai/vwl init
+# Initialize repo (detects stack, sets .vwl/gates.yaml, hooks, .agents/hooks.json & skills)
+npx @horia-ai/vwl init --org <your-org>
 
-# Run pre-commit validator gates
+# Verify all 12 governance/crypto readiness predicates
+npx @horia-ai/vwl doctor
+
+# Install harness skills (opencode, antigravity, gemini, claude, copilot, or all)
+npx @horia-ai/vwl skill install doctor-check --harness all
+
+# Inspect zero-backend telemetry, verification gates, and ledger report
 npx @horia-ai/vwl verify precommit
-
-# Check repository ledger status
-npx @horia-ai/vwl status
-
-# Replay canonical state
-npx @horia-ai/vwl replay
-
-# Generate contributor effectiveness & cost allocation report
-npx @horia-ai/vwl report
-
-# Install skills into target agent harnesses
-npx @horia-ai/vwl skill install tdd-mutation-testing --harness all
+npx @horia-ai/vwl metrics --json
+npx @horia-ai/vwl report --gh-pages
 ```
 
-## 📦 Global Installation
+## 🛠️ Install from Cloned Repository (`npx` Without External Setup)
 
 ```bash
-# Install globally
-npm install -g @horia-ai/vwl
-
-# Execute directly
-vwl status
-vwl doctor
-vwl metrics --json
-vwl report --gh-pages
-```
-
-## 🛠️ Install from Cloned Repository
-
-```bash
-cargo install --path crates/vwl-cli --force
-npm install && (cd packages/vwl && npm link)
+npm install
+(cd packages/vwl && npm link)
 npx --no-install @horia-ai/vwl --npx-info
 ```
 
-> Without a native `vwl` binary or `cargo` toolchain on `$PATH`, `vwl.js` falls back to its Node.js subset (`--help`, `status`, `spec`, `wu`, `wallet`, `rep`, `init`, `bootstrap`, `verify precommit`). Full cryptographic ledger commands require the compiled Rust binary.
+*(Contributors hacking on Rust crates can update `~/.cargo/bin/vwl` via `cargo install --path crates/vwl-cli --force`.)*
 
 ## 🚢 Publishing to npm (`@horia-ai/vwl`)
 
-- **CI**: Publishing runs automatically in `.github/workflows/publish-package.yml` on `v*.*.*` tags or published GitHub Releases (`npm publish --access public --provenance` using `secrets.NPM_TOKEN`), or manually via `workflow_dispatch` with `dry_run=true`.
+- **CI**: [`.github/workflows/publish-package.yml`](../../.github/workflows/publish-package.yml) compiles `linux-x64`, `darwin-arm64`, `darwin-x64`, and `win32-x64` native binaries into `bin/native/` + `manifest.json`, runs full tests, and publishes with `--access public --provenance` on `v*.*.*` tags or GitHub Releases.
 - **Local Dry-Run**:
   ```bash
   npm publish --workspace=@horia-ai/vwl --access public --dry-run

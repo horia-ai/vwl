@@ -261,3 +261,95 @@ fn test_live_github_api_whoami_with_env_token() {
         }
     }
 }
+
+#[test]
+fn test_live_github_iac_fetch_and_non_destructive_apply_with_mock_transport() {
+    let temp = tempdir().unwrap();
+    let mock_read = MockHttpTransport::new();
+    mock_read.set_response(
+        "labels?per_page=100",
+        r#"[
+            {"name":"vwl:triaged","color":"0e8a16","description":"VWL non-authoritative projection"},
+            {"name":"vwl:needs-human","color":"000000","description":"Custom human label"}
+        ]"#,
+    );
+    mock_read.set_response(
+        "rulesets",
+        r#"[{"name":"VWL Verification Gates","enforcement":"disabled"}]"#,
+    );
+
+    let client_read = GithubClient::with_transport(Some("gh_tok".to_string()), mock_read);
+    let live_state = client_read
+        .fetch_live_iac_state("horia-ai", "vwl")
+        .expect("fetch live iac state");
+    let plan = vwl_core::GithubIacPlanner::plan(temp.path(), "horia-ai", "vwl", &live_state)
+        .expect("plan from live state");
+
+    let mock_write = MockHttpTransport::new();
+    mock_write.set_response("/labels", r#"{"name":"created"}"#);
+    mock_write.set_response(
+        "/labels/vwl:needs-human",
+        r#"{"name":"vwl:needs-human","color":"d93f0b"}"#,
+    );
+    let client = GithubClient::with_transport(Some("gh_tok".to_string()), mock_write);
+    let report = client
+        .apply_live_iac_plan("horia-ai", "vwl", &plan)
+        .expect("apply live iac plan");
+
+    assert_eq!(report.kept, vec!["label:vwl:triaged".to_string()]);
+    assert_eq!(
+        report.skipped_conflicts,
+        vec!["ruleset:VWL Verification Gates".to_string()]
+    );
+    assert!(!report.projection_is_authority);
+    assert!(report.applied.contains(&"label:vwl:repair".to_string()));
+    assert!(report
+        .applied
+        .contains(&"label:vwl:needs-human".to_string()));
+
+    let requests = client.transport().recorded_requests.lock().unwrap();
+    let write_reqs: Vec<_> = requests
+        .iter()
+        .filter(|(m, _, _, _)| m == "POST" || m == "PATCH")
+        .collect();
+    assert_eq!(write_reqs.len(), 3);
+    assert!(write_reqs.iter().any(|(m, u, _, b)| {
+        m == "POST"
+            && u.ends_with("/labels")
+            && b.as_deref()
+                .is_some_and(|p| p.contains("vwl:spec-ready") && p.contains("1d76db"))
+    }));
+    assert!(write_reqs.iter().any(|(m, u, _, b)| {
+        m == "POST"
+            && u.ends_with("/labels")
+            && b.as_deref()
+                .is_some_and(|p| p.contains("vwl:repair") && p.contains("b60205"))
+    }));
+    assert!(write_reqs.iter().any(|(m, u, _, b)| {
+        m == "PATCH"
+            && u.ends_with("/labels/vwl:needs-human")
+            && b.as_deref().is_some_and(|p| p.contains("d93f0b"))
+    }));
+
+    // Also verify missing vwl:triaged sends 0e8a16
+    let mock2 = MockHttpTransport::new();
+    mock2.set_response("/labels", r#"[]"#);
+    let client2 = GithubClient::with_transport(Some("gh_tok".to_string()), mock2);
+    let plan2 = vwl_core::GithubIacPlanner::plan(
+        temp.path(),
+        "horia-ai",
+        "vwl",
+        &vwl_core::ExistingGithubState::default(),
+    )
+    .unwrap();
+    let _ = client2
+        .apply_live_iac_plan("horia-ai", "vwl", &plan2)
+        .unwrap();
+    let reqs2 = client2.transport().recorded_requests.lock().unwrap();
+    assert!(reqs2.iter().any(|(m, u, _, b)| {
+        m == "POST"
+            && u.ends_with("/labels")
+            && b.as_deref()
+                .is_some_and(|p| p.contains("vwl:triaged") && p.contains("0e8a16"))
+    }));
+}
