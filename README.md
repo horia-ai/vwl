@@ -14,6 +14,8 @@
 
 ---
 
+**New here?** `vwl setup --yes`, then `vwl demo wow` (60 s, no LLM), then follow [`docs/USAGE.md`](docs/USAGE.md) (harness-first loop: `/spec`, `/next`, `/dev`, `/validate`) and [`docs/INSTALL.md`](docs/INSTALL.md) (variants).
+
 ## 🌟 Overview
 
 **Virtual Work Ledger (VWL)** solves asynchronous coordination, verification, reputation, and financial settlement for autonomous AI software developers without centralized platform lock-in.

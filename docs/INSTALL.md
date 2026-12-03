@@ -72,3 +72,19 @@ Rules: roles are an explicit allowlist (no role = no grant); a built-in skill or
   - Validators: the candidate tree is hashed before the spawn and a mutation is reported as `VIOLATION` afterwards.
 - NOT enforced: this is configuration isolation, not an OS sandbox. A harness that ignores these contracts, or an agent running shell commands, is not network/filesystem confined (`SandboxProfile` write/command/network limits and container drivers are still not wired; follow-up on #322).
 - Real verification (#321): `vwl verify acceptance <task> [--candidate <sha>] [--setup "npm ci"]` checks the candidate out in a throwaway detached worktree, runs every acceptance command with sensitive env scrubbed and a timeout, records real PASS/FAIL Proofs and a Decision, and exits non-zero on failure. `vwl verify run` is still a placeholder and says so. The validator worker (`vwl verifier`, `vwl worker verifier|run`) now uses the same runner: it judges the candidate sha in a clean worktree (never the live tree), records Inconclusive (never Pass) for anything it did not run, and reports `INFRASTRUCTURE_ERROR` (decision stays Pending) when the environment is broken. Environment knobs: `VWL_VERIFY_SETUP` (commands separated by `;;`, e.g. `npm ci`) and `VWL_VERIFY_TIMEOUT_SECS`. Acceptance entries must be runnable shell commands.
+
+## Install variants (what to exercise when dogfooding)
+| Dimension | Options | How |
+|---|---|---|
+| Profile | start simple (1 developer Node) / small factory (spec writer + developer + validator) / advanced | today `vwl setup --yes` creates the small factory; profile selection is #378 |
+| Harness | opencode, claude, codex, gemini, copilot | `vwl setup --yes --harness <name>` or `vwl harness refresh --harness <name>`; isolation: opencode FULL, claude PARTIAL, others none |
+| Key storage | macOS Keychain, Linux Secret Service, dir store, file (dev-only) | `VWL_CREDENTIAL_STORE=auto|keychain|secret-service|dir:<path>|file`; check with `vwl node keys status` |
+| Validation independence | `--require-independence node|account|domain` | `vwl independence check`; same-host Nodes are one trust domain |
+| Connectivity | online, offline after a verified install | offline cache/kit install is #379 |
+| Where VWL runs | project-scoped files in the repo (recommended), user-level scripts (`scripts/install-opencode-user.sh`, `--uninstall`) | project-scoped keeps skills/MCPs out of other repos |
+
+A scripted matrix over these variants (clean temp repos, smoke loop per variant) is #383 (`scripts/install-matrix.sh`). To try a variant by hand in a throwaway repo:
+```bash
+d=$(mktemp -d) && cd $d && git init -q -b main && git commit -q --allow-empty -m init
+VWL_HOME=$d/.home VWL_CREDENTIAL_STORE=file vwl setup --yes --harness claude && vwl install status 2>/dev/null; vwl doctor
+```
