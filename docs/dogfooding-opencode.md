@@ -12,6 +12,12 @@ vwl doctor                                      # READY_FOR_GOVERNED_WORK
 ```
 OpenCode-generated agents: `vwl-spec-writer`, `vwl-developer`, `vwl-validator` (`.opencode/agent/`), slash commands `/spec /triage /doctor /promote` (`.opencode/command/`). Role MCP profiles are in `.vwl/mcp/*.json`; the developer and validator profiles never carry payment/recovery secrets.
 
+## User-level install (all repos)
+```bash
+scripts/install-opencode-user.sh   # idempotent: skills, vwl-* subagents, /vwl-* commands, fenced AGENTS.md block in ~/.config/opencode
+```
+It backs up `AGENTS.md` before the first edit, never overwrites user-owned skills of the same name, and uses a `<!-- BEGIN VWL -->` fenced block that re-runs replace in place.
+
 ## Governed loop
 ```bash
 vwl frontier                                   # pick a READY task

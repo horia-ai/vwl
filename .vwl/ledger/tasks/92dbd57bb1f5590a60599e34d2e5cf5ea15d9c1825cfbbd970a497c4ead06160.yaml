@@ -1,0 +1,6 @@
+id: M6-CUSTODY-001
+objective: Wallet custody adapters, chain credential references, finality reconciliation (#319, v6.7 342/343/344)
+acceptance:
+- cargo test -p vwl-core --test m6_custody_tests
+- vwl verify precommit
+base: d46128bcdbfa8eb9e7b27872e01433fd747cfa6f

@@ -1,0 +1,6 @@
+id: M0-DOCTOR-KEYS-001
+objective: 'Doctor key checks and secret scanning (#315, v6.7 349/351): unique NodeID, perms, public/private match, CRITICAL_SECRET_EXPOSURE, export refusal'
+acceptance:
+- cargo test -p vwl-core --test m0_doctor_keys_tests
+- vwl verify precommit
+base: d46128bcdbfa8eb9e7b27872e01433fd747cfa6f

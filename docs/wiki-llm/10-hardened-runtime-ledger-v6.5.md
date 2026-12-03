@@ -69,3 +69,23 @@ A WorkUnit is durable; an Execution (`<WU>-EX-<n>`) is one bounded attempt; mode
 - **Rules enforced**: `VERIFIED` requires a receipt digest (no prose trust); verified evidence is reused only when the canonical base is unchanged (else `stale_parent` and everything re-executes); `PARTIAL` is context only; any `UNKNOWN` effect holds the resume (`UNKNOWN_EFFECT_HOLD`) until reconciled; a resume takes a new fenced lease so late writes from the old fence fail with `STALE_FENCE`; an active Execution cannot be handed off; a stale executor cannot interrupt its successor; REP/credentials are not transferred.
 - **Telemetry**: `vwl wu lineage` prints handoff count, interruption reasons, verified steps reused, steps re-executed, stale-parent handoffs.
 - **Still open** (tracked in #308): auto-detecting quota exhaustion from harness stderr, `vwl worker` automatic fallback harness policy, model/provider eligibility policy, task-graph claim transfer for cross-Node handoff, M0 end-to-end demo (§337).
+
+## 7. v6.7 Key Custody & Multi-Node: Coverage Map (§340–353)
+
+| v6.7 requirement | Status | Tracked in |
+|---|---|---|
+| Multiple Nodes per machine, separate keys per Node (§340, §347) | Done (M0) | #265 (closed); `vwl node init` per-Node keys |
+| Domain-separated signing/encryption/PDK keys, KeyEnvelopes, PDK epoch rotation (§210, §342) | Done | #283, #287 (closed) |
+| Keys outside git, shared by worktrees/clones (interim file key home, `vwl node keys`) | Interim | #309 (#311) — a dev-only fallback under v6.7, not the target store |
+| Per-Node secure-store namespace (OS keychain/secret-service), no private keys under `.vwl/`, explicit dev-only fallback (§341, §349) | **Gap** | #312 M0-KEYSTORE-001 |
+| Key epochs + governed rotation preserving NodeID; rotate instead of restoring lost signing key (§345, §346) | **Gap** | #313 M0-KEYEPOCH-001 |
+| `/node keys <id>`, `/credentials status`, `/node list` epochs, secret-free init report, recovery status (§350) | **Gap** | #314 M0-KEYUX-001 |
+| `/doctor` key checks, secret scanning, `CRITICAL_SECRET_EXPOSURE` (§349, §351) | **Gap** (warnings only today) | #315 M0-DOCTOR-KEYS-001 |
+| Same-host provenance + independence policy (§347) | **Gap** | #316 M0-SAMEHOST-001 (extends #273) |
+| Migration/clone safety, host generations, duplicate-epoch security event (§348) | **Gap** | #317 M1-MIGRATE-001 |
+| GitHub/provider/MCP credential lifecycle, headless/CI sources, HSM/KMS, ODK recovery adapters (§342, §346) | **Gap** (partial: #299 secret-safe telemetry, #296 ODK, #292 secret scanner) | #318 M1-CREDS-001 |
+| Wallet/custody domain, chain credential references in Git, finality reconciliation, REP storage boundary (§342–344) | Planned | #319 M6-CUSTODY-001 (with #279, #280, #277) |
+
+Reconciliation with earlier work: v6.7 rejects private keys stored under `.vwl/` and treats key-file backup as optional/profile-gated. The legacy repo-local writes in `vwl node init` and `vwl node keys backup/restore` (#309) are therefore transitional and are replaced by #312/#313/#314.
+
+M0 exit gate additions (§353): multiple local Nodes with unique IDs and separate keys/namespaces, public keys/epochs ledgered, no private material in Git, `/node list`, `/node keys`, `/credentials status`, doctor key/secret checks, signing-key rotation preserving NodeID, same-host provenance visible to independence policy. No wallet, NFT or chain is required for M0.

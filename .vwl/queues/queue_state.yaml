@@ -363,32 +363,144 @@ items:
   payload_ref: M1-DOGFOOD-OPENCODE-001
   status: PENDING
   enqueued_at: 1796311630
+- item_id: Q-WORK-M0-KEYSTORE-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-KEYSTORE-001:a4cb2af5d070e4551cf007f5c943f3a30ed7efbceb6a657232c8147522da1d09
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-KEYSTORE-001
+    correlation_id: corr-M0-KEYSTORE-001
+    vwl_object_id: M0-KEYSTORE-001
+  payload_ref: M0-KEYSTORE-001
+  status: PENDING
+  enqueued_at: 1796314159
+- item_id: Q-WORK-M0-KEYEPOCH-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-KEYEPOCH-001:05a8b2203bb8d2349118b27b4d2e0f440a2f6a6de46d6f0f748f813abdaa22f2
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-KEYEPOCH-001
+    correlation_id: corr-M0-KEYEPOCH-001
+    vwl_object_id: M0-KEYEPOCH-001
+  payload_ref: M0-KEYEPOCH-001
+  status: PENDING
+  enqueued_at: 1796314159
+- item_id: Q-WORK-M0-KEYUX-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-KEYUX-001:d431ff10112ad227efe313df94038469b2853e0552309731adbc063872740eff
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-KEYUX-001
+    correlation_id: corr-M0-KEYUX-001
+    vwl_object_id: M0-KEYUX-001
+  payload_ref: M0-KEYUX-001
+  status: PENDING
+  enqueued_at: 1796314159
+- item_id: Q-WORK-M0-DOCTOR-KEYS-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-DOCTOR-KEYS-001:894b35b33baf0cc785eacca27eab826b4346f009380bd268b9f908e9a1863397
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-DOCTOR-KEYS-001
+    correlation_id: corr-M0-DOCTOR-KEYS-001
+    vwl_object_id: M0-DOCTOR-KEYS-001
+  payload_ref: M0-DOCTOR-KEYS-001
+  status: PENDING
+  enqueued_at: 1796314159
+- item_id: Q-WORK-M0-SAMEHOST-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-SAMEHOST-001:e30c20942e246e6f727170d34033ea3ef3bdee30cca49289b08759c719bd1cf1
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-SAMEHOST-001
+    correlation_id: corr-M0-SAMEHOST-001
+    vwl_object_id: M0-SAMEHOST-001
+  payload_ref: M0-SAMEHOST-001
+  status: PENDING
+  enqueued_at: 1796314160
+- item_id: Q-WORK-M1-MIGRATE-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M1-MIGRATE-001:94c39f58718b26edf933aee4c4a51c07a0b94979173c19c8c0b1ee4e9ee547fb
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M1-MIGRATE-001
+    correlation_id: corr-M1-MIGRATE-001
+    vwl_object_id: M1-MIGRATE-001
+  payload_ref: M1-MIGRATE-001
+  status: PENDING
+  enqueued_at: 1796314160
+- item_id: Q-WORK-M1-CREDS-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M1-CREDS-001:8f17faae04de0b19a21035d97c1cc4510836e450e3724e42c54f82d4b6b32733
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M1-CREDS-001
+    correlation_id: corr-M1-CREDS-001
+    vwl_object_id: M1-CREDS-001
+  payload_ref: M1-CREDS-001
+  status: PENDING
+  enqueued_at: 1796314160
+- item_id: Q-WORK-M6-CUSTODY-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M6-CUSTODY-001:92dbd57bb1f5590a60599e34d2e5cf5ea15d9c1825cfbbd970a497c4ead06160
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M6-CUSTODY-001
+    correlation_id: corr-M6-CUSTODY-001
+    vwl_object_id: M6-CUSTODY-001
+  payload_ref: M6-CUSTODY-001
+  status: PENDING
+  enqueued_at: 1796314160
 seen_event_keys:
-- spec:admit:B4-TRIAGE-001:add553a1ab1e0a2c0b3e242f5484e69eb4278c6e4c217d74dc70bcc6b68e330c
-- spec:admit:B4-COMP-001:750ece1e613fc95ce7f42c83fdfdd36b3df5fd72e17e1a7eccc25eae26784c43
-- spec:admit:B4-CANON-001:00f8c3df3d5cc2374c57c1d5d639181b16c29c0f3c6924e2b793b8f1432d81a8
-- spec:admit:B4-INIT-001:7420f60890b5a7614f8b346dee419f320e10cd3d3f05d643c9d0f58620ac914e
-- spec:admit:M0-FIX-001:c98e2a88001b67d6196659a3ff17b63286497f19447c794a7191bc0bab81767d
-- spec:admit:B3-INDEP-001:15bd856b4c959b3e658c3e9cabc8b63ad16d5a8a16b7c985db5a2d95069257e5
-- spec:admit:M0-CRYPTO-001:0b1c10da95d06d024cf91588afeea3506c3ceff0f899e9c6ae935476ce10fc0a
-- spec:admit:M1-HARNESS-REFRESH-001:b4d607a6b1e4ba00e75eb481550f886c43f8a2d04b0779b1fed33346adee73da
-- spec:admit:M0-PAGES-001:b346c1110a19eee7fe10866463085635ec31fcfb84a8239d9560126f0ca847f2
-- spec:admit:B5-SELFHOST-001:21cd3733ded677bfbdaf47c8ecd554f0d24e04a614e72fda1f12637767f02a1b
-- spec:admit:M1-HARNESS-CODEX-001:ce3426c09fd53a076352c91e131ef3e4d824ffe42da8bffcef9d038c1be76866
-- spec:admit:M0-AUTO-001:ce8a42c3c3f89a37acdbabab8ded6c984ea1c500a60d470c15bbb7d0e1e6093f
-- spec:admit:M0-DOGFOOD-001:8f798d2f2a37c03223b4601b6dab73c034246795d9542cd7603d92bceb84a972
-- spec:admit:M1-DOGFOOD-OPENCODE-001:bdb090ef64e140557944b73f22eae4512d8e02115e1430e1e201e48d632adcce
-- spec:admit:M0-EXT-001:808f0c788d387feb4aac6453e75c0838ec62d7e6b9334079c1563d9bd0bd2666
-- spec:admit:B4-SEM-001:a6f7561026aa7be9d36884942dfa5ea761f0d93e4b71372d3c4aa7e5a95f9a52
-- spec:admit:B3-PLAN-001:1f8d9d4c45460f9639562562bd74c52925f6c0fa4856444d4be4c85a8a8c473d
 - spec:admit:M0-OBS-001:a08c29f20c3bfdfe175af48e9a04b64656f48aa0f308bcad6bc87bffe29b73e1
-- spec:admit:M0-HANDOFF-001:20842eea9b9fc6e33c9a8ac0d701dae02ed486bede0e3fb56eb74b359baf2480
-- spec:admit:M0-REG-001:691542061eb7a1a3edd47d8ee0ed059dfeb6e2035936c67a02c84ee4b2403b14
-- spec:admit:M0-DEMO-001:b6794e38202fc01db8f9dd718fb31064ccc46f2dd8ed5953bc88f6231132861d
-- spec:admit:B4-ESC-001:e467c03e29d1f89f791cd6b65237bce682cfcfadbef33dec3872087ebf70a922
-- spec:admit:B4-CHAL-001:0801303658676372f1447227c25093cd32fc132d38f38415887360a98d3e2fef
-- spec:admit:M1-KEYS-001:9d248fd0295ec932b038014dd9f0776f16affcb456f41b313833216e19777135
+- spec:admit:M1-CREDS-001:8f17faae04de0b19a21035d97c1cc4510836e450e3724e42c54f82d4b6b32733
+- spec:admit:B5-SELFHOST-001:21cd3733ded677bfbdaf47c8ecd554f0d24e04a614e72fda1f12637767f02a1b
+- spec:admit:M0-DOCTOR-KEYS-001:894b35b33baf0cc785eacca27eab826b4346f009380bd268b9f908e9a1863397
+- spec:admit:M0-KEYSTORE-001:a4cb2af5d070e4551cf007f5c943f3a30ed7efbceb6a657232c8147522da1d09
+- spec:admit:M0-DOGFOOD-001:8f798d2f2a37c03223b4601b6dab73c034246795d9542cd7603d92bceb84a972
+- spec:admit:M0-KEYUX-001:d431ff10112ad227efe313df94038469b2853e0552309731adbc063872740eff
+- spec:admit:B3-INDEP-001:15bd856b4c959b3e658c3e9cabc8b63ad16d5a8a16b7c985db5a2d95069257e5
+- spec:admit:M1-DOGFOOD-OPENCODE-001:bdb090ef64e140557944b73f22eae4512d8e02115e1430e1e201e48d632adcce
 - spec:admit:M0-TELEM-001:13d0e3a0ef437cb8ae38e243f1549b6ec1a57034d6ce7886ecfab77ee44d248c
+- spec:admit:B4-INIT-001:7420f60890b5a7614f8b346dee419f320e10cd3d3f05d643c9d0f58620ac914e
+- spec:admit:M6-CUSTODY-001:92dbd57bb1f5590a60599e34d2e5cf5ea15d9c1825cfbbd970a497c4ead06160
+- spec:admit:B4-CHAL-001:0801303658676372f1447227c25093cd32fc132d38f38415887360a98d3e2fef
+- spec:admit:B4-CANON-001:00f8c3df3d5cc2374c57c1d5d639181b16c29c0f3c6924e2b793b8f1432d81a8
+- spec:admit:M1-MIGRATE-001:94c39f58718b26edf933aee4c4a51c07a0b94979173c19c8c0b1ee4e9ee547fb
+- spec:admit:M0-REG-001:691542061eb7a1a3edd47d8ee0ed059dfeb6e2035936c67a02c84ee4b2403b14
+- spec:admit:B4-COMP-001:750ece1e613fc95ce7f42c83fdfdd36b3df5fd72e17e1a7eccc25eae26784c43
+- spec:admit:M1-KEYS-001:9d248fd0295ec932b038014dd9f0776f16affcb456f41b313833216e19777135
+- spec:admit:M0-EXT-001:808f0c788d387feb4aac6453e75c0838ec62d7e6b9334079c1563d9bd0bd2666
+- spec:admit:B4-TRIAGE-001:add553a1ab1e0a2c0b3e242f5484e69eb4278c6e4c217d74dc70bcc6b68e330c
+- spec:admit:M0-KEYEPOCH-001:05a8b2203bb8d2349118b27b4d2e0f440a2f6a6de46d6f0f748f813abdaa22f2
+- spec:admit:B3-PLAN-001:1f8d9d4c45460f9639562562bd74c52925f6c0fa4856444d4be4c85a8a8c473d
+- spec:admit:M0-PAGES-001:b346c1110a19eee7fe10866463085635ec31fcfb84a8239d9560126f0ca847f2
+- spec:admit:M0-FIX-001:c98e2a88001b67d6196659a3ff17b63286497f19447c794a7191bc0bab81767d
+- spec:admit:M0-SAMEHOST-001:e30c20942e246e6f727170d34033ea3ef3bdee30cca49289b08759c719bd1cf1
+- spec:admit:M0-AUTO-001:ce8a42c3c3f89a37acdbabab8ded6c984ea1c500a60d470c15bbb7d0e1e6093f
+- spec:admit:M1-HARNESS-CODEX-001:ce3426c09fd53a076352c91e131ef3e4d824ffe42da8bffcef9d038c1be76866
+- spec:admit:M0-CRYPTO-001:0b1c10da95d06d024cf91588afeea3506c3ceff0f899e9c6ae935476ce10fc0a
+- spec:admit:B4-SEM-001:a6f7561026aa7be9d36884942dfa5ea761f0d93e4b71372d3c4aa7e5a95f9a52
 - spec:admit:B3-RCPT-001:713bb25a95e44a1b9e949e4cc6bdf9eed6688fb3b303b4fcdbf6ec534b2b888a
 - spec:admit:M1-HARNESS-COPILOT-001:8c28f0e38b13bddcad3537c0bbd8d2056b0d5aed81ef0e7ffbec89df566f28e6
+- spec:admit:M0-HANDOFF-001:20842eea9b9fc6e33c9a8ac0d701dae02ed486bede0e3fb56eb74b359baf2480
 - spec:admit:M0-ADV-001:47f52c7e5bc54e6225895035f6525147fbdf202234c12b2bce87720e8fe9f9ad
+- spec:admit:M1-HARNESS-REFRESH-001:b4d607a6b1e4ba00e75eb481550f886c43f8a2d04b0779b1fed33346adee73da
+- spec:admit:M0-DEMO-001:b6794e38202fc01db8f9dd718fb31064ccc46f2dd8ed5953bc88f6231132861d
+- spec:admit:B4-ESC-001:e467c03e29d1f89f791cd6b65237bce682cfcfadbef33dec3872087ebf70a922

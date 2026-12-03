@@ -2476,3 +2476,6 @@ Stop/redesign if:
 - **Role-Scoped Secret Isolation (`.vwl/mcp/*.json` & Harness MCPs)**:
   - Generates separate profiles for `spec-writer.json` (`github` MCP via `${GH_TOKEN}`), `developer.json` (zero payment/recovery secrets), `validator.json` (zero implementer memory/payment secrets), and `operator-treasury.json` (`vwl-stripe`, isolated for Treasury/Operator profiles only).
   - Merges non-destructively into `.mcp.json` (Claude), `opencode.json` (OpenCode), `.vscode/mcp.json` (Copilot), `.codex/config.toml` (Codex), and `.vwl/mcp/gemini-mcp.json` (Gemini/Antigravity).
+
+
+VWL v6.7 key custody coverage map: see docs/wiki-llm/10-hardened-runtime-ledger-v6.5.md section 7 (issues #312-#319: keystore, key epochs, key UX, doctor key checks, same-host provenance, migration, credential lifecycle, M6 custody).
