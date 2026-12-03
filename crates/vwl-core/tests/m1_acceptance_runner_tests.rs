@@ -153,3 +153,34 @@ fn test_empty_acceptance_and_bad_candidate_are_rejected() {
     let missing = AcceptanceRunner::new(30).run(&repo, "T-1", &"0".repeat(40), &cmds(&["true"]));
     assert!(missing.is_err());
 }
+
+#[test]
+fn test_setup_commands_prepare_clean_checkout_before_acceptance() {
+    let (_t, repo, _b, cand) = repo_with_candidate();
+    // A clean checkout has no dependencies installed; setup provides them.
+    let without = AcceptanceRunner::new(30)
+        .run(&repo, "T-1", &cand, &cmds(&["test -f .deps-installed"]))
+        .unwrap();
+    assert!(!without.passed);
+    let with = AcceptanceRunner::new(30)
+        .with_setup(cmds(&["touch .deps-installed"]))
+        .run(&repo, "T-1", &cand, &cmds(&["test -f .deps-installed"]))
+        .unwrap();
+    assert!(with.passed);
+    assert_eq!(
+        with.results.len(),
+        1,
+        "setup must not count as an acceptance proof"
+    );
+}
+
+#[test]
+fn test_failing_setup_invalidates_verification_instead_of_failing_the_task() {
+    let (_t, repo, _b, cand) = repo_with_candidate();
+    let err = AcceptanceRunner::new(30)
+        .with_setup(cmds(&["exit 7"]))
+        .run(&repo, "T-1", &cand, &cmds(&["true"]))
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("setup") && err.contains("exit 7"), "{err}");
+}

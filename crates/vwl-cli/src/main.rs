@@ -737,6 +737,9 @@ enum VerifyCommands {
         /// Per-command timeout in seconds
         #[arg(long, default_value_t = 900)]
         timeout_secs: u64,
+        /// Command that prepares the clean checkout first, e.g. "npm ci" (repeatable; not a proof)
+        #[arg(long = "setup")]
+        setup: Vec<String>,
         #[arg(long)]
         json: bool,
     },
@@ -3207,6 +3210,7 @@ fn main() -> Result<()> {
                     task_id,
                     candidate,
                     timeout_secs,
+                    setup,
                     json,
                 } => {
                     let task = ledger
@@ -3230,12 +3234,9 @@ fn main() -> Result<()> {
                                 ))
                             })?,
                     };
-                    let report = vwl_core::acceptance::AcceptanceRunner::new(timeout_secs).run(
-                        &repo_root,
-                        &task_id,
-                        &candidate,
-                        &task.acceptance,
-                    )?;
+                    let report = vwl_core::acceptance::AcceptanceRunner::new(timeout_secs)
+                        .with_setup(setup)
+                        .run(&repo_root, &task_id, &candidate, &task.acceptance)?;
                     let mut proofs = Vec::new();
                     for r in &report.results {
                         let verdict = if r.passed() {

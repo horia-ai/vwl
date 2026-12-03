@@ -41,6 +41,7 @@ pub struct AcceptanceReport {
 
 pub struct AcceptanceRunner {
     timeout_secs: u64,
+    setup: Vec<String>,
 }
 
 struct TempWorktree {
@@ -85,7 +86,15 @@ impl AcceptanceRunner {
     pub fn new(timeout_secs: u64) -> Self {
         Self {
             timeout_secs: timeout_secs.max(1),
+            setup: Vec::new(),
         }
+    }
+
+    /// Commands that prepare a clean checkout (e.g. `npm ci`) before acceptance. They are not
+    /// proofs: a failing setup invalidates the verification attempt rather than failing the task.
+    pub fn with_setup(mut self, setup: Vec<String>) -> Self {
+        self.setup = setup;
+        self
     }
 
     pub fn run(
@@ -144,6 +153,19 @@ impl AcceptanceRunner {
             repo_root: repo_root.to_path_buf(),
             path: wt_path.clone(),
         };
+
+        for (idx, command) in self.setup.iter().enumerate() {
+            let r = self.run_one(&wt_path, &base_dir, 1000 + idx, command)?;
+            if !r.passed() {
+                return Err(VwlError::VerificationFailed(format!(
+                    "Acceptance setup command '{}' failed (exit={:?}, timed_out={}): {}",
+                    command,
+                    r.exit_code,
+                    r.timed_out,
+                    r.stderr_tail.trim()
+                )));
+            }
+        }
 
         let mut results = Vec::new();
         for (idx, command) in commands.iter().enumerate() {
