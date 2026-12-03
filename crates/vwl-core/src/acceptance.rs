@@ -39,6 +39,15 @@ pub struct AcceptanceReport {
     pub passed: bool,
 }
 
+/// Setup a clean checkout needs before acceptance commands can run: a committed npm lockfile with no
+/// `node_modules` (those are never committed) means `npm ci`. Explicit setup always wins.
+pub fn detect_auto_setup(worktree: &Path) -> Vec<String> {
+    if worktree.join("package-lock.json").is_file() && !worktree.join("node_modules").exists() {
+        return vec!["npm ci --no-audit --no-fund".to_string()];
+    }
+    Vec::new()
+}
+
 pub struct AcceptanceRunner {
     timeout_secs: u64,
     setup: Vec<String>,
@@ -154,7 +163,14 @@ impl AcceptanceRunner {
             path: wt_path.clone(),
         };
 
-        for (idx, command) in self.setup.iter().enumerate() {
+        let auto_setup;
+        let setup: &[String] = if self.setup.is_empty() {
+            auto_setup = detect_auto_setup(&wt_path);
+            &auto_setup
+        } else {
+            &self.setup
+        };
+        for (idx, command) in setup.iter().enumerate() {
             let r = self.run_one(&wt_path, &base_dir, 1000 + idx, command)?;
             if !r.passed() {
                 return Err(VwlError::VerificationFailed(format!(
