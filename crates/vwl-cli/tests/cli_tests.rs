@@ -4002,3 +4002,79 @@ fn test_cli_register_own_skill_and_mcp_scoped_to_roles() {
     let (ok, _, err) = vwl(&["skill", "verify"]);
     assert!(!ok && err.contains("my-skill"), "{err}");
 }
+
+#[test]
+fn test_cli_spawned_harness_is_project_scoped_and_credential_scrubbed() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempdir().unwrap();
+    let repo = temp.path().join("proj");
+    let bin = temp.path().join("bin");
+    fs::create_dir_all(&repo).unwrap();
+    fs::create_dir_all(&bin).unwrap();
+    let dump = temp.path().join("dump.txt");
+    let fake = bin.join("opencode");
+    fs::write(&fake, format!("#!/bin/sh\nenv > {}\n", dump.display())).unwrap();
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let g = |args: &[&str]| {
+        assert!(Command::new("git")
+            .args(args)
+            .current_dir(&repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .status()
+            .unwrap()
+            .success());
+    };
+    g(&["init", "-q"]);
+    g(&["config", "user.email", "t@example.com"]);
+    g(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    g(&["add", "."]);
+    g(&["commit", "-q", "-m", "i"]);
+
+    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(&repo)
+            .env("PATH", &path)
+            .env("VWL_HOME", "off")
+            .env("GH_TOKEN", "ghtok-secret")
+            .env("STRIPE_SECRET_KEY", "stripe-secret")
+            .output()
+            .unwrap()
+    };
+    assert!(run(&["init", "--harness", "opencode"]).status.success());
+    assert!(run(&["harness", "refresh", "--harness", "opencode"])
+        .status
+        .success());
+    let out = run(&["dev", "--harness", "opencode"]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.contains("[VWL isolation] harness=opencode role=developer level=FULL"),
+        "{text}"
+    );
+
+    let env = fs::read_to_string(&dump).expect("fake harness ran");
+    assert!(
+        !env.contains("ghtok-secret") && !env.contains("stripe-secret"),
+        "credentials leaked into spawned harness"
+    );
+    let xdg = env
+        .lines()
+        .find_map(|l| l.strip_prefix("XDG_CONFIG_HOME="))
+        .expect("XDG_CONFIG_HOME");
+    assert!(
+        xdg.contains("vwl-spawn") && !xdg.contains("/.config"),
+        "{xdg}"
+    );
+    let inline = env
+        .lines()
+        .find_map(|l| l.strip_prefix("OPENCODE_CONFIG_CONTENT="))
+        .expect("inline config");
+    assert!(
+        inline.contains("\"github\"") && inline.contains("false"),
+        "developer must not get the spec-writer github MCP: {inline}"
+    );
+}

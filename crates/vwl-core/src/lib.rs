@@ -42,6 +42,7 @@ pub mod sandbox;
 pub mod sanitizer;
 pub mod semantic_proof;
 pub mod skills;
+pub mod spawn_isolation;
 pub mod supervisor;
 pub mod task;
 pub mod taxonomy;

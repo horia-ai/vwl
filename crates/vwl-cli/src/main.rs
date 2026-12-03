@@ -6041,11 +6041,17 @@ fn execute_bounded_developer(
             "  Interactive steering mode: launching '{}' in isolated worktree...",
             harness
         );
-        let _ = try_spawn_harness_cli(harness, &worktree_dir, None, extra_args);
+        let _ = try_spawn_harness_cli(harness, "developer", &worktree_dir, None, extra_args);
     } else {
         let dev_prompt =
             "Implement the requirements in TASK.md following strict TDD. Verify with vwl verify precommit.";
-        let _ = try_spawn_harness_cli(harness, &worktree_dir, Some(dev_prompt), extra_args);
+        let _ = try_spawn_harness_cli(
+            harness,
+            "developer",
+            &worktree_dir,
+            Some(dev_prompt),
+            extra_args,
+        );
     }
 
     // Auto-commit any uncommitted source file changes made by the developer agent (excluding TASK.md prompt)
@@ -6308,7 +6314,7 @@ fn handle_developer_mode(
             "  Talk directly with the agent to define, grill, and admit new tasks to the ledger.\n"
         );
 
-        if try_spawn_harness_cli(harness, repo_root, None, extra_args) {
+        if try_spawn_harness_cli(harness, "developer", repo_root, None, extra_args) {
             return Ok(());
         }
 
@@ -6389,7 +6395,7 @@ fn execute_bounded_verifier(
             "  Interactive steering mode: launching verifier agent '{}' on candidate...",
             harness
         );
-        let _ = try_spawn_harness_cli(harness, repo_root, None, extra_args);
+        let _ = try_spawn_harness_cli(harness, "validator", repo_root, None, extra_args);
     }
 
     let manifest = GatesManifest::load_or_detect(repo_root)?;
@@ -6850,7 +6856,7 @@ fn handle_verifier_mode(
                 "  Launching '{}' in repository context with validator skills...",
                 harness
             );
-            if try_spawn_harness_cli(harness, repo_root, None, extra_args) {
+            if try_spawn_harness_cli(harness, "validator", repo_root, None, extra_args) {
                 return Ok(());
             }
         } else {
@@ -8216,6 +8222,7 @@ fn resolve_harness_command(
 
 fn try_spawn_harness_cli(
     harness: &str,
+    role: &str,
     work_dir: &Path,
     prompt: Option<&str>,
     extra_args: &[String],
@@ -8226,10 +8233,55 @@ fn try_spawn_harness_cli(
     if !harness_binary_in_path(bin) {
         return false;
     }
+    let plan = match vwl_core::spawn_isolation::SpawnIsolation::plan(
+        work_dir,
+        &harness.trim().to_ascii_lowercase(),
+        role,
+    ) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("[VWL isolation] cannot build spawn plan: {e}");
+            return false;
+        }
+    };
+    if std::env::var("VWL_STRICT_ISOLATION").as_deref() == Ok("1") {
+        if let Err(e) = plan.require_full() {
+            eprintln!("[VWL isolation] {e}");
+            return false;
+        }
+    }
+    println!(
+        "[VWL isolation] harness={} role={} level={} project-mcps=[{}]",
+        plan.harness,
+        plan.role,
+        plan.level.as_str(),
+        plan.allowed_mcps.join(",")
+    );
+    for n in &plan.notes {
+        println!("[VWL isolation] note: {n}");
+    }
     let mut cmd = std::process::Command::new(bin);
     cmd.args(base_args);
+    cmd.args(&plan.args);
     cmd.args(extra_args);
+    for var in &plan.env_remove {
+        cmd.env_remove(var);
+    }
+    for (k, v) in &plan.env_set {
+        cmd.env(k, v);
+    }
+    // A validator must never change the candidate it is judging.
+    let guard = if plan.role == "validator" {
+        vwl_core::TreeStabilityGuard::capture(work_dir).ok()
+    } else {
+        None
+    };
     let _ = cmd.current_dir(work_dir).status();
+    if let Some(g) = guard {
+        if let Err(e) = g.verify_unchanged() {
+            eprintln!("[VWL isolation] VIOLATION: {e}");
+        }
+    }
     true
 }
 
