@@ -1,0 +1,9 @@
+task: M1-EXTREG-001
+commit: f99155dbf29df6042923ca44f34030dcb9125c9f
+base: 807143f
+commits:
+- sha: f99155dbf29df6042923ca44f34030dcb9125c9f
+  role: implementation
+  actor: worker
+candidate: f99155dbf29df6042923ca44f34030dcb9125c9f
+dependency_snapshot: sha256:5cab92f7b82f9be71248f9b1dc3f65b3d55b13b3bc169821bd09965d8c42778d
