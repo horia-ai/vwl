@@ -5,6 +5,7 @@ use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 mod demo;
+mod dev_session;
 mod friendly;
 use vwl_core::{
     canonicalizer::{
@@ -258,6 +259,10 @@ enum Commands {
         /// Explicit node alias or ID when multiple developer nodes exist
         #[arg(long)]
         node: Option<String>,
+
+        /// Also sync GitHub issues into the local ledger before starting (off by default; needs a token)
+        #[arg(long)]
+        sync: bool,
 
         /// Watch mode: continuously poll frontier and GitHub issues for new ready tasks
         #[arg(long)]
@@ -2560,6 +2565,11 @@ fn try_main() -> Result<()> {
                             "# Task: {}\n\n## Objective\n{}\n\n## Canonical Base\n{}\n\n## Acceptance Criteria\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
                             task.id, task.objective, task.base, acceptance_bullets
                         );
+                        let task_md =
+                            match dev_session::handoff_context_markdown(&repo_root, &task.id) {
+                                Some(ctx) => format!("{task_md}{ctx}"),
+                                None => task_md,
+                            };
                         let _ = fs::write(worktree_dir.join("TASK.md"), task_md);
                     }
                 }
@@ -2576,11 +2586,13 @@ fn try_main() -> Result<()> {
             issue,
             harness,
             node,
+            sync,
             watch,
             chat,
             extra_args,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let dev_actor = dev_session::resolve_actor(&repo_root, node.as_deref(), &harness);
             let gates_path = repo_root.join(".vwl").join("gates.yaml");
             let hook_installed = GitInspector::is_precommit_hook_installed(&repo_root);
             if !gates_path.exists() || !hook_installed {
@@ -2630,7 +2642,7 @@ fn try_main() -> Result<()> {
                 );
             }
 
-            if resolve_github_token_with_source().is_some() {
+            if sync && resolve_github_token_with_source().is_some() {
                 println!("[VWL Developer] Syncing latest GitHub issues with local ledger...");
                 let _ = handle_gh_sync(&repo_root, "horia-ai/vwl", false);
             }
@@ -2662,6 +2674,7 @@ fn try_main() -> Result<()> {
                 &repo_root,
                 resolved_task_id,
                 &harness,
+                &dev_actor,
                 watch,
                 chat,
                 &extra_args,
@@ -4291,7 +4304,16 @@ fn try_main() -> Result<()> {
                 extra_args,
             } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
-                handle_developer_mode(&repo_root, task_id, &harness, false, chat, &extra_args)?;
+                let actor = dev_session::resolve_actor(&repo_root, None, &harness);
+                handle_developer_mode(
+                    &repo_root,
+                    task_id,
+                    &harness,
+                    &actor,
+                    false,
+                    chat,
+                    &extra_args,
+                )?;
             }
             WorkerCommands::Verifier {
                 commit,
@@ -6240,6 +6262,10 @@ fn execute_bounded_developer(
         dev_projection.render_markdown(),
         task.base
     );
+    let task_md = match dev_session::handoff_context_markdown(repo_root, &task.id) {
+        Some(ctx) => format!("{task_md}{ctx}"),
+        None => task_md,
+    };
     let _ = fs::write(worktree_dir.join("TASK.md"), task_md);
 
     // Step 2: Developer Phase (Bounded context)
@@ -6256,7 +6282,7 @@ fn execute_bounded_developer(
         let _ = try_spawn_harness_cli(harness, "developer", &worktree_dir, None, extra_args);
     } else {
         let dev_prompt_text = format!(
-            "You are the VWL Developer for task {id}. Work ONLY in this directory ({wt}); it is an isolated git worktree. Objective:\n{objective}\n\nAcceptance commands that must pass: {acceptance}\n\nFull bounded context is in {wt}/TASK.md. Follow strict TDD (failing test first), keep clippy/fmt clean, commit your work to this worktree's branch with git, and run `vwl verify precommit` before finishing. If you cannot make progress, say why.",
+            "You are the VWL Developer for task {id}. Work ONLY in this directory ({wt}); it is an isolated git worktree. Objective:\n{objective}\n\nAcceptance commands that must pass: {acceptance}\n\nFull bounded context is in {wt}/TASK.md. Follow strict TDD (failing test first), keep clippy/fmt clean, commit your work to this worktree's branch with git, and run `vwl verify precommit` before finishing. If TASK.md has a 'Handoff Context' section you are continuing another agent's work: treat it as unverified context. If you cannot make progress, say why.",
             id = task.id,
             wt = worktree_dir.display(),
             objective = task.objective,
@@ -6413,6 +6439,7 @@ fn handle_developer_mode(
     repo_root: &std::path::Path,
     task_id: Option<String>,
     harness: &str,
+    actor: &str,
     watch: bool,
     chat: bool,
     extra_args: &[String],
@@ -6428,7 +6455,8 @@ fn handle_developer_mode(
             .ok_or_else(|| VwlError::InvalidTask(format!("Task '{}' not found in ledger", tid)))?;
 
         let now = get_now_secs();
-        let claim = Claim::new(&task.id, harness, now);
+        dev_session::begin_session(repo_root, &task, actor, harness, now)?;
+        let claim = Claim::new(&task.id, actor, now);
         let _ = ledger.append_claim(&claim);
 
         let graph = ledger.get_task_graph()?;
@@ -6445,14 +6473,17 @@ fn handle_developer_mode(
         }
         let dep_snapshot = graph.compute_dependency_snapshot(&task.id, &confirmed_tasks);
 
-        execute_bounded_developer(
+        if let Err(e) = execute_bounded_developer(
             repo_root,
             &task,
             harness,
             chat,
             extra_args,
             Some(dep_snapshot),
-        )?;
+        ) {
+            dev_session::interrupt_session(repo_root, &task.id, &e.to_string());
+            return Err(e);
+        }
         return Ok(());
     }
 
@@ -6478,7 +6509,7 @@ fn handle_developer_mode(
         let mut ready_task: Option<Task> = None;
         for t in frontier {
             if let Some(claim) = graph.claims.get(&t.id) {
-                if claim.is_active(now) && claim.actor != harness {
+                if claim.is_active(now) && claim.actor != actor {
                     continue;
                 }
             }
@@ -6491,18 +6522,22 @@ fn handle_developer_mode(
                 "\n[VWL Developer] Picked up ready task from Work Frontier: {} ('{}')",
                 task.id, task.objective
             );
-            let claim = Claim::new(&task.id, harness, now);
+            dev_session::begin_session(repo_root, &task, actor, harness, now)?;
+            let claim = Claim::new(&task.id, actor, now);
             let _ = ledger.append_claim(&claim);
             let dep_snapshot = graph.compute_dependency_snapshot(&task.id, &confirmed_tasks);
 
-            execute_bounded_developer(
+            if let Err(e) = execute_bounded_developer(
                 repo_root,
                 &task,
                 harness,
                 chat,
                 extra_args,
                 Some(dep_snapshot),
-            )?;
+            ) {
+                dev_session::interrupt_session(repo_root, &task.id, &e.to_string());
+                return Err(e);
+            }
 
             if !watch {
                 break;

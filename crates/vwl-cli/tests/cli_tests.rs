@@ -4554,3 +4554,218 @@ if os.environ.get("FAKE_COMMIT") == "1":
     assert_eq!(sha.len(), 40, "{line}");
     assert!(sha.chars().all(|c| c.is_ascii_hexdigit()));
 }
+
+#[test]
+fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempdir().unwrap();
+    let repo = temp.path().join("proj");
+    let bin = temp.path().join("bin");
+    fs::create_dir_all(&repo).unwrap();
+    fs::create_dir_all(&bin).unwrap();
+    // Fake harnesses: `opencode` runs out of quota (does nothing), `claude` completes the work.
+    let script = |name: &str, body: &str| {
+        let p = bin.join(name);
+        fs::write(&p, format!("#!/usr/bin/env python3\n{body}\n")).unwrap();
+        fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    script("opencode", "import sys\nsys.exit(0)");
+    script(
+        "claude",
+        "import subprocess\nopen('feature.txt','w').write('done\\n')\nsubprocess.run(['git','add','feature.txt'],check=True)\nsubprocess.run(['git','-c','user.email=a@b','-c','user.name=n','commit','-qm','feature'],check=True)",
+    );
+
+    let g = |args: &[&str]| {
+        assert!(Command::new("git")
+            .args(args)
+            .current_dir(&repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .status()
+            .unwrap()
+            .success());
+    };
+    g(&["init", "-q", "-b", "main"]);
+    g(&["config", "user.email", "t@example.com"]);
+    g(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    g(&["add", "."]);
+    g(&["commit", "-q", "-m", "i"]);
+
+    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+    let run = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(&repo)
+            .env("PATH", &path)
+            .env("VWL_HOME", "off")
+            .output()
+            .unwrap();
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    assert!(run(&["init", "--no-hooks", "--harness", "opencode"]).0);
+    assert!(
+        run(&[
+            "node",
+            "init",
+            "--role",
+            "developer",
+            "--name",
+            "Second",
+            "--alias",
+            "N102"
+        ])
+        .0
+    );
+    for id in ["T-1", "T-2"] {
+        assert!(
+            run(&[
+                "spec",
+                "new",
+                "--id",
+                id,
+                "--objective",
+                "make feature.txt",
+                "-a",
+                "test -f feature.txt"
+            ])
+            .0
+        );
+    }
+
+    // 1. Harness A runs out of quota: no candidate, no GitHub sync, claim bound to the NODE (not the harness).
+    let (ok, out, err) = run(&[
+        "dev",
+        "--task",
+        "T-1",
+        "--node",
+        "N101",
+        "--harness",
+        "opencode",
+    ]);
+    assert!(
+        !ok && format!("{out}{err}").contains("NO_CANDIDATE"),
+        "{out}{err}"
+    );
+    assert!(
+        !out.contains("Syncing latest GitHub issues"),
+        "GitHub sync must be opt-in: {out}"
+    );
+    let claim = fs::read_to_string(repo.join(".vwl/ledger/claims/T-1.yaml")).unwrap();
+    assert!(
+        claim.contains("N101") && !claim.contains("opencode"),
+        "{claim}"
+    );
+    let (_, lin, _) = run(&["wu", "lineage", "T-1"]);
+    assert!(
+        lin.contains("T-1-EX-1")
+            && lin.contains("node=N101")
+            && lin.contains("harness=opencode")
+            && lin.contains("INTERRUPTED(HARNESS_EXITED)"),
+        "{lin}"
+    );
+
+    // 2. The SAME node continues on a DIFFERENT harness: new generation, handoff context in TASK.md.
+    let (ok, out, err) = run(&[
+        "dev",
+        "--task",
+        "T-1",
+        "--node",
+        "N101",
+        "--harness",
+        "claude",
+    ]);
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("Candidate WorkUnit produced:"), "{out}");
+    let (_, lin, _) = run(&["wu", "lineage", "T-1"]);
+    assert!(
+        lin.contains("T-1-EX-2") && lin.contains("harness=claude") && lin.contains("handoffs=1"),
+        "{lin}"
+    );
+    let task_md = fs::read_to_string(repo.join(".vwl/worktrees/T-1/TASK.md")).unwrap();
+    assert!(
+        task_md.contains("Handoff Context") && task_md.contains("T-1-EX-1"),
+        "{task_md}"
+    );
+
+    // 3. ANOTHER node picks the work up after a different harness gave up.
+    let (ok, _, _) = run(&[
+        "dev",
+        "--task",
+        "T-2",
+        "--node",
+        "N101",
+        "--harness",
+        "opencode",
+    ]);
+    assert!(!ok);
+    let (ok, out, err) = run(&[
+        "dev",
+        "--task",
+        "T-2",
+        "--node",
+        "N102",
+        "--harness",
+        "claude",
+    ]);
+    assert!(ok, "{out}{err}");
+    let (_, lin, _) = run(&["wu", "lineage", "T-2"]);
+    assert!(
+        lin.contains("T-2-EX-2") && lin.contains("node=N102") && lin.contains("harness=claude"),
+        "{lin}"
+    );
+    let claim2 = fs::read_to_string(repo.join(".vwl/ledger/claims/T-2.yaml")).unwrap();
+    assert!(
+        claim2.contains("N102"),
+        "claim must move to the new node: {claim2}"
+    );
+
+    // 4. A node that does not hold the lease cannot steal work that is actively executing.
+    assert!(
+        run(&[
+            "spec",
+            "new",
+            "--id",
+            "T-3",
+            "--objective",
+            "o",
+            "-a",
+            "true"
+        ])
+        .0
+    );
+    let (ok, _, _) = run(&[
+        "dev",
+        "--task",
+        "T-3",
+        "--node",
+        "N101",
+        "--harness",
+        "opencode",
+    ]);
+    assert!(!ok); // interrupted -> released, so make it active again below
+    let (_, lin, _) = run(&["wu", "lineage", "T-1"]);
+    assert!(lin.contains("T-1-EX-2") && lin.contains("ACTIVE"), "{lin}");
+    let (ok, out, err) = run(&[
+        "dev",
+        "--task",
+        "T-1",
+        "--node",
+        "N102",
+        "--harness",
+        "claude",
+    ]);
+    assert!(
+        !ok,
+        "N102 must not take over T-1 while N101 holds the lease: {out}{err}"
+    );
+    // The friendly-failure layer turns CLAIM_CONFLICT into plain language.
+    assert!(
+        format!("{out}{err}").contains("already claimed by another active execution"),
+        "{out}{err}"
+    );
+}
