@@ -614,6 +614,18 @@ enum Commands {
         cmd: SkillCommands,
     },
 
+    /// Install and inspect the mandatory Project VWL Kit
+    Install {
+        #[command(subcommand)]
+        cmd: InstallCommands,
+    },
+
+    /// List project, mandatory, and global capabilities available to VWL
+    Capabilities {
+        #[arg(long)]
+        json: bool,
+    },
+
     /// Query or scan local market discovery projections (Gate 2)
     Market {
         #[command(subcommand)]
@@ -679,6 +691,7 @@ enum Commands {
     },
 
     /// Verification Factory commands (Gate 0.6)
+    #[command(visible_alias = "factory")]
     Verify {
         #[command(subcommand)]
         cmd: VerifyCommands,
@@ -1724,6 +1737,20 @@ enum SkillCommands {
     },
 }
 
+#[derive(Subcommand)]
+enum InstallCommands {
+    /// Install or repair the mandatory Project VWL Kit under .vwl/kit
+    Kit {
+        #[arg(long)]
+        repair: bool,
+    },
+    /// Inspect the running binary and Project VWL Kit installation state
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+}
+
 fn get_now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -2082,6 +2109,8 @@ fn try_main() -> Result<()> {
                 harness,
                 installed_skills.len()
             );
+            let _ = vwl_core::kit::Kit::install(&repo_root, false)?;
+            println!("  Project VWL Kit:    installed at .vwl/kit");
 
             if ci {
                 handle_init_ci(&repo_root)?;
@@ -2324,6 +2353,9 @@ fn try_main() -> Result<()> {
                         "  Sanitizer health             PASS (self-test credential redacted)"
                     ),
                     Err(e) => println!("  [WARN] {}", e),
+                }
+                for finding in &report.findings {
+                    println!("  [{}] {}", finding.severity.label(), finding.message);
                 }
                 println!("\n{}", report.status.label());
             }
@@ -5540,6 +5572,23 @@ fn try_main() -> Result<()> {
             }
         },
 
+        Commands::Install { cmd } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            match cmd {
+                InstallCommands::Kit { repair } => {
+                    handle_install_kit(&repo_root, repair)?;
+                }
+                InstallCommands::Status { json } => {
+                    handle_install_status(&repo_root, json)?;
+                }
+            }
+        }
+
+        Commands::Capabilities { json } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            handle_capabilities(&repo_root, json)?;
+        }
+
         Commands::Market { cmd } => match cmd {
             Some(MarketCommands::List) | None => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
@@ -6054,6 +6103,8 @@ fn handle_bootstrap(
         "      Injected {} skill files across harness directories (.vwl, .opencode, .gemini, .claude, .github)",
         installed_skills.len()
     );
+    let _ = vwl_core::kit::Kit::install(repo_root, false)?;
+    println!("      Installed mandatory Project VWL Kit under .vwl/kit");
 
     // Step 5: Node identity initialization
     println!("\n[5/5] Checking node cryptographic identity...");
@@ -8969,6 +9020,162 @@ fn read_node_key_hex(repo_root: &Path) -> Option<String> {
     vwl_core::key_custody::read_key_bytes(repo_root, "identity/node.key")
         .map(|b| String::from_utf8_lossy(&b).trim().to_string())
         .filter(|s| !s.is_empty())
+}
+
+fn executable_sha256() -> Result<(PathBuf, String)> {
+    let exe = std::env::current_exe()?;
+    Ok((exe.clone(), vwl_core::kit::sha256_file(&exe)?))
+}
+
+fn protocol_epoch_or_none(repo_root: &Path) -> String {
+    ProtocolProfile::load(repo_root)
+        .map(|profile| profile.protocol_epoch.to_string())
+        .unwrap_or_else(|_| "none".to_string())
+}
+
+fn handle_install_kit(repo_root: &Path, repair: bool) -> Result<()> {
+    let report = vwl_core::kit::Kit::install(repo_root, repair)?;
+    println!(
+        "Project VWL Kit {} under .vwl/kit",
+        if repair {
+            "repaired/updated"
+        } else {
+            "installed/checked"
+        }
+    );
+    println!(
+        "  manifest {:<18} {}",
+        report.manifest.state.label(),
+        report.manifest.path
+    );
+    for item in report.skills {
+        println!(
+            "  {:<22} {:<18} {}",
+            item.name,
+            item.state.label(),
+            item.path
+        );
+    }
+    Ok(())
+}
+
+fn handle_install_status(repo_root: &Path, json: bool) -> Result<()> {
+    let (exe, digest) = executable_sha256()?;
+    let kit = vwl_core::kit::Kit::verify(repo_root)?;
+    let credential_backend = vwl_core::key_custody::key_status(repo_root).backend;
+    let harness_adapters = vwl_core::kit::detect_harness_adapters(repo_root);
+    let schema_epoch = protocol_epoch_or_none(repo_root);
+    let kit_version = kit
+        .manifest
+        .as_ref()
+        .map(|manifest| manifest.kit_version.clone());
+
+    if json {
+        let payload = serde_json::json!({
+            "binary_path": exe.display().to_string(),
+            "binary_version": env!("CARGO_PKG_VERSION"),
+            "binary_sha256": digest,
+            "kit_version": kit_version,
+            "manifest_present": kit.manifest_present,
+            "core_version_matches": kit.core_version_matches,
+            "kit_version_matches": kit.kit_version_matches,
+            "skills": kit
+                .skills
+                .iter()
+                .map(|skill| serde_json::json!({
+                    "name": skill.name,
+                    "status": skill.status.label(),
+                }))
+                .collect::<Vec<_>>(),
+            "schema_epoch": schema_epoch,
+            "harness_adapters": harness_adapters,
+            "credential_backend": credential_backend,
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload)
+                .map_err(|e| VwlError::SerializationError(e.to_string()))?
+        );
+        return Ok(());
+    }
+
+    println!("=== [VWL INSTALL STATUS] ===");
+    println!("  Binary Path:         {}", exe.display());
+    println!("  Binary Version:      {}", env!("CARGO_PKG_VERSION"));
+    println!("  Binary Digest:       sha256:{}", digest);
+    println!(
+        "  Kit Version:         {}",
+        kit_version.as_deref().unwrap_or(vwl_core::kit::KIT_VERSION)
+    );
+    println!(
+        "  Manifest:            {}",
+        if kit.manifest_present {
+            "present"
+        } else {
+            "missing"
+        }
+    );
+    println!(
+        "  Core Version Match:  {}",
+        if kit.core_version_matches {
+            "yes"
+        } else {
+            "no"
+        }
+    );
+    println!(
+        "  Kit Version Match:   {}",
+        if kit.kit_version_matches { "yes" } else { "no" }
+    );
+    for skill in &kit.skills {
+        println!("  {:<20} {}", skill.name, skill.status.label());
+    }
+    println!("  Schema Epoch:        {}", schema_epoch);
+    println!(
+        "  Harness Adapters:    {}",
+        if harness_adapters.is_empty() {
+            "none".to_string()
+        } else {
+            harness_adapters.join(", ")
+        }
+    );
+    println!("  Credential Backend:  {}", credential_backend);
+    Ok(())
+}
+
+fn handle_capabilities(repo_root: &Path, json: bool) -> Result<()> {
+    let capabilities = vwl_core::kit::list_capabilities(repo_root)?;
+    if json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&capabilities)
+                .map_err(|e| VwlError::SerializationError(e.to_string()))?
+        );
+        return Ok(());
+    }
+
+    println!("=== [VWL CAPABILITIES] ===");
+    for capability in capabilities {
+        let digest = capability.digest.as_deref().unwrap_or("-");
+        let roles = if capability.roles.is_empty() {
+            "-".to_string()
+        } else {
+            capability.roles.join(",")
+        };
+        println!(
+            "  {:<18} {:<5} source={} digest={} roles={} authorized={}",
+            capability.name,
+            match capability.kind {
+                vwl_core::kit::CapabilityKind::Skill => "skill",
+                vwl_core::kit::CapabilityKind::Mcp => "mcp",
+            },
+            capability.source.label(),
+            digest,
+            roles,
+            capability.authorized
+        );
+    }
+    Ok(())
 }
 
 fn handle_node_keys(repo_root: &Path, cmd: KeysCommands) -> Result<()> {

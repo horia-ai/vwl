@@ -391,6 +391,8 @@ impl InitPipeline {
             iac_plan.save(repo_root)?;
         }
 
+        let _ = crate::kit::Kit::install(repo_root, false)?;
+
         // Phase 5: Wire Antigravity IDE hooks (.agents/hooks.json) & skills (.agents/skills/) cleanly
         let agents_dir = repo_root.join(".agents");
         let hooks_path = agents_dir.join("hooks.json");
@@ -450,6 +452,8 @@ pub struct DoctorReport {
     pub predicates: Vec<ReadinessPredicate>,
     #[serde(default)]
     pub warnings: Vec<String>,
+    #[serde(default)]
+    pub findings: Vec<crate::kit::DoctorFinding>,
 }
 
 /// 12-predicate operational readiness diagnostic engine (`/doctor` / Wiki Section 225.1).
@@ -703,6 +707,7 @@ impl DoctorEngine {
         }
 
         let all_passed = predicates.iter().all(|p| p.passed);
+        let findings = crate::kit::doctor_findings(repo_root).unwrap_or_default();
         Ok(DoctorReport {
             status: if all_passed {
                 DoctorStatus::ReadyForGovernedWork
@@ -711,6 +716,7 @@ impl DoctorEngine {
             },
             predicates,
             warnings,
+            findings,
         })
     }
 }
