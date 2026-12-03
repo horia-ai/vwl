@@ -1,0 +1,13 @@
+{
+  "mcp": {
+    "github": {
+      "command": [
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
+      "enabled": true,
+      "type": "local"
+    }
+  }
+}

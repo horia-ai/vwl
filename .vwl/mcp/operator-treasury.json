@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "vwl-stripe": {
+      "args": [
+        "packages/stripe-mcp/dist/index.js"
+      ],
+      "command": "node",
+      "env": {
+        "STRIPE_SECRET_KEY": "${STRIPE_SECRET_KEY}"
+      }
+    }
+  },
+  "role": "treasury_operator_only",
+  "warning": "NEVER attach vwl-stripe inside Developer or Validator sandboxes."
+}
