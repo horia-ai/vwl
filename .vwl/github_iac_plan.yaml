@@ -1,5 +1,5 @@
-org_id: Adobe-Experience-Platform
-repo_id: vwl
+org_id: org:horia-ai
+repo_id: repo:horia-ai/vwl
 actions:
 - resource_kind: label
   name: vwl:triaged
