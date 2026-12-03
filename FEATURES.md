@@ -60,7 +60,26 @@ This document tracks what is **actually built and tested** on disk right now ver
 
 ---
 
-## 🚧 Ongoing in `M1` (`Multi-Project Company Alpha`)
+### `M0` final build (this phase: real agents, harness-first loop, custody) — Implemented & Verified
+Every item below was delivered through the governed loop (claim -> isolated worktree -> TDD -> candidate -> independent `vwl verify acceptance`/`vwl validate` on a clean checkout -> Confirmed); several were implemented by a real opencode agent (`vwl dev`).
+- **Real verification**: `vwl verify acceptance <task> [--candidate] [--setup "npm ci"]` and the verifier worker run task acceptance commands on the candidate in a clean detached worktree (never the live tree), record real PASS/FAIL Proofs, treat a broken environment as `INFRASTRUCTURE_ERROR` (Pending) and record Inconclusive instead of fabricated Pass. VWL control env vars never leak into candidate commands.
+- **Harness-first role loop**: `vwl next|whoami|use|take|finish|validate` + generated `/spec /next /dev /validate` slash commands for every harness; one session = one registered Node (`VWL_NODE`), the Node's mode picks the loop; the same Node cannot validate its own work.
+- **Real-agent execution**: `vwl dev` spawns the harness in the task worktree (PWD fixed), role-scoped config isolation (opencode FULL, claude PARTIAL), credential scrubbing on every spawn, no fabricated candidates, task + objective + acceptance in the prompt; claim/lease/Execution bound to the Node.
+- **Durable handoff**: `vwl wu begin|checkpoint|handoff|reconcile|lineage` (interruption classes, new generation + fence, receipt-backed reuse, UNKNOWN-effect hold) and automatic pickup by the same Node on another harness or another Node (`CLAIM_CONFLICT` for thieves).
+- **Key custody**: `CredentialStore` (macOS Keychain, Linux Secret Service, dir store; file = dev-only fallback), no plaintext private keys with a secure store, `vwl node keys status|migrate [--purge]|backup|restore`, `.gitignore` guard on init, `CRITICAL_SECRET_EXPOSURE` doctor line.
+- **Same-host independence**: `HostProvenance`, `IndependencePolicy node|account|domain`, `vwl independence check`, `--require-independence` on validation.
+- **Reporting & privacy**: `vwl feedback prepare|verify` (`vwl.report/v1`, sanitized, previewed, local export), `vwl sanitize [--check]`, doctor sanitizer health.
+- **Extensions**: `vwl skill add|registry|verify`, `vwl mcp add` (role allowlists, digest pins, env references only), rendered only into allowed role profiles.
+- **Operations UX**: `vwl setup [--yes]` (one-command wizard, built by a real agent), `vwl ops list --json` + plain-language friendly errors (`VWL_DETAILS=1` for raw), `vwl demo wow` (10 asserted steps), `docs/INSTALL.md`, `docs/USAGE.md`.
+
+### `M0` final build — In progress / next (wiki v7.4 + v7.5 + v7.6, issues `#375`–`#390`)
+v7.6 reporting isolation: support destination resolver independent of the Project (`#386`), `/regression` intake (`#387`), domain routing (`#388`), Project repo identity fix (`#389`), npm/release distribution (`#390`). Docs: `docs/GETTING-STARTED.md`, `docs/MIGRATION.md`.
+
+`/factory start|pause|status` autonomous loop (`#375`), validation-obligation slots + assurance status (`#376`), raw/coarse Issue path (`#377`), progressive adoption profiles in setup (`#378`), mandatory Project kit + `vwl install status` + `vwl capabilities` + doctor severities (`#379`), namespaced encrypted WorkLedger extensions (`#380`), flexible entry points + ReviewTarget (`#381`), regression authority chain (`#382`), install-and-dogfood variant matrix (`#383`), one capability model with ceilings (`#368`), OS-level sandbox, key rotation/epochs (`#313`), CredentialBroker (`#329`), node recovery bundle (`#330`), `/recovery` (`#331`), report submission (`#327`).
+
+---
+
+## 🚧 Ongoing in `M1` (`Organization Governance`)
 - **Started for `#271` / `#270` (Admitted WorkUnits & Priority Issues `#303`, `#304`, `#305`)**:
   - **`M1-HARNESS-REFRESH-001` (`#303`)**: Unified non-destructive `HarnessRefreshEngine` (`vwl harness refresh [--harness all|opencode|claude|gemini|antigravity|copilot|codex] [--role all|spec_writer|developer|validator]` and `vwl skill install all`) idempotently updating all 15 `SKILL.md` skills, role prompts & slash commands (`/spec`, `/triage`, `/doctor`, `/promote`), isolated subagents, merged `.agents/hooks.json` & `.git/hooks/pre-commit` hooks, and role-scoped secret-isolated `.vwl/mcp/*.json` + harness MCP files.
   - **`M1-HARNESS-COPILOT-001` (`#304`)**: Fenced `.github/copilot-instructions.md`, `.github/instructions/vwl-*.instructions.md`, `.github/agents/vwl-*.agent.md`, non-destructive `.vscode/mcp.json`, and `copilot` / `gh copilot` execution in `vwl-cli` & `packages/opencode-harness`.
@@ -69,11 +88,8 @@ This document tracks what is **actually built and tested** on disk right now ver
 
 ---
 
-## 🗺️ Planned Post-`M0` Milestones (`M1–M7`)
-*Note: Prototype economic state machine, Foundry EVM differential tests (`contracts/`), Stripe MCP service (`packages/stripe-mcp`), DEX UI guide, and v2.3 incident ripple commands exist in early bootstrap form, while production network/settlement rollout is gated after M0:*
-- **`M1`**: OSS / Private Team distribution, GitHub App & CI attestation.
-- **`M2–M4`**: Cross-node `REP` scoring, federated P2P verification routing, escrow & bounty marketplace.
-- **`M5–M7`**: `WORK`/USDC settlement, DEX liquidity, incident ripple SLA enforcement, autonomous network settlement.
+## 🗺️ Roadmap (wiki v7.3 numbering, supersedes earlier post-M4 numbering)
+`B0–B5` foundation -> **`M0` WOW demo (current build target)** -> **`D0` dogfood/harden (release gate)** -> `M1` organization governance -> `M2` fleet autonomy -> `M3` scale + security -> `M4` quality intelligence / Outcomes / REP -> `M5` verified Jobs / Chat -> `M6` network / marketplace -> `M7` commercial licensing / economics -> `M8` industrial scale. Prototype economics (`contracts/`, Stripe MCP) stay behind non-production profiles until `M7`.
 
 ---
 

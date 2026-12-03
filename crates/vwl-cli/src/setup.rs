@@ -7,6 +7,7 @@ use vwl_core::git::GitInspector;
 use vwl_core::key_custody;
 use vwl_core::kit::{Kit, KitInstallState};
 use vwl_core::pages::{PagesConfig, PagesInstallOptions, PagesInstaller};
+use vwl_core::project_repo::ProjectRepo;
 use vwl_core::readiness::{
     AutonomyMode, DoctorEngine, DoctorStatus, GitHubPrincipal, InitOptions, InitPipeline,
 };
@@ -76,6 +77,8 @@ pub(crate) fn run(start_dir: &Path, yes: bool, harness: &str, profile: &str) -> 
             },
         )?;
     }
+    let default_name = repo_root.file_name().and_then(|name| name.to_str());
+    let _ = ProjectRepo::ensure_project_yaml_repository(&repo_root, default_name)?;
     print_step(
         3,
         &format!("initialize VWL (harness={harness})"),

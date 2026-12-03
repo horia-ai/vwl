@@ -142,6 +142,10 @@ pub struct RedactionInfo {
 pub struct DestinationInfo {
     /// `local-export` until a trusted tracker target is verified and the user approves submission.
     pub trusted_target: String,
+    /// Support repository this report would be submitted to (wiki v7.6 §537): resolved from the VWL
+    /// distribution or trusted user config, never from the customer Project. Nothing is sent by `prepare`.
+    #[serde(default)]
+    pub support_repo: String,
     /// Security reports never become public issues.
     pub public_issue_allowed: bool,
 }
@@ -282,6 +286,14 @@ impl ReportBuilder {
             },
             destination: DestinationInfo {
                 trusted_target: "local-export".to_string(),
+                support_repo: crate::key_custody::key_home_dir()
+                    .and_then(|home| {
+                        crate::support_target::SupportTarget::resolve(repo_root, &home).ok()
+                    })
+                    .map(|t| t.repo)
+                    .unwrap_or_else(|| {
+                        crate::support_target::DISTRIBUTION_SUPPORT_REPO.to_string()
+                    }),
                 public_issue_allowed: category != ReportCategory::Security,
             },
             digest: String::new(),
@@ -393,8 +405,11 @@ impl ReportEnvelope {
             self.redaction.findings.iter().map(|f| f.count).sum::<usize>()
         ));
         md.push_str(&format!(
-            "\n## Destination\n{} (public issue allowed: {})\n\nDigest: {}\n",
-            self.destination.trusted_target, self.destination.public_issue_allowed, self.digest
+            "\n## Destination\n{} (public issue allowed: {})\nSupport target if you submit: {} (not sent automatically)\n\nDigest: {}\n",
+            self.destination.trusted_target,
+            self.destination.public_issue_allowed,
+            self.destination.support_repo,
+            self.digest
         ));
         md
     }

@@ -18,6 +18,21 @@ fn fake_committing_opencode_harness(dir: &std::path::Path) -> String {
     format!("{}:{}", bin.display(), std::env::var("PATH").unwrap())
 }
 
+fn git_ok(dir: &std::path::Path, args: &[&str]) {
+    let output = Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "git {:?} failed: {}{}",
+        args,
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
 #[test]
 fn test_cli_help_flag() {
     let output = Command::new(env!("CARGO_BIN_EXE_vwl"))
@@ -36,6 +51,121 @@ fn test_cli_help_flag() {
     assert!(stdout.contains("node"));
     assert!(stdout.contains("market"));
     assert!(stdout.contains("economics"));
+}
+
+#[test]
+fn test_cli_project_repo_resolution_never_defaults_to_vwl() {
+    let temp = tempdir().unwrap();
+    git_ok(temp.path(), &["init", "-b", "main"]);
+    git_ok(temp.path(), &["config", "user.email", "repo@vwl.local"]);
+    git_ok(temp.path(), &["config", "user.name", "VWL Repo Test"]);
+    git_ok(
+        temp.path(),
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://x-access-token:SECRET123@github.com/acme/shop.git",
+        ],
+    );
+
+    let repo_show = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["project", "repo"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        repo_show.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&repo_show.stdout),
+        String::from_utf8_lossy(&repo_show.stderr)
+    );
+    let repo_show_stdout = String::from_utf8_lossy(&repo_show.stdout);
+    assert!(repo_show_stdout.contains("acme/shop"), "{repo_show_stdout}");
+    assert!(repo_show_stdout.contains("origin"), "{repo_show_stdout}");
+    assert!(
+        !repo_show_stdout.contains("SECRET123"),
+        "{repo_show_stdout}"
+    );
+
+    let set_repo = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["project", "repo", "set", "other/thing"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        set_repo.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&set_repo.stdout),
+        String::from_utf8_lossy(&set_repo.stderr)
+    );
+
+    let repo_show_after_set = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["project", "repo"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(repo_show_after_set.status.success());
+    let repo_show_after_set_stdout = String::from_utf8_lossy(&repo_show_after_set.stdout);
+    assert!(
+        repo_show_after_set_stdout.contains("other/thing"),
+        "{repo_show_after_set_stdout}"
+    );
+    assert!(
+        repo_show_after_set_stdout.contains("project.yaml"),
+        "{repo_show_after_set_stdout}"
+    );
+    assert!(
+        !repo_show_after_set_stdout.contains("SECRET123"),
+        "{repo_show_after_set_stdout}"
+    );
+
+    let project_yaml = fs::read_to_string(temp.path().join(".vwl/project.yaml")).unwrap();
+    assert!(
+        project_yaml.contains("https://github.com/other/thing"),
+        "{project_yaml}"
+    );
+    assert!(!project_yaml.contains("SECRET123"), "{project_yaml}");
+
+    let no_origin = tempdir().unwrap();
+    git_ok(no_origin.path(), &["init", "-b", "main"]);
+    git_ok(
+        no_origin.path(),
+        &["config", "user.email", "repo@vwl.local"],
+    );
+    git_ok(no_origin.path(), &["config", "user.name", "VWL Repo Test"]);
+
+    let missing_repo = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["project", "repo"])
+        .current_dir(no_origin.path())
+        .output()
+        .unwrap();
+    assert!(!missing_repo.status.success());
+    let missing_repo_text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&missing_repo.stdout),
+        String::from_utf8_lossy(&missing_repo.stderr)
+    );
+    assert!(missing_repo_text.contains("--repo"), "{missing_repo_text}");
+    assert!(
+        !missing_repo_text.contains("horia-ai"),
+        "{missing_repo_text}"
+    );
+
+    let gh_help = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["gh", "issues", "--help"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(gh_help.status.success());
+    let gh_help_stdout = String::from_utf8_lossy(&gh_help.stdout);
+    assert!(!gh_help_stdout.contains("horia-ai/vwl"), "{gh_help_stdout}");
+
+    let main_rs = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/main.rs")).unwrap();
+    assert!(
+        !main_rs.contains("default_value = \"horia-ai/vwl\""),
+        "main.rs still contains a hardcoded clap default for horia-ai/vwl"
+    );
 }
 
 #[test]
@@ -1925,7 +2055,14 @@ fn test_cli_spec_from_issue_and_repair() {
 
     // Ingest issue specification
     let output = Command::new(env!("CARGO_BIN_EXE_vwl"))
-        .args(["spec", "from-issue", "235", "--non-interactive"])
+        .args([
+            "spec",
+            "from-issue",
+            "235",
+            "--repo",
+            "acme/shop",
+            "--non-interactive",
+        ])
         .current_dir(temp.path())
         .output()
         .expect("Failed to execute vwl spec from-issue");

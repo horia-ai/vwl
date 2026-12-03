@@ -186,3 +186,44 @@ Finding from this review: today's opencode FULL spawn isolation drops ALL global
 ## 20. Harness-First Role Loop (`M0-LOOP-001` #367, v7.3 §444)
 
 `crates/vwl-cli/src/loop_cmds.rs`: `vwl next|whoami|use|take|finish|validate`. A session is a registered Node (`--node` > `VWL_NODE` > `.vwl/active_node` > the only Node); the Node's mode picks the loop: developer `/dev` (`take` = lease + Execution + claim + isolated worktree + TASK.md with handoff notes; `finish` = submit the commits as the candidate WorkUnit, refuses without a commit), validator `/validate` (`validate` = real acceptance on the candidate in a clean checkout, refuses when the validator Node produced the work), `/next` for the single recommended action. Slash commands `/next /dev /validate` are generated for every harness by `harness refresh` next to `/spec`. This is the local-CLI form of the conceptual chat MCP operations (`vwl.execution.next/start/complete`, `vwl.ledger.read`) so M5 can expose the same operations over MCP. Refactor: `prepare_task_worktree` and `finalize_candidate` are shared by `vwl dev` and the loop; the candidate's commit actor is now the Node (it was the harness name).
+
+## 21. v7.4 Progressive Autonomous Factory and v7.5 Installable, Extensible Factory — Coverage and M0 Final Scope
+
+v7.4 (§464–§487) and v7.5 (§488–§533) add to the M0 exit gate (still no blockchain, wallet, marketplace or Chat plugin). Issues are in milestone **M0** (specs admitted in the ledger):
+
+| Wiki requirement | Issue / WU | State |
+|---|---|---|
+| Progressive adoption profiles A–D, setup "start simple / small factory / advanced", upgrade without losing history, honest assurance statements (§464, §465, §480) | #378 M0-PROFILES-001 | open (`vwl setup` itself done, #351) |
+| `/factory start|pause|status`, autonomous harness loop, state-driven role selection, claims, crash/restart, fairness (§466–§470, §481–§484) | #375 M0-FACTORY-001 | open; local-CLI base done (`vwl next|take|finish|validate`, #367) |
+| Validation obligations as slots, per-slot atomic Claims, competing external claimant, stale validator fenced, explicit assurance level (§470–§472, §479) | #376 M0-SLOTS-001 | open; independence policy done (#316) |
+| Raw/coarse Issues, developer self-spec with derived-acceptance provenance, decomposition, stronger validation (§473–§478) | #377 M0-COARSE-001 | open |
+| Installation contract: mandatory Project VWL kit, `vwl install status`, `vwl capabilities`, doctor FATAL/DEGRADED/OPTIONAL, kit upgrade, offline cache, HISTORY REPLAYABLE vs EXECUTION REPRODUCTION BLOCKED (§488–§493, §509, §522–§525) | #379 M0-KIT-001 (real agent run: M0-KIT-002) | in progress |
+| One capability model, ceilings, global Skills/MCPs stay first-class, Project Skills, capability requests (§433–§438, §494–§498) | #368 M0-CAPS-001 | open |
+| Stable WorkLedger core + namespaced encrypted extensions, opaque replay of unknown extensions, extensions never forge authority, `/why` across core + extensions (§499–§511) | #380 M0-EXTLEDGER-001 | open |
+| Flexible entry points, immutable ReviewTarget (PR base/head/diff digest), stale on moving head, review-time acceptance contract, governed triage (§512–§515, §530) | #381 M0-ENTRY-001 | open |
+| Regression authority chain, roll-forward repair, GitHub regression Issue as projection only (§516–§521) | #382 M0-REGRESS-001 | open |
+| Install-and-dogfood of every variant (user request) | #383 M0-VARIANTS-001 | open |
+| D0 dogfood uses the autonomous loop and all entry points (§485, §533) | #369 D0-DOGFOOD-001 | open |
+
+Install variants to exercise while dogfooding: profile (start-simple, small-factory, advanced) x harness (opencode, claude, codex, gemini, copilot) x credential backend (Keychain / Secret Service / file) x connectivity (online / offline cache). See `docs/INSTALL.md` (variants) and `docs/USAGE.md`.
+
+## 22. v7.6 Reporting and Regression Isolation — Coverage and Gaps
+
+v7.6 (§534–§552) adds two hard-separated reporting domains: `/report` (VWL product/support feedback, may leave the Project boundary only with consent/policy) and `/regression` (customer Project regression, stays in Project/customer GitHub). They are never aliases. No VWL backend is needed for either.
+
+| Wiki requirement | Issue / WU | State |
+|---|---|---|
+| ReportEnvelope, structural sanitization, preview, local receipt (§535, §536, §539) | #326, #328 | done (`vwl feedback prepare|verify`, `vwl sanitize`) |
+| Support destination resolved from the distribution, not the customer Project; Project config cannot override; repo moves cannot redirect `/report` (§537, §551) | #386 M0-SUPPORT-001 | open (today the envelope says `local-export`; nothing is sent) |
+| Consent UX (Submit/Review/Save locally/Cancel), Org pre-authorization bounded, failure => SUBMISSION_FAILED, no recursion, offline save, idempotent fingerprint, sanitizer version recorded, attachments opt-in (§538–§540, §551) | #327 M0-REPORT-002 (re-scoped) | open |
+| `/regression` intake -> RegressionSignal; automatic CI/test/outcome sources create signals directly and never call `/report`; typed cross-reference when one event is both (§541–§544, §551) | #387 M0-REGRESSION-002 | open |
+| Signal -> Triage -> Regression -> RepairSpec/WU -> roll-forward; projection Issue optional (§543, §544) | #382 M0-REGRESS-001 (+ comment) | open |
+| Natural-language routing, ambiguity asks, no silent upload; `/report` and `/regression` harness commands (§546–§548) | #388 M0-ROUTE-001 | open |
+| Chat keeps support-vs-work distinction (§548) | #372 (comment) | M5 |
+| `/report` not an entitlement gate, license expiry never uploads data (§549) | #373 (comment) | M7 |
+| D0 dogfoods both paths, measures false routing/sanitizer catches/dedupe (§552) | #369 (comment) | D0 |
+
+Findings made while mapping v7.6 to the code (not in the wiki):
+- **Isolation bug:** `vwl spec from-issue`, `vwl dev --sync` and `vwl gh ...` default/hardcode `horia-ai/vwl`; a customer Project would read/sync the VWL source repo's issues. Fix: #389 M0-PROJREPO-001 (single repo resolver, no silent default).
+- **Distribution gap:** `@horia-ai/vwl` is not on npm (404) and there is no GitHub Release, so every `npx @horia-ai/vwl` line fails for other people; generated AGENTS.md/hooks/CI embed it. Fix: #390 M0-DIST-001. Until then install from the repo (`docs/GETTING-STARTED.md`).
+- Docs: `docs/GETTING-STARTED.md` (step by step for newcomers) and `docs/MIGRATION.md` (what changes when the Project repo or the VWL source repo moves, and why `/report` keeps working).
