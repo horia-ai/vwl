@@ -55,7 +55,7 @@ This document tracks what is **actually built and tested** on disk right now ver
   - Read-only localhost prototype bridge (`PagesBridge::handle_request`, `vwl pages bridge-query`) blocking all non-GET mutations (`405 PAGES_CANNOT_MUTATE_CANONICAL_AUTHORITY`), CSRF/Origin checks, `vwl login` capability mapping without storing raw tokens/PDKs, and `DoctorEngine` `PAGES_PROJECTION_DRIFT` checks.
 - **`M0-ADV-001` (`#266`, Confirmed)**:
   - Comprehensive 8-vector adversarial integration suite (`crates/vwl-core/tests/m0_adv_tests.rs`): blocking bare PASS assertions, stale/missing/replayed/tampered `ExecutionReceipt`s, tampered encrypted `RuntimeLedgerStore` segments, ungrounded `SemanticProof`s, stale `ClaimLease` fencing tokens across simulated `SIGKILL` replacement recovery, sandbox out-of-worktree escapes, and GitHub/Pages authority bypass attempts.
-- **`M0-DEMO-001` (`#268`, In Final Verification)**:
+- **`M0-DEMO-001` (`#268`, Confirmed)**:
   - Complete M0 External WOW end-to-end proof (`crates/vwl-core/tests/m0_demo_tests.rs`): fresh repo bootstrap (`READY_FOR_GOVERNED_WORK`, zero M1–M6 external dependencies) -> Issue #101 -> Triage -> Escalation -> Human comment resume -> Parallel Devs -> Bad candidate refused -> Repair verified with RED/GREEN/REFACTOR receipts -> Linear `agent-main` CAS + `STALE_PARENT` recovery -> Regression attribution -> Telemetry `/metrics` + `/ledger` + `/why` + `/vwl/` Pages parity -> bare clone `vwl replay` reconstruction.
 
 ---

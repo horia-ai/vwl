@@ -5,8 +5,8 @@
   "authority_notice": "Pages is demonstrably non-authoritative: static UI cannot mutate VWL work/decisions directly.",
   "telemetry_notice": "ASSOCIATION_ONLY_NOT_CAUSATION",
   "repo_name": "/Users/trifan/DEVELOPMENT/vwl",
-  "canonical_head": "c649c7091edad8e5cf78cccfc4c6703588eeecd1",
-  "parity_digest": "sha256:e6c5c51fa24824adea297dd63e46910523e02d7479eef9cd885f830240e6f7fe",
+  "canonical_head": "3e026432e11c40ff27d46ed2e204a9c8969e038d",
+  "parity_digest": "sha256:12c7cf59f64fe5c9f738a05617fce1c42f52615f811a55bf69366be3e911565f",
   "work_units": [
     {
       "work_unit_id": "B0-AUTH-001",

@@ -605,7 +605,6 @@ impl LedgerProjector {
 
         let canonical_head = repo_info.canonical_base.unwrap_or(repo_info.head_sha);
         let parity_input = serde_json::json!({
-            "canonical_head": &canonical_head,
             "work_units": &filtered_wus,
             "why": &why,
         });
