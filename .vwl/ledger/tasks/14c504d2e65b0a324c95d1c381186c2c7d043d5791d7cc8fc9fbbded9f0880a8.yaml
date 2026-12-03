@@ -1,0 +1,6 @@
+id: M0-WHY-001
+objective: vwl why/ledger must select the WorkUnit matching the commit, and prefer confirmed candidates (#348)
+acceptance:
+- cargo test -p vwl-core --test m0_why_multi_candidate_tests
+- vwl verify precommit
+base: 4915a35f3d3a2ce75ea1ce6be9af256c1e2a18b1

@@ -1,0 +1,9 @@
+task: M0-WOW-001
+commit: a7bf6ee96c41db8ddde33e8ff05fa8a9c2d08778
+base: 5ab1fa4
+commits:
+- sha: a7bf6ee96c41db8ddde33e8ff05fa8a9c2d08778
+  role: implementation
+  actor: worker
+candidate: a7bf6ee96c41db8ddde33e8ff05fa8a9c2d08778
+dependency_snapshot: sha256:fafea18495ed229159dbe15fded78a058e5ba1a1050125f446902d99751b26a3

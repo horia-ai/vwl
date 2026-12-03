@@ -1,0 +1,6 @@
+id: M6-CARD-001
+objective: Optional card rail gated by acceptance tests (#343, v7.1 399/400/413)
+acceptance:
+- cargo test -p vwl-core --test m6_card_tests
+- vwl verify precommit
+base: 5ab1fa4f340e4227deb76ae1daff47e32fe66a7d

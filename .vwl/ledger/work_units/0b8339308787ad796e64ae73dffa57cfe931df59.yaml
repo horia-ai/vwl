@@ -1,0 +1,9 @@
+task: M0-WHY-001
+commit: 0b8339308787ad796e64ae73dffa57cfe931df59
+base: 4915a35
+commits:
+- sha: 0b8339308787ad796e64ae73dffa57cfe931df59
+  role: implementation
+  actor: worker
+candidate: 0b8339308787ad796e64ae73dffa57cfe931df59
+dependency_snapshot: sha256:cde21ddd6650350888bbd1e829b795d4f4965b93bc4714765727b7903af94525
