@@ -4078,3 +4078,115 @@ fn test_cli_spawned_harness_is_project_scoped_and_credential_scrubbed() {
         "developer must not get the spec-writer github MCP: {inline}"
     );
 }
+
+#[test]
+fn test_cli_init_protects_private_keys_from_git_add_all() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path();
+    let g = |args: &[&str]| {
+        assert!(Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .status()
+            .unwrap()
+            .success());
+    };
+    g(&["init", "-q"]);
+    g(&["config", "user.email", "t@example.com"]);
+    g(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    g(&["add", "."]);
+    g(&["commit", "-q", "-m", "i"]);
+    let run = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(repo)
+            .env("VWL_HOME", "off")
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{:?}: {}",
+            args,
+            String::from_utf8_lossy(&o.stderr)
+        );
+        String::from_utf8_lossy(&o.stdout).to_string()
+    };
+    run(&["init", "--no-hooks", "--harness", "opencode"]);
+    run(&[
+        "node",
+        "init",
+        "--role",
+        "developer",
+        "--name",
+        "D",
+        "--alias",
+        "N7",
+    ]);
+    g(&["add", "-A"]);
+    let files = String::from_utf8_lossy(
+        &Command::new("git")
+            .args(["ls-files"])
+            .current_dir(repo)
+            .output()
+            .unwrap()
+            .stdout,
+    )
+    .to_string();
+    assert!(
+        !files.contains(".key"),
+        "private keys must never be staged by `git add -A`: {files}"
+    );
+    assert!(!files.contains(".vwl/worktrees"), "{files}");
+    assert!(
+        files.contains(".vwl/nodes/") && files.contains("profile.yaml"),
+        "public node data is tracked: {files}"
+    );
+}
+
+#[test]
+fn test_cli_demo_wow_runs_end_to_end() {
+    let temp = tempdir().unwrap();
+    let dir = temp.path().join("wow");
+    let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["demo", "wow", "--dir", dir.to_str().unwrap()])
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .env("GH_TOKEN", "must-not-leak")
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.status.success(),
+        "{}\n{}",
+        text,
+        String::from_utf8_lossy(&out.stderr)
+    );
+    for marker in [
+        "QUOTA_EXHAUSTED",
+        "generation 2",
+        "STALE_FENCE",
+        "REJECTED",
+        "Confirmed",
+        "agent-main",
+        "fresh clone",
+        "replay",
+        "REDACTED",
+        "WOW DEMO PASSED",
+    ] {
+        assert!(
+            text.contains(marker),
+            "missing '{marker}' in transcript:\n{text}"
+        );
+    }
+    assert!(!text.contains("must-not-leak"));
+    assert!(dir.join("WOW.md").exists(), "transcript written");
+    // Refuses to run inside a non-empty directory it does not own.
+    let again = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["demo", "wow", "--dir", dir.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(!again.status.success());
+}
