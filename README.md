@@ -243,6 +243,22 @@ vwl node init --role validator   --name "Validator Node"   --alias N201 \
   --validator-role triage,regression,integration,spec_drift,security,challenger
 vwl node list
 ```
+Private keys are never committed: they live in a permanent per-user key home (`~/.vwl/keys/<project-id>/`, override with `VWL_HOME`) shared by every worktree and clone on the machine.
+```bash
+vwl node keys status                      # where keys live + backup risks
+vwl node keys migrate                     # copy legacy repo-local keys into the key home
+VWL_BACKUP_PASSPHRASE=... vwl node keys backup --out keys.vwlbackup   # encrypted; store offline
+VWL_BACKUP_PASSPHRASE=... vwl node keys restore keys.vwlbackup        # on a new machine
+```
+
+### Handoff when a harness runs out of quota
+```bash
+vwl claim WU-101 --actor N101 && vwl wu begin WU-101 --node N101 --harness opencode
+vwl wu checkpoint WU-101 --reason QUOTA_EXHAUSTED --verified prove_RED=sha256:<receipt> --partial implement
+vwl wu handoff WU-101 --node N101 --harness claude    # new Execution generation + new fence
+vwl wu lineage WU-101
+```
+Verified (receipt-backed) steps are reused only on an unchanged base; partial work is context only.
 
 ### What Gets Installed & What to Expect: **OpenCode**
 1. Run `npx @horia-ai/vwl init --harness opencode --org <your-org>`.

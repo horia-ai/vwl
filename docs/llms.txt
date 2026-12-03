@@ -44,3 +44,5 @@
 - `vwl repair start <work-unit>`: Launch forward repair task and erect descendant repair barriers.
 - `vwl sla service <service>`: Inspect service SLO availability with explicit denominator window.
 - `vwl report --gh-pages --json`: Generate contributor effectiveness and cost allocation report.
+
+- docs/dogfooding-opencode.md: OpenCode install, governed loop, quota handoff (`vwl wu checkpoint/handoff/lineage`), node key custody (`vwl node keys`).

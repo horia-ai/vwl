@@ -376,21 +376,13 @@ pub struct NodeRegistryStore {
     nodes_dir: PathBuf,
     executions_dir: PathBuf,
     legacy_identity_dir: PathBuf,
-    key_fallback_root: Option<PathBuf>,
+    repo_root: PathBuf,
 }
 
 impl NodeRegistryStore {
     pub fn new(repo_root: &Path) -> Self {
-        let key_fallback_root = crate::git::GitInspector::main_checkout_root(repo_root)
-            .ok()
-            .filter(
-                |main| match (main.canonicalize(), repo_root.canonicalize()) {
-                    (Ok(a), Ok(b)) => a != b,
-                    _ => false,
-                },
-            );
         Self {
-            key_fallback_root,
+            repo_root: repo_root.to_path_buf(),
             nodes_dir: repo_root.join(".vwl").join("nodes"),
             executions_dir: repo_root.join(".vwl").join("ledger").join("executions"),
             legacy_identity_dir: repo_root.join(".vwl").join("identity"),
@@ -434,6 +426,12 @@ impl NodeRegistryStore {
         fs::create_dir_all(&node_dir)?;
         fs::write(node_dir.join("signing.key"), signing_kp.to_hex())?;
         enc_kp.save_to_path(&node_dir.join("encryption.key"))?;
+        // Permanent per-user copy so every worktree/clone on this machine can reuse the identity.
+        for file in ["signing.key", "encryption.key"] {
+            let rel = format!("nodes/{}/{}", profile.node_id, file);
+            let contents = fs::read(node_dir.join(file))?;
+            let _ = crate::key_custody::mirror_to_key_home(&self.repo_root, &rel, &contents);
+        }
         let profile_yaml = serde_yaml::to_string(&profile)
             .map_err(|e| VwlError::SerializationError(e.to_string()))?;
         fs::write(node_dir.join("profile.yaml"), profile_yaml)?;
@@ -462,24 +460,13 @@ impl NodeRegistryStore {
     }
 
     pub fn load_keypair(&self, node_id: &str) -> Result<NodeKeypair> {
-        let key_path = self.nodes_dir.join(node_id).join("signing.key");
-        if key_path.exists() {
+        let rel = format!("nodes/{}/signing.key", node_id);
+        if let Some(key_path) = crate::key_custody::find_key(&self.repo_root, &rel) {
             let hex_key = fs::read_to_string(&key_path)?;
             return NodeKeypair::from_hex(hex_key.trim());
         }
-        // Linked worktrees do not contain gitignored private keys; reuse the main checkout's.
-        if let Some(main) = &self.key_fallback_root {
-            let main_key = main
-                .join(".vwl")
-                .join("nodes")
-                .join(node_id)
-                .join("signing.key");
-            if main_key.exists() {
-                let hex_key = fs::read_to_string(&main_key)?;
-                return NodeKeypair::from_hex(hex_key.trim());
-            }
-        }
-        let legacy_key = self.legacy_identity_dir.join("node.key");
+        let legacy_key = crate::key_custody::find_key(&self.repo_root, "identity/node.key")
+            .unwrap_or_else(|| self.legacy_identity_dir.join("node.key"));
         let legacy_cred = self.legacy_identity_dir.join("credential.yaml");
         if legacy_key.exists() && legacy_cred.exists() {
             let cred: NodeCredential = serde_yaml::from_str(&fs::read_to_string(&legacy_cred)?)

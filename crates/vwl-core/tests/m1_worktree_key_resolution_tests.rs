@@ -7,6 +7,8 @@ use vwl_core::taxonomy::{Mode, NodeRegistryStore};
 
 // The pre-commit hook runs tests with GIT_DIR/GIT_INDEX_FILE set; they must not leak into temp repos.
 fn clear_git_env() {
+    // Exercise the repo-local/main-checkout fallback, never the real per-user key home.
+    std::env::set_var("VWL_HOME", "off");
     for var in [
         "GIT_DIR",
         "GIT_INDEX_FILE",

@@ -1074,6 +1074,83 @@ enum WorkUnitCommands {
         #[arg(long)]
         actor: Option<String>,
     },
+    /// Start Execution EX-1 for a claimed WorkUnit (durable handoff lineage)
+    Begin {
+        task_id: String,
+        #[arg(long)]
+        node: String,
+        #[arg(long, default_value = "opencode")]
+        harness: String,
+        #[arg(long)]
+        model: Option<String>,
+        /// Canonical base commit (default: HEAD)
+        #[arg(long)]
+        base: Option<String>,
+    },
+    /// Persist the active Execution with an interruption reason (e.g. QUOTA_EXHAUSTED) and release its lease
+    Checkpoint {
+        task_id: String,
+        #[arg(long, default_value = "MANUAL_PAUSE")]
+        reason: String,
+        /// Receipt-backed completed predicate as name=receipt_digest (repeatable)
+        #[arg(long = "verified")]
+        verified: Vec<String>,
+        /// Partially done predicate (context only, repeatable)
+        #[arg(long = "partial")]
+        partial: Vec<String>,
+        /// External operation with unknown outcome as op_id=description (repeatable)
+        #[arg(long = "unknown-effect")]
+        unknown_effect: Vec<String>,
+        /// Free-form context note for the successor (repeatable)
+        #[arg(long = "note")]
+        note: Vec<String>,
+    },
+    /// Resume an interrupted WorkUnit as a new Execution generation with a new fence (cross-harness/node)
+    Handoff {
+        task_id: String,
+        #[arg(long)]
+        node: String,
+        #[arg(long)]
+        harness: String,
+        #[arg(long)]
+        model: Option<String>,
+        /// Current canonical base commit (default: HEAD)
+        #[arg(long)]
+        base: Option<String>,
+        #[arg(long)]
+        ttl_secs: Option<u64>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Record the reconciled outcome of an outstanding external effect
+    Reconcile {
+        task_id: String,
+        op_id: String,
+        /// applied | not-applied
+        #[arg(long)]
+        status: String,
+    },
+    /// Show the Execution lineage and handoff telemetry for a WorkUnit
+    Lineage {
+        task_id: String,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
+enum KeysCommands {
+    /// Show where node keys live (key home vs repository) and backup/recovery risks
+    Status,
+    /// Copy repository-local node keys into the permanent per-user key home
+    Migrate,
+    /// Write a passphrase-encrypted key backup (passphrase from VWL_BACKUP_PASSPHRASE)
+    Backup {
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Restore keys from an encrypted backup into the key home (never overwrites existing keys)
+    Restore { file: PathBuf },
 }
 
 #[derive(Subcommand, Debug, Clone)]
@@ -1215,6 +1292,11 @@ enum BranchCommands {
 
 #[derive(Subcommand)]
 enum NodeCommands {
+    /// Permanent per-user node key custody: status, migrate into the key home, encrypted backup/restore
+    Keys {
+        #[command(subcommand)]
+        cmd: KeysCommands,
+    },
     /// Initialize Ed25519/X25519 node identity and credentials in .vwl/nodes/ and .vwl/identity/
     Init {
         #[arg(long, default_value = "developer")]
@@ -1744,6 +1826,13 @@ fn main() -> Result<()> {
                 for w in &report.warnings {
                     println!("  [WARN] {}", w);
                 }
+                for w in vwl_core::key_custody::key_status(&repo_root)
+                    .warnings
+                    .iter()
+                    .filter(|w| w.contains("only in the repository") || w.contains("disabled"))
+                {
+                    println!("  [WARN] key custody: {}", w);
+                }
                 println!("\n{}", report.status.label());
             }
             if report.status != DoctorStatus::ReadyForGovernedWork {
@@ -2246,6 +2335,11 @@ fn main() -> Result<()> {
                     fs::create_dir_all(&identity_dir)?;
                     let keypair = NodeKeypair::generate();
                     fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+                    let _ = vwl_core::key_custody::mirror_to_key_home(
+                        &repo_root,
+                        "identity/node.key",
+                        keypair.to_hex().as_bytes(),
+                    );
                     let now = get_now_secs();
                     let credential =
                         NodeCredential::new(&keypair, "developer", "DeveloperNode", now);
@@ -3050,6 +3144,7 @@ fn main() -> Result<()> {
                         actor.as_deref(),
                     )?;
                 }
+                other => handle_wu_handoff(&repo_root, other)?,
             }
         }
 
@@ -3908,6 +4003,11 @@ fn main() -> Result<()> {
                     fs::create_dir_all(&identity_dir)?;
                     let kp = registry.load_keypair(&profile.node_id)?;
                     fs::write(identity_dir.join("node.key"), kp.to_hex())?;
+                    let _ = vwl_core::key_custody::mirror_to_key_home(
+                        &repo_root,
+                        "identity/node.key",
+                        kp.to_hex().as_bytes(),
+                    );
                     let legacy_cred = NodeCredential::new(&kp, mode.as_str(), &name, now);
                     let cred_yaml = serde_yaml::to_string(&legacy_cred)
                         .map_err(|e| VwlError::SerializationError(e.to_string()))?;
@@ -3926,6 +4026,11 @@ fn main() -> Result<()> {
                 println!("  Signing Pub:  {}", profile.signing_public_key);
                 println!("  Encrypt Pub:  {}", profile.encryption_public_key);
                 println!("  Name:         {}", profile.display_name);
+            }
+
+            NodeCommands::Keys { cmd } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                handle_node_keys(&repo_root, cmd)?;
             }
 
             NodeCommands::List => {
@@ -5125,6 +5230,11 @@ fn handle_bootstrap(
         fs::create_dir_all(&identity_dir)?;
         let keypair = NodeKeypair::generate();
         fs::write(&key_path, keypair.to_hex())?;
+        let _ = vwl_core::key_custody::mirror_to_key_home(
+            repo_root,
+            "identity/node.key",
+            keypair.to_hex().as_bytes(),
+        );
         let now = get_now_secs();
         let credential = NodeCredential::new(&keypair, "developer", "DeveloperNode", now);
         let cred_yaml = serde_yaml::to_string(&credential)
@@ -6305,6 +6415,11 @@ fn handle_verifier_mode(
         fs::create_dir_all(&identity_dir)?;
         let keypair = NodeKeypair::generate();
         fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+        let _ = vwl_core::key_custody::mirror_to_key_home(
+            repo_root,
+            "identity/node.key",
+            keypair.to_hex().as_bytes(),
+        );
         let now = get_now_secs();
         let credential = NodeCredential::new(&keypair, "verifier", "VerifierNode", now);
         let cred_yaml = serde_yaml::to_string(&credential)
@@ -7806,18 +7921,268 @@ fn record_cli_provenance(
     Ok(())
 }
 
-/// Local legacy node key, falling back to the main checkout when running in a linked worktree
-/// (private keys are gitignored and therefore absent from worktrees).
+/// Legacy node key: permanent key home first, then the repository, then the main checkout
+/// (private keys are gitignored and therefore absent from linked worktrees and fresh clones).
 fn resolve_node_key_path(repo_root: &Path) -> PathBuf {
-    let local = repo_root.join(".vwl").join("identity").join("node.key");
-    if local.exists() {
-        return local;
-    }
-    if let Ok(main) = GitInspector::main_checkout_root(repo_root) {
-        let shared = main.join(".vwl").join("identity").join("node.key");
-        if shared.exists() {
-            return shared;
+    vwl_core::key_custody::find_key(repo_root, "identity/node.key")
+        .unwrap_or_else(|| repo_root.join(".vwl").join("identity").join("node.key"))
+}
+
+fn handle_node_keys(repo_root: &Path, cmd: KeysCommands) -> Result<()> {
+    use vwl_core::key_custody as kc;
+    let passphrase = || {
+        std::env::var("VWL_BACKUP_PASSPHRASE").map_err(|_| {
+            VwlError::InvalidTask(
+                "Set VWL_BACKUP_PASSPHRASE (>= 8 chars); passphrases are never taken on the command line"
+                    .to_string(),
+            )
+        })
+    };
+    match cmd {
+        KeysCommands::Status => {
+            let report = kc::key_status(repo_root);
+            println!("=== [VWL NODE KEY CUSTODY] ===");
+            println!("  Project key id: {}", report.project_id);
+            println!(
+                "  Key home:       {}",
+                report.key_home.as_deref().unwrap_or("(disabled)")
+            );
+            for e in &report.entries {
+                let loc = if e.in_key_home {
+                    "key-home"
+                } else {
+                    "repo-only"
+                };
+                println!("  [{}] {}", loc, e.rel_path);
+            }
+            for w in &report.warnings {
+                println!("  ! {}", w);
+            }
+        }
+        KeysCommands::Migrate => {
+            let migrated = kc::migrate_to_key_home(repo_root)?;
+            println!("Migrated {} key file(s) into the key home", migrated.len());
+            for m in migrated {
+                println!("  {}", m);
+            }
+        }
+        KeysCommands::Backup { out } => {
+            let n = kc::backup_keys(repo_root, &passphrase()?, &out)?;
+            println!(
+                "Encrypted backup of {} key file(s) written to {}",
+                n,
+                out.display()
+            );
+            println!("Store it offline; VWL cannot recover keys without it.");
+        }
+        KeysCommands::Restore { file } => {
+            let restored = kc::restore_keys(repo_root, &passphrase()?, &file)?;
+            println!("Restored {} key file(s) into the key home", restored.len());
         }
     }
-    local
+    Ok(())
+}
+
+fn head_sha(repo_root: &Path) -> Result<String> {
+    let out = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(repo_root)
+        .output()
+        .map_err(|e| VwlError::GitCommandFailed(e.to_string()))?;
+    if !out.status.success() {
+        return Err(VwlError::GitCommandFailed(
+            "git rev-parse HEAD failed".to_string(),
+        ));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+fn handle_wu_handoff(repo_root: &Path, cmd: WorkUnitCommands) -> Result<()> {
+    use vwl_core::handoff::{
+        EffectStatus, HandoffStore, InterruptionClass, OutstandingEffect, PredicateStatus,
+        ResumeRequest, DEFAULT_DEVELOPER_PREDICATES,
+    };
+    let store = HandoffStore::new(repo_root);
+    let now = get_now_secs();
+    let split = |raw: &str| -> Result<(String, String)> {
+        raw.split_once('=')
+            .map(|(a, b)| (a.trim().to_string(), b.trim().to_string()))
+            .filter(|(a, b)| !a.is_empty() && !b.is_empty())
+            .ok_or_else(|| VwlError::InvalidTask(format!("Expected name=value, got '{raw}'")))
+    };
+    match cmd {
+        WorkUnitCommands::Begin {
+            task_id,
+            node,
+            harness,
+            model,
+            base,
+        } => {
+            let base = base.map(Ok).unwrap_or_else(|| head_sha(repo_root))?;
+            let cp = store.begin_execution(
+                &task_id,
+                &node,
+                &harness,
+                model,
+                &base,
+                DEFAULT_DEVELOPER_PREDICATES,
+                now,
+            )?;
+            println!(
+                "Started {} (generation {}, node {}, harness {}, fence {})",
+                cp.execution_id, cp.generation, cp.node_id, cp.harness, cp.fence
+            );
+        }
+        WorkUnitCommands::Checkpoint {
+            task_id,
+            reason,
+            verified,
+            partial,
+            unknown_effect,
+            note,
+        } => {
+            let mut cp = store.latest(&task_id)?.ok_or_else(|| {
+                VwlError::InvalidTask(format!(
+                    "No active Execution for '{task_id}'; run 'vwl wu begin'"
+                ))
+            })?;
+            for raw in &verified {
+                let (name, receipt) = split(raw)?;
+                let p = cp
+                    .predicates
+                    .iter_mut()
+                    .find(|p| p.name == name)
+                    .ok_or_else(|| VwlError::InvalidTask(format!("Unknown predicate '{name}'")))?;
+                p.status = PredicateStatus::Verified;
+                p.receipt_digest = Some(receipt);
+            }
+            for name in &partial {
+                let p = cp
+                    .predicates
+                    .iter_mut()
+                    .find(|p| &p.name == name)
+                    .ok_or_else(|| VwlError::InvalidTask(format!("Unknown predicate '{name}'")))?;
+                if p.status != PredicateStatus::Verified {
+                    p.status = PredicateStatus::Partial;
+                }
+            }
+            for raw in &unknown_effect {
+                let (op_id, description) = split(raw)?;
+                cp.effects.push(OutstandingEffect {
+                    op_id,
+                    description,
+                    status: EffectStatus::Unknown,
+                });
+            }
+            cp.context_notes.extend(note);
+            let class = InterruptionClass::parse(&reason)?;
+            let cp = store.interrupt(cp, class)?;
+            println!(
+                "Checkpointed {} ({}); lease released at fence {}",
+                cp.execution_id,
+                class.as_str(),
+                cp.fence
+            );
+        }
+        WorkUnitCommands::Handoff {
+            task_id,
+            node,
+            harness,
+            model,
+            base,
+            ttl_secs,
+            json,
+        } => {
+            let base = base.map(Ok).unwrap_or_else(|| head_sha(repo_root))?;
+            let plan = store.resume(&ResumeRequest {
+                work_unit_id: task_id,
+                successor_node_id: node,
+                harness,
+                model,
+                current_base_sha: base,
+                ttl_secs,
+                now,
+            })?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&plan)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                );
+            } else {
+                println!("=== [VWL HANDOFF] {} ===", plan.execution_id);
+                println!("  Generation:        {}", plan.generation);
+                println!("  Fence:             {}", plan.fence);
+                println!("  Stale parent:      {}", plan.stale_parent);
+                println!("  Reused (verified): {}", plan.reused_predicates.join(", "));
+                println!(
+                    "  Re-execute:        {}",
+                    plan.reexecute_predicates.join(", ")
+                );
+                println!(
+                    "  Continue from:     {}",
+                    plan.first_unsatisfied.as_deref().unwrap_or("(complete)")
+                );
+                for n in &plan.context_notes {
+                    println!("  Context (unverified): {}", n);
+                }
+            }
+        }
+        WorkUnitCommands::Reconcile {
+            task_id,
+            op_id,
+            status,
+        } => {
+            let status = match status.as_str() {
+                "applied" => EffectStatus::Applied,
+                "not-applied" | "not_applied" => EffectStatus::NotApplied,
+                other => {
+                    return Err(VwlError::InvalidTask(format!(
+                        "status must be 'applied' or 'not-applied', got '{other}'"
+                    )))
+                }
+            };
+            store.reconcile_effect(&task_id, &op_id, status)?;
+            println!("Reconciled {} on {}", op_id, task_id);
+        }
+        WorkUnitCommands::Lineage { task_id, json } => {
+            let lineage = store.lineage(&task_id)?;
+            let summary = store.summary(&task_id)?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "lineage": lineage,
+                        "summary": summary,
+                    }))
+                    .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                );
+            } else {
+                println!("=== [VWL EXECUTION LINEAGE] {} ===", task_id);
+                for cp in &lineage {
+                    println!(
+                        "  {} gen={} node={} harness={} model={} fence={} {}",
+                        cp.execution_id,
+                        cp.generation,
+                        cp.node_id,
+                        cp.harness,
+                        cp.model.as_deref().unwrap_or("-"),
+                        cp.fence,
+                        cp.interruption
+                            .map(|i| format!("INTERRUPTED({})", i.as_str()))
+                            .unwrap_or_else(|| "ACTIVE".to_string())
+                    );
+                }
+                println!(
+                    "  handoffs={} verified_reused={} reexecuted={} stale_parent={}",
+                    summary.handoffs,
+                    summary.verified_steps_reused,
+                    summary.steps_reexecuted,
+                    summary.stale_parent_handoffs
+                );
+            }
+        }
+        _ => unreachable!("handled by handle_work_unit_*"),
+    }
+    Ok(())
 }
