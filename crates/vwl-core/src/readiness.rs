@@ -695,6 +695,16 @@ impl DoctorEngine {
                 }
             }
         }
+        if let Ok(Some(pages_cfg)) = crate::pages::PagesConfig::load(repo_root) {
+            if let Ok(live) = crate::pages::PagesInstaller::build_projection(repo_root) {
+                if live.parity_digest != pages_cfg.parity_digest {
+                    warnings.push(format!(
+                        "PAGES_PROJECTION_DRIFT: '{}/data/projection.json' differs from live ledger parity digest (run `vwl pages sync`)",
+                        pages_cfg.namespace
+                    ));
+                }
+            }
+        }
 
         let all_passed = predicates.iter().all(|p| p.passed);
         Ok(DoctorReport {

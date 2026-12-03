@@ -117,6 +117,9 @@ enum Commands {
         /// Target harness for skills: all, opencode, antigravity, gemini, claude, copilot (default: all)
         #[arg(long, default_value = "all")]
         harness: String,
+        /// Primary GitHub login bound during init (default: operator)
+        #[arg(long)]
+        login: Option<String>,
     },
 
     /// Run all 12 operational readiness predicates and report READY_FOR_GOVERNED_WORK
@@ -457,6 +460,28 @@ enum Commands {
         /// Output JSON
         #[arg(long)]
         json: bool,
+    },
+
+    /// Authenticate human GitHub principal and map VWL capabilities (zero long-lived secret storage)
+    Login {
+        /// Explicit GitHub login (uses `gh api user` when omitted)
+        #[arg(long)]
+        login: Option<String>,
+        /// Explicit GitHub numeric user ID (when --login is passed offline)
+        #[arg(long, default_value_t = 0)]
+        github_id: u64,
+        /// Requested role label (ADMIN, AUDITOR, READ)
+        #[arg(long, default_value = "ADMIN")]
+        role: String,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Install, sync, inspect, and serve additive read-only Repo Pages under configurable namespace (/vwl/)
+    Pages {
+        #[command(subcommand)]
+        cmd: PagesCommands,
     },
 
     /// Manage local economic state machine, WORK balances, and budget reservation (Gate 5)
@@ -1275,6 +1300,53 @@ enum RegressionCommands {
 }
 
 #[derive(Subcommand)]
+enum PagesCommands {
+    /// Install additive VWL Repo Pages template under docs/<namespace>/ (preserving existing customer Pages)
+    Install {
+        /// Docs root directory (default: docs)
+        #[arg(long, default_value = "docs")]
+        docs_dir: String,
+        /// Configurable VWL sub-namespace (default: vwl -> docs/vwl/)
+        #[arg(long, default_value = "vwl")]
+        namespace: String,
+        /// Also generate minimal .github/workflows/vwl-pages.yml deployment workflow
+        #[arg(long)]
+        with_workflow: bool,
+        /// Allow installing into an already-occupied directory
+        #[arg(long)]
+        force: bool,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Synchronize installed Repo Pages projection.json directly from authoritative ledger state
+    Sync {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Query installed Repo Pages parity & status
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Validate or execute a single read-only bridge request cleanly (zero canonical mutation)
+    BridgeQuery {
+        /// HTTP method (must be GET; POST/PUT/DELETE rejected cleanly)
+        #[arg(long, default_value = "GET")]
+        method: String,
+        /// API path (e.g. /api/projection, /api/ledger/WU-1, /api/why/<sha>, /api/metrics)
+        #[arg(long)]
+        path: String,
+        /// Request Origin header (localhost or *.github.io)
+        #[arg(long, default_value = "http://localhost:8787")]
+        origin: String,
+        /// Acting customer role (default: project-admin)
+        #[arg(long, default_value = "project-admin")]
+        role: String,
+    },
+}
+
+#[derive(Subcommand)]
 enum EconomicsCommands {
     /// Show current economic accounts and WORK allocation
     Show,
@@ -1483,6 +1555,7 @@ fn main() -> Result<()> {
             ci,
             org,
             harness,
+            login,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
             let vwl_dir = repo_root.join(".vwl");
@@ -1519,7 +1592,7 @@ fn main() -> Result<()> {
                     repo_name: Some(manifest.project.clone()),
                     principal: GitHubPrincipal {
                         github_user_id: 1,
-                        login: "operator".to_string(),
+                        login: login.unwrap_or_else(|| "operator".to_string()),
                         role: "owner".to_string(),
                         recorded_at: get_now_secs(),
                     },
@@ -4341,6 +4414,133 @@ fn main() -> Result<()> {
                 }
             }
         }
+
+        Commands::Login {
+            login,
+            github_id,
+            role,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let now = get_now_secs();
+            let session = if let Some(user) = login {
+                vwl_core::GithubAuthResolver::login_with_principal(
+                    &repo_root,
+                    vwl_core::GitHubPrincipal {
+                        github_user_id: github_id,
+                        login: user,
+                        role,
+                        recorded_at: now,
+                    },
+                    false,
+                    now,
+                )?
+            } else {
+                vwl_core::GithubAuthResolver::resolve_from_gh_cli(&repo_root, now)?
+            };
+            if json {
+                println!("{}", serde_json::to_string_pretty(&session).unwrap());
+            } else {
+                println!(
+                    "=== [VWL LOGIN SESSION: @{} (id={})] ===",
+                    session.login, session.github_user_id
+                );
+                println!("  Customer Role: {:?}", session.customer_role);
+                println!("  Capabilities:  {:?}", session.capabilities);
+            }
+        }
+
+        Commands::Pages { cmd } => match cmd {
+            PagesCommands::Install {
+                docs_dir,
+                namespace,
+                with_workflow,
+                force,
+                json,
+            } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let res = vwl_core::PagesInstaller::install(
+                    &repo_root,
+                    &vwl_core::PagesInstallOptions {
+                        docs_dir,
+                        namespace,
+                        with_workflow,
+                        force,
+                        now: get_now_secs(),
+                    },
+                )?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                } else {
+                    println!(
+                        "=== [VWL ADDITIVE REPO PAGES INSTALLED: /{}/] ===",
+                        res.namespace
+                    );
+                    println!("  Pages Dir:      {}", res.pages_dir.display());
+                    println!("  Projection:     {}", res.projection_path.display());
+                    println!("  Parity Digest:  {}", res.parity_digest);
+                }
+            }
+            PagesCommands::Sync { json } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let cfg =
+                    vwl_core::PagesInstaller::sync_projection(&repo_root)?.ok_or_else(|| {
+                        VwlError::InvalidTask(
+                            "Repo Pages not installed (run `vwl pages install`)".to_string(),
+                        )
+                    })?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&cfg).unwrap());
+                } else {
+                    println!(
+                        "Synced Repo Pages /{}/ -> parity={}",
+                        cfg.namespace, cfg.parity_digest
+                    );
+                }
+            }
+            PagesCommands::Status { json } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let cfg = vwl_core::PagesConfig::load(&repo_root)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&cfg).unwrap());
+                } else if let Some(c) = cfg {
+                    println!(
+                        "Installed Namespace: /{}/ (parity={})",
+                        c.namespace, c.parity_digest
+                    );
+                } else {
+                    println!("Repo Pages not installed yet");
+                }
+            }
+            PagesCommands::BridgeQuery {
+                method,
+                path,
+                origin,
+                role,
+            } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let principal = vwl_core::CustomerPrincipal {
+                    actor_id: "bridge-user".to_string(),
+                    role: vwl_core::CustomerRole::parse(&role)?,
+                    assigned_node_ids: Vec::new(),
+                };
+                let resp = vwl_core::PagesBridge::handle_request(
+                    &repo_root,
+                    "cli-bridge-nonce",
+                    &principal,
+                    &vwl_core::BridgeRequest {
+                        method,
+                        path,
+                        origin,
+                        bridge_nonce: "cli-bridge-nonce".to_string(),
+                    },
+                )?;
+                println!("{}", resp.body_json);
+                if resp.status_code >= 400 {
+                    std::process::exit(1);
+                }
+            }
+        },
 
         Commands::Economics { cmd } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;

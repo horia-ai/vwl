@@ -3233,3 +3233,93 @@ fn test_cli_ledger_why_and_support() {
     assert!(support_export.status.success());
     assert!(String::from_utf8_lossy(&support_export.stdout).contains(".vwl/support_bundles/SUP-"));
 }
+
+#[test]
+fn test_cli_pages_and_login() {
+    let temp = tempdir().unwrap();
+    let run_git = |args: &[&str]| -> String {
+        let mut cmd = Command::new("git");
+        cmd.args(args).current_dir(temp.path());
+        for v in [
+            "GIT_DIR",
+            "GIT_INDEX_FILE",
+            "GIT_WORK_TREE",
+            "GIT_COMMON_DIR",
+        ] {
+            cmd.env_remove(v);
+        }
+        String::from_utf8_lossy(&cmd.output().unwrap().stdout)
+            .trim()
+            .to_string()
+    };
+    run_git(&["init", "-b", "main"]);
+    run_git(&["config", "user.email", "pg@vwl.local"]);
+    run_git(&["config", "user.name", "VWL Pg"]);
+    fs::create_dir_all(temp.path().join("docs")).unwrap();
+    fs::write(
+        temp.path().join("docs/index.html"),
+        "<h1>Existing Docs</h1>\n",
+    )
+    .unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "init"]);
+
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "init",
+            "--no-hooks",
+            "--org",
+            "horia-ai",
+            "--login",
+            "maintainer-cli",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // vwl login maps bound owner cleanly to ProjectAdmin
+    let login_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "login",
+            "--login",
+            "maintainer-cli",
+            "--github-id",
+            "42",
+            "--json",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(login_out.status.success());
+    assert!(String::from_utf8_lossy(&login_out.stdout).contains("PROJECT_ADMIN"));
+
+    // vwl pages install adds docs/vwl/ without touching existing docs/index.html
+    let install_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["pages", "install", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(install_out.status.success());
+    assert_eq!(
+        fs::read_to_string(temp.path().join("docs/index.html")).unwrap(),
+        "<h1>Existing Docs</h1>\n"
+    );
+    assert!(temp.path().join("docs/vwl/index.html").exists());
+
+    // Read-only bridge rejects POST cleanly
+    let post_reject = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "pages",
+            "bridge-query",
+            "--method",
+            "POST",
+            "--path",
+            "/api/decision",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!post_reject.status.success());
+    assert!(String::from_utf8_lossy(&post_reject.stdout)
+        .contains("PAGES_CANNOT_MUTATE_CANONICAL_AUTHORITY"));
+}

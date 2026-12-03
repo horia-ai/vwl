@@ -19,6 +19,7 @@ pub mod independent_verifier;
 pub mod ledger;
 pub mod market;
 pub mod observability;
+pub mod pages;
 pub mod proof;
 pub mod protocol_profile;
 pub mod provenance;
@@ -106,6 +107,11 @@ pub use observability::{
     ExecutionView, LedgerProjector, LedgerTarget, SourceSnippet, SupportBundle,
     SupportBundlePreview, SupportBundler, SupportLevel, SupportScope, TraceStage, WhyExplanation,
     WorkUnitView,
+};
+pub use pages::{
+    BridgeRequest, BridgeResponse, GithubAuthResolver, GithubLoginSession, NodeSummary,
+    PagesBridge, PagesConfig, PagesInstallOptions, PagesInstallResult, PagesInstaller,
+    PagesManifest, RepoPagesProjection, VWL_PAGES_TEMPLATE_VERSION,
 };
 pub use proof::{
     Proof, ProofEvidence, ProofPremises, ProofType, Verdict, VerificationPlane, VisibilityProfile,
