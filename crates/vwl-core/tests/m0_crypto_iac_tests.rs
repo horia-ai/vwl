@@ -84,6 +84,7 @@ fn test_multi_node_key_envelope_rotation_revocation_and_org_recovery_drill() {
     assert_eq!(rotation.previous_epoch, 1);
     assert_eq!(rotation.new_epoch, 2);
     assert_eq!(rotation.revoked_recipients, vec!["node-b".to_string()]);
+    assert!(repo_root.join(".vwl/ledger/epochs").exists());
 
     let seg_e2 = pdk_e2
         .encrypt_bytes(b"proj-m0-crypto:e2", b"secret epoch-2 artifact")
