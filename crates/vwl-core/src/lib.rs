@@ -1,4 +1,5 @@
 pub mod analytics;
+pub mod autonomy;
 pub mod canonicalizer;
 pub mod challenger;
 pub mod claim_lease;
@@ -41,6 +42,10 @@ pub mod work_unit;
 pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,
+};
+pub use autonomy::{
+    AutonomyStore, GithubEventIngress, GithubIntakeEvent, GithubIntakeOutcome, LocalAutonomyMode,
+    NodeAutonomyRecord, NodeRunResult, NodeRunner,
 };
 pub use canonicalizer::{
     BranchStatusReport, CanonicalAdvanceOutcome, CanonicalAdvanceResult, Canonicalizer,

@@ -2973,3 +2973,85 @@ fn test_cli_verifier_records_telemetry_and_canonical_status() {
     assert!(doc_warn_str.contains("CUSTODY_WARNING"));
     assert!(doc_warn_str.contains("TOKEN_SCOPE_WARNING"));
 }
+
+#[test]
+fn test_cli_node_run_and_autonomy() {
+    let temp = tempdir().unwrap();
+    for args in [
+        &["init", "-b", "main"][..],
+        &["config", "user.email", "auto@vwl.local"][..],
+        &["config", "user.name", "VWL Auto"][..],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "# Node Run\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-hooks", "--org", "horia-ai"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // Seed WorkQueue item via TypedQueueStore
+    let queues = vwl_core::TypedQueueStore::new(temp.path());
+    let item = vwl_core::TypedQueueItem::new(
+        "Q-CLI-AUTO-1",
+        vwl_core::QueueKind::WorkQueue,
+        vwl_core::ObjectKind::WorkUnit,
+        "cli-auto-1",
+        vwl_core::ObjectProvenance::new(
+            vwl_core::OriginType::InternalSpec,
+            "spec-writer",
+            None,
+            None,
+            "corr-cli",
+            "WU-CLI-AUTO-1",
+        )
+        .unwrap(),
+        ".vwl/ledger/tasks/WU-CLI-AUTO-1.yaml",
+        1_735_300_000,
+    )
+    .unwrap();
+    queues.enqueue(&item).unwrap();
+
+    // Pause N101 -> run returns NODE_PAUSED without claiming
+    let pause_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "autonomy", "N101", "paused"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(pause_out.status.success());
+
+    let paused_run = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "run", "N101", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(paused_run.status.success());
+    assert!(String::from_utf8_lossy(&paused_run.stdout).contains("NODE_PAUSED"));
+
+    // Switch N101 to autonomous and run -> claims WU-CLI-AUTO-1 via CAS fence=1
+    let auto_run = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "run", "N101", "--mode", "autonomous", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(auto_run.status.success());
+    let auto_str = String::from_utf8_lossy(&auto_run.stdout);
+    assert!(auto_str.contains("\"executed\": true"));
+    assert!(auto_str.contains("WU-CLI-AUTO-1"));
+}

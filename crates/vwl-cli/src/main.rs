@@ -1137,6 +1137,27 @@ enum NodeCommands {
         message: String,
         signature: String,
     },
+    /// Set local node autonomy mode (manual | autonomous | paused) decoupled from eligibility
+    Autonomy {
+        /// Registered node alias or ID (e.g. N101, N201)
+        node: String,
+        /// Target autonomy mode: manual, autonomous, paused
+        mode: String,
+    },
+    /// Execute a bounded single-host tick for a registered node on canonical queues & ClaimLeases
+    Run {
+        /// Registered node alias or ID (e.g. N101, N201)
+        node: String,
+        /// Optionally update node autonomy mode before running
+        #[arg(long)]
+        mode: Option<String>,
+        /// Force a single step even when node autonomy is manual
+        #[arg(long)]
+        force: bool,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -3823,6 +3844,65 @@ fn main() -> Result<()> {
                     println!("Signature VALID for public key {}", pubkey);
                 } else {
                     println!("Signature INVALID for public key {}", pubkey);
+                }
+            }
+            NodeCommands::Autonomy { node, mode } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let parsed = vwl_core::LocalAutonomyMode::parse(&mode)?;
+                let registry = vwl_core::NodeRegistryStore::new(&repo_root);
+                let found = registry
+                    .list_nodes()?
+                    .into_iter()
+                    .find(|n| n.node_id == node || n.alias == node)
+                    .ok_or_else(|| {
+                        VwlError::InvalidTask(format!("Registered Node '{}' not found", node))
+                    })?;
+                let rec = vwl_core::AutonomyStore::set_mode(
+                    &repo_root,
+                    &found.node_id,
+                    parsed,
+                    get_now_secs(),
+                )?;
+                println!(
+                    "Node '{}' ({}) autonomy mode set to {:?}",
+                    found.alias, rec.node_id, rec.mode
+                );
+            }
+            NodeCommands::Run {
+                node,
+                mode,
+                force,
+                json,
+            } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let now = get_now_secs();
+                if let Some(m) = mode {
+                    let parsed = vwl_core::LocalAutonomyMode::parse(&m)?;
+                    let registry = vwl_core::NodeRegistryStore::new(&repo_root);
+                    let found = registry
+                        .list_nodes()?
+                        .into_iter()
+                        .find(|n| n.node_id == node || n.alias == node)
+                        .ok_or_else(|| {
+                            VwlError::InvalidTask(format!("Registered Node '{}' not found", node))
+                        })?;
+                    vwl_core::AutonomyStore::set_mode(&repo_root, &found.node_id, parsed, now)?;
+                }
+                let res = vwl_core::NodeRunner::run_tick(&repo_root, &node, force, now)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                } else {
+                    println!("=== [VWL NODE RUN: {}] ===", res.node_id);
+                    println!("  Autonomy Mode: {:?}", res.autonomy_mode);
+                    println!("  Executed:      {} ({})", res.executed, res.reason);
+                    if let Some(slot) = &res.claimed_slot {
+                        println!(
+                            "  Claimed Slot:  {} (fence={}, exec={})",
+                            slot,
+                            res.fencing_token.unwrap_or(0),
+                            res.execution_id.as_deref().unwrap_or("-")
+                        );
+                    }
                 }
             }
         },

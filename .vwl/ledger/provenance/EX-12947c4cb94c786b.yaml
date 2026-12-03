@@ -1,0 +1,22 @@
+execution_id: EX-12947c4cb94c786b
+harness:
+  name: opencode
+  version: 0.1.0
+  adapter_version: 0.2.0
+provider:
+  requested: google
+  resolved: UNKNOWN
+model:
+  requested: gemini-2.5-pro
+  resolved: UNKNOWN
+  family: UNKNOWN
+reasoning:
+  requested_effort: medium
+  resolved_effort: UNKNOWN
+role: validator:integration
+agent_profile_digest: agent-profile-validator:integration
+prompt_policy_digest: prompt-policy-validator:integration
+skills_digest: skills-v1
+tool_policy_digest: tool-policy-v1
+context_manifest_digest: ctx-validator:integration-EX-12947c4cb94c786b
+sandbox_profile_digest: sbx-val

@@ -683,6 +683,18 @@ impl DoctorEngine {
                 .collect();
             warnings.extend(Self::evaluate_token_scopes(&scopes));
         }
+        if ExistingGithubState::snapshot_path(repo_root).exists() {
+            if let Ok(snap) = ExistingGithubState::load_or_default(repo_root) {
+                if let Ok(drift) = GithubIacPlanner::detect_drift(repo_root, &snap) {
+                    if !drift.is_empty() {
+                        warnings.push(format!(
+                            "PROJECTION_DRIFT_WARNING: {} GitHub projection resource(s) differ from .vwl/github_iac_plan.yaml (run `vwl github plan`)",
+                            drift.len()
+                        ));
+                    }
+                }
+            }
+        }
 
         let all_passed = predicates.iter().all(|p| p.passed);
         Ok(DoctorReport {
