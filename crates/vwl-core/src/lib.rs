@@ -38,6 +38,7 @@ pub mod regression;
 pub mod replay;
 pub mod repometer;
 pub mod report;
+pub mod review_target;
 pub mod role_plan;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
