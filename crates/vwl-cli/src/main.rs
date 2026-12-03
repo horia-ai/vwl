@@ -128,6 +128,12 @@ enum Commands {
         json: bool,
     },
 
+    /// Prepare a sanitized, previewed, local-only VWL product report (bug/crash/feature/security...). Nothing is uploaded.
+    Feedback {
+        #[command(subcommand)]
+        cmd: FeedbackCommands,
+    },
+
     /// Redact secrets/credentials and home paths from stdin (or fail with --check if any secret is found)
     Sanitize {
         /// Exit non-zero without printing text when credential material is detected
@@ -1163,6 +1169,31 @@ enum WorkUnitCommands {
 }
 
 #[derive(Subcommand, Debug, Clone)]
+enum FeedbackCommands {
+    /// Assemble a vwl.report/v1 envelope from local state, sanitize it, preview it and export it under .vwl/reports/
+    Prepare {
+        /// bug|crash|incorrect-behavior|installation|performance|compatibility|documentation|feature-request|security|other
+        #[arg(long, default_value = "bug")]
+        category: String,
+        /// The VWL command that misbehaved (secrets/paths are redacted)
+        #[arg(long, default_value = "")]
+        command: String,
+        #[arg(long)]
+        error_code: Option<String>,
+        #[arg(long)]
+        harness: Option<String>,
+        #[arg(long)]
+        role: Option<String>,
+        #[arg(long)]
+        summary: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify a previously exported report JSON has not changed since preview
+    Verify { file: PathBuf },
+}
+
+#[derive(Subcommand, Debug, Clone)]
 enum KeysCommands {
     /// Show where node keys live (key home vs repository) and backup/recovery risks
     Status,
@@ -1826,6 +1857,59 @@ fn main() -> Result<()> {
             println!("    1. Test pre-commit gates:  vwl verify precommit");
             println!("    2. Check readiness:        vwl doctor");
             println!("    3. Ingest task specs:      vwl task add <spec.yaml> --skeptic");
+        }
+
+        Commands::Feedback { cmd } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            match cmd {
+                FeedbackCommands::Prepare {
+                    category,
+                    command,
+                    error_code,
+                    harness,
+                    role,
+                    summary,
+                    json,
+                } => {
+                    use vwl_core::report::{ReportBuilder, ReportInput};
+                    let env = ReportBuilder::build(
+                        &repo_root,
+                        &ReportInput {
+                            category,
+                            command,
+                            error_code,
+                            harness,
+                            role,
+                            summary,
+                        },
+                    )?;
+                    let paths = ReportBuilder::export(&repo_root, &env)?;
+                    if json {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&env)
+                                .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                        );
+                    } else {
+                        println!("=== [VWL REPORT PREVIEW] {} ===", env.report_id);
+                        print!("{}", env.to_markdown());
+                        println!("\nIncluded:  version/build digest, OS/arch, harness, command, error code, /doctor findings");
+                        println!("Excluded:  source code, raw ledger, prompts/transcripts, private issues, tokens, keys, wallet material");
+                        let n: usize = env.redaction.findings.iter().map(|f| f.count).sum();
+                        println!("Redacted:  {} item(s) (credentials/paths)", n);
+                        println!("Exported:  {}", paths.markdown.display());
+                        println!("           {}", paths.json.display());
+                        println!("Nothing was uploaded. Review the files; submission to the trusted tracker is not available yet (#327).");
+                    }
+                }
+                FeedbackCommands::Verify { file } => {
+                    let raw = fs::read_to_string(&file)?;
+                    let env: vwl_core::report::ReportEnvelope = serde_json::from_str(&raw)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?;
+                    env.verify_digest()?;
+                    println!("OK {} digest verified", env.report_id);
+                }
+            }
         }
 
         Commands::Sanitize { check, json } => {

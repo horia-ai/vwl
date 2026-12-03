@@ -3814,3 +3814,84 @@ fn test_cli_sanitize_redacts_and_check_mode_rejects_secrets() {
     let clean = run(&["sanitize", "--check"], "nothing secret here /Users/alice");
     assert!(clean.status.success());
 }
+
+#[test]
+fn test_cli_feedback_prepare_is_local_sanitized_and_verifiable() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path();
+    assert!(Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(repo)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .status()
+        .unwrap()
+        .success());
+    fs::write(repo.join("customer_secret.rs"), "fn private() {}").unwrap();
+    let token = format!("{}_{}", "ghp", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8");
+    let cmd = format!("vwl dev --token={token} /Users/alice/x");
+    let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "feedback",
+            "prepare",
+            "--category",
+            "bug",
+            "--command",
+            &cmd,
+            "--error-code",
+            "STALE_FENCE",
+            "--harness",
+            "opencode",
+        ])
+        .current_dir(repo)
+        .env("VWL_HOME", "off")
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        text.contains("VWL REPORT PREVIEW") && text.contains("Nothing was uploaded"),
+        "{text}"
+    );
+    assert!(
+        !text.contains(&token) && !text.contains("alice") && !text.contains("customer_secret"),
+        "{text}"
+    );
+
+    let reports: Vec<_> = fs::read_dir(repo.join(".vwl/reports"))
+        .unwrap()
+        .flatten()
+        .collect();
+    assert_eq!(reports.len(), 2);
+    let json = reports
+        .iter()
+        .map(|e| e.path())
+        .find(|p| p.extension().unwrap() == "json")
+        .unwrap();
+    let ok = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["feedback", "verify", json.to_str().unwrap()])
+        .current_dir(repo)
+        .output()
+        .unwrap();
+    assert!(ok.status.success());
+    let raw = fs::read_to_string(&json).unwrap();
+    fs::write(&json, raw.replace("STALE_FENCE", "OTHER")).unwrap();
+    let bad = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["feedback", "verify", json.to_str().unwrap()])
+        .current_dir(repo)
+        .output()
+        .unwrap();
+    assert!(!bad.status.success());
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("REPORT_DIGEST_MISMATCH"));
+
+    let bad_cat = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["feedback", "prepare", "--category", "nonsense"])
+        .current_dir(repo)
+        .output()
+        .unwrap();
+    assert!(!bad_cat.status.success());
+}
