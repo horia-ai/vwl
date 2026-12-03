@@ -1,0 +1,5 @@
+id: M0-ADV-001
+objective: Implement comprehensive 8-vector M0 adversarial attack & recovery integration test suite (#266)
+acceptance:
+- cargo test -p vwl-core --test m0_adv_tests
+base: 6964e3940a87068a1014a3655a357710ccd79181
