@@ -11,7 +11,7 @@ use vwl_core::{
     canonicalizer::{
         CanonicalAdvanceOutcome, Canonicalizer, CanonicalizerStore, GitPublicationPolicy,
     },
-    challenger::{ChallengeReportStore, ChallengeSubmission, ChallengerEngine},
+    challenger::ChallengeReportStore,
     claim_lease::{ClaimLeaseRequest, ClaimLeaseStore, SlotKind},
     composition::{
         CompositionCandidate, CompositionEngine, CompositionProofStore, CompositionVerdict,
@@ -6652,11 +6652,110 @@ fn execute_bounded_verifier(
         let _ = try_spawn_harness_cli(harness, "validator", repo_root, None, extra_args);
     }
 
-    let manifest = GatesManifest::load_or_detect(repo_root)?;
-    let gate_results = manifest.run_gates(repo_root, true)?;
-
+    // Authoritative verification: the task's acceptance commands run against the CANDIDATE in a clean,
+    // throwaway worktree (never the live working tree). Nothing is recorded as Pass unless it ran.
+    let candidate_sha = if wu.candidate.is_empty() {
+        wu.commit.clone()
+    } else {
+        wu.candidate.clone()
+    };
+    let acceptance: Vec<String> = ledger
+        .get_tasks()?
+        .into_iter()
+        .find(|t| t.id == wu.task)
+        .map(|t| t.acceptance)
+        .unwrap_or_default();
+    let timeout_secs = std::env::var("VWL_VERIFY_TIMEOUT_SECS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(900);
+    let setup: Vec<String> = std::env::var("VWL_VERIFY_SETUP")
+        .map(|v| {
+            v.split(";;")
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut gate_results: Vec<vwl_core::factory::GateRunResult> = Vec::new();
     let mut proofs = Vec::new();
+    let mut infra_error: Option<String> = None;
+
+    match vwl_core::acceptance::AcceptanceRunner::new(timeout_secs)
+        .with_setup(setup)
+        .run(repo_root, &wu.task, &candidate_sha, &acceptance)
+    {
+        Ok(report) => {
+            for r in &report.results {
+                let verdict = if r.passed() {
+                    Verdict::Pass
+                } else {
+                    Verdict::Fail
+                };
+                let proof = Proof::new_v22(
+                    &candidate_sha,
+                    ProofType::Work,
+                    verdict,
+                    r.command.clone(),
+                    Some(format!(
+                        "exit={} timed_out={} duration_ms={} stdout_sha256={}\n{}",
+                        r.exit_code
+                            .map(|c| c.to_string())
+                            .unwrap_or_else(|| "none".into()),
+                        r.timed_out,
+                        r.duration_ms,
+                        r.stdout_digest,
+                        r.stderr_tail
+                    )),
+                    Some("acceptance".to_string()),
+                    Some(VerificationPlane::Deterministic),
+                    Some(VisibilityProfile::WhiteBox),
+                    Some("acceptance-runner:detached-worktree".to_string()),
+                )?;
+                ledger.append_proof(&proof)?;
+                proofs.push(proof);
+                println!(
+                    "  Structured Proof emitted: gate='acceptance', command='{}', verdict={:?}, time={}ms",
+                    r.command, verdict, r.duration_ms
+                );
+                println!(
+                    "  [Runner] Proof recorded: Type Work, Verdict {:?}",
+                    verdict
+                );
+                gate_results.push(vwl_core::factory::GateRunResult {
+                    name: "acceptance".to_string(),
+                    plane: VerificationPlane::Deterministic,
+                    command: r.command.clone(),
+                    passed: r.passed(),
+                    duration_ms: r.duration_ms,
+                    stdout: r.stdout_tail.clone(),
+                    stderr: r.stderr_tail.clone(),
+                });
+            }
+        }
+        Err(e) => {
+            // The environment (or the candidate reference) is broken: that says nothing about the task.
+            let msg = format!("INFRASTRUCTURE_ERROR: {e}");
+            println!("  {msg}");
+            let proof = Proof::new_v22(
+                &candidate_sha,
+                ProofType::Work,
+                Verdict::Inconclusive,
+                "acceptance-runner".to_string(),
+                Some(msg.clone()),
+                Some("acceptance".to_string()),
+                Some(VerificationPlane::Deterministic),
+                Some(VisibilityProfile::WhiteBox),
+                Some("acceptance-runner:detached-worktree".to_string()),
+            )?;
+            ledger.append_proof(&proof)?;
+            proofs.push(proof);
+            infra_error = Some(msg);
+        }
+    }
+
     if specialist != "all" {
+        // No specialist profile has a deterministic checker yet: record exactly that, never a Pass.
         let (gate_name, plane, proof_type) = match specialist {
             "wiring" => (
                 "wiring",
@@ -6676,80 +6775,35 @@ fn execute_bounded_verifier(
             "skeptic" => (
                 "skeptic-review",
                 VerificationPlane::Judgment,
-                ProofType::Work,
+                ProofType::Structural,
             ),
             "shadow" => (
                 "deployment-shadow",
                 VerificationPlane::Deterministic,
-                ProofType::Work,
+                ProofType::Structural,
             ),
             "challenger" => (
                 "challenger-blind",
                 VerificationPlane::Judgment,
-                ProofType::Work,
+                ProofType::Structural,
             ),
             _ => (
                 "acceptance",
                 VerificationPlane::Deterministic,
-                ProofType::Work,
+                ProofType::Structural,
             ),
         };
-
-        let verdict = if specialist == "challenger" {
-            let store = ChallengeReportStore::new(repo_root);
-            let now = get_now_secs();
-            let chal_exec = ExecutionIdentity {
-                execution_id: format!("exec-chal-{}-{}", wu.task, now),
-                parent_execution_id: None,
-                node_id: "local-challenger".to_string(),
-                mode: Mode::Validator,
-                validator_role: Some(ValidatorRole::Challenger),
-                project_id: None,
-                started_at: now,
-                signature: "local-challenger".to_string(),
-            };
-            let failing_gate = gate_results.iter().find(|g| !g.passed);
-            let _report = ChallengerEngine::evaluate(
-                repo_root,
-                &store,
-                &ChallengeSubmission {
-                    candidate_commit: wu.candidate.clone(),
-                    work_unit_id: wu.task.clone(),
-                    primary_validator_execution_id: format!("exec-val-{}", wu.task),
-                    challenger_execution: chal_exec,
-                    objection_claim: false,
-                    failing_gate: failing_gate.map(|g| g.name.clone()),
-                    reproducer_receipt: None,
-                    reproducer_reason: None,
-                    counterexample_notes: format!(
-                        "Blind Challenger run on candidate {} (gates_checked={})",
-                        wu.candidate,
-                        gate_results.len()
-                    ),
-                    round: 1,
-                    max_rounds: 2,
-                    now,
-                },
-                None,
-            )?;
-            if failing_gate.is_some() {
-                Verdict::Fail
-            } else {
-                Verdict::Pass
-            }
-        } else {
-            Verdict::Pass
-        };
-
         let proof = Proof::new_v22(
-            &wu.candidate,
+            &candidate_sha,
             proof_type,
-            verdict,
+            Verdict::Inconclusive,
             format!(
                 "specialist-validator --role {} --task {} --harness {}",
                 specialist, wu.task, harness
             ),
-            Some(format!("Independent {} verification passed", specialist)),
+            Some(format!(
+                "Specialist '{specialist}' has no deterministic checker yet; not executed, not counted"
+            )),
             Some(gate_name.to_string()),
             Some(plane),
             Some(VisibilityProfile::InterfaceIntegration),
@@ -6758,58 +6812,11 @@ fn execute_bounded_verifier(
         ledger.append_proof(&proof)?;
         proofs.push(proof);
         println!(
-            "  Structured Proof emitted: specialist='{}', gate='{}', verdict=Pass",
+            "  Structured Proof emitted: specialist='{}', gate='{}', verdict=Inconclusive (not executed)",
             specialist, gate_name
         );
-    } else if gate_results.is_empty() {
-        let proof = Proof::new_v22(
-            &wu.candidate,
-            ProofType::Work,
-            Verdict::Pass,
-            format!("acceptance-check --task {} --harness {}", wu.task, harness),
-            Some("All acceptance criteria verified pass independently".to_string()),
-            Some("G0.6-DETERMINISTIC".to_string()),
-            Some(VerificationPlane::Deterministic),
-            Some(VisibilityProfile::InterfaceIntegration),
-            Some("runtime-clean".to_string()),
-        )?;
-        ledger.append_proof(&proof)?;
-        proofs.push(proof);
-        println!("  Structured Proof emitted: gate='G0.6-DETERMINISTIC', verdict=Pass, time=0ms");
-        println!("  [Runner] Proof recorded: Type Work, Verdict Pass");
-    } else {
-        for r in &gate_results {
-            let verdict = if r.passed {
-                Verdict::Pass
-            } else {
-                Verdict::Fail
-            };
-            let proof = Proof::new_v22(
-                &wu.candidate,
-                ProofType::Work,
-                verdict,
-                r.command.clone(),
-                Some(format!(
-                    "Configured gate '{}' execution ({}ms)",
-                    r.name, r.duration_ms
-                )),
-                Some(r.name.clone()),
-                Some(r.plane),
-                Some(VisibilityProfile::InterfaceIntegration),
-                Some("gates-manifest".to_string()),
-            )?;
-            ledger.append_proof(&proof)?;
-            proofs.push(proof);
-            println!(
-                "  Structured Proof emitted: gate='{}', verdict={:?}, time={}ms",
-                r.name, verdict, r.duration_ms
-            );
-            println!(
-                "  [Runner] Proof recorded: Type Work, Verdict {:?}",
-                verdict
-            );
-        }
     }
+    let _ = infra_error;
 
     let all_proofs = ledger.get_proofs()?;
     let candidate_proofs: Vec<Proof> = all_proofs

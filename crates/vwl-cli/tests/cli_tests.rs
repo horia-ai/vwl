@@ -364,7 +364,7 @@ fn test_cli_worker_run_and_tui_render() {
         r#"id: "TASK-RUNNER-001"
 objective: "Implement autonomous task test"
 acceptance:
-  - "Unit tests pass cleanly"
+  - "true"
 base: "{}"
 "#,
         head_sha
@@ -2064,45 +2064,73 @@ fn test_cli_wallet_deposit_and_payout() {
 #[test]
 fn test_cli_verifier_roll_forward_auto_repair() {
     let temp = tempdir().unwrap();
-    Command::new("git")
-        .args(["init", "-b", "main"])
-        .current_dir(temp.path())
+    let repo = temp.path();
+    let git = |args: &[&str]| -> String {
+        let o = Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{:?}: {}",
+            args,
+            String::from_utf8_lossy(&o.stderr)
+        );
+        String::from_utf8_lossy(&o.stdout).trim().to_string()
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["config", "user.email", "t@example.com"]);
+    git(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "base"]);
+    let base = git(&["rev-parse", "HEAD"]);
+    fs::write(repo.join("b.txt"), "y").unwrap();
+    git(&["add", "."]);
+    git(&[
+        "commit",
+        "-q",
+        "-m",
+        "candidate that cannot satisfy its acceptance",
+    ]);
+    let cand = git(&["rev-parse", "HEAD"]);
+
+    // A real task whose acceptance command fails on the real candidate.
+    let spec = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "TASK-REJECT-01",
+            "--objective",
+            "must fail",
+            "-a",
+            "false",
+        ])
+        .current_dir(repo)
+        .env("VWL_HOME", "off")
         .output()
         .unwrap();
+    assert!(
+        spec.status.success(),
+        "{}",
+        String::from_utf8_lossy(&spec.stderr)
+    );
 
-    // Configure failing gate in .vwl/gates.yaml
-    let vwl_dir = temp.path().join(".vwl");
-    fs::create_dir_all(&vwl_dir).unwrap();
-    let gates_yaml = r#"version: "1.0"
-project: "test-failing"
-languages: ["rust"]
-gates:
-  - name: "failing-test-gate"
-    plane: deterministic
-    command: "false"
-    precommit: true
-    timeout_secs: 60
-    description: "Intentional failure gate"
-"#;
-    fs::write(vwl_dir.join("gates.yaml"), gates_yaml).unwrap();
-
-    // Create candidate WorkUnit directly
-    let wu_dir = temp.path().join(".vwl/ledger/work_units");
+    let wu_dir = repo.join(".vwl/ledger/work_units");
     fs::create_dir_all(&wu_dir).unwrap();
-    let wu_yaml = r#"task: "TASK-REJECT-01"
-commit: "cand_fail_sha_999"
-base: "base_sha_000"
-candidate: "cand_fail_sha_999"
-commits:
-  - sha: "cand_fail_sha_999"
-    role: "implementation"
-    actor: "dev-node"
-"#;
-    fs::write(wu_dir.join("cand_fail_sha_999.yaml"), wu_yaml).unwrap();
+    let wu_yaml = format!(
+        "task: \"TASK-REJECT-01\"\ncommit: \"{cand}\"\nbase: \"{base}\"\ncandidate: \"{cand}\"\ncommits:\n  - sha: \"{cand}\"\n    role: \"implementation\"\n    actor: \"dev-node\"\n"
+    );
+    fs::write(wu_dir.join(format!("{cand}.yaml")), wu_yaml).unwrap();
+    let cand_prefix = cand.clone();
 
     // Run verifier on candidate
     let verifier_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
-        .args(["verifier", "cand_fail_sha_999"])
+        .args(["verifier", &cand_prefix])
         .current_dir(temp.path())
         .output()
         .expect("Failed to execute vwl verifier");
@@ -2117,7 +2145,7 @@ commits:
     assert!(incidents.exists());
     let repair_spec = temp
         .path()
-        .join(".vwl/ledger/tasks/REPAIR-INC-cand_fail_sh.yaml");
+        .join(format!(".vwl/ledger/tasks/REPAIR-INC-{}.yaml", &cand[..12]));
     assert!(repair_spec.exists());
 }
 
@@ -4553,6 +4581,141 @@ if os.environ.get("FAKE_COMMIT") == "1":
     let sha = line.rsplit(':').next().unwrap().trim();
     assert_eq!(sha.len(), 40, "{line}");
     assert!(sha.chars().all(|c| c.is_ascii_hexdigit()));
+}
+
+#[test]
+fn test_cli_worker_verifier_runs_real_acceptance_on_candidate() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path();
+    let git = |args: &[&str]| -> String {
+        let o = Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{:?}: {}",
+            args,
+            String::from_utf8_lossy(&o.stderr)
+        );
+        String::from_utf8_lossy(&o.stdout).trim().to_string()
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["config", "user.email", "t@example.com"]);
+    git(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "base"]);
+    let base = git(&["rev-parse", "HEAD"]);
+    // bad candidate: unrelated change, acceptance file absent
+    fs::write(repo.join("b.txt"), "y").unwrap();
+    git(&["add", "b.txt"]);
+    git(&["commit", "-q", "-m", "bad candidate"]);
+    let bad = git(&["rev-parse", "HEAD"]);
+    // good candidate: has feature.txt
+    git(&["checkout", "-q", "-b", "good", &base]);
+    fs::write(repo.join("feature.txt"), "f").unwrap();
+    git(&["add", "feature.txt"]);
+    git(&["commit", "-q", "-m", "good candidate"]);
+    let good = git(&["rev-parse", "HEAD"]);
+    git(&["checkout", "-q", "main"]);
+    // The live working tree satisfies the acceptance, the bad candidate does not.
+    fs::write(
+        repo.join("feature.txt"),
+        "untracked but present in main tree",
+    )
+    .unwrap();
+
+    let vwl = |args: &[&str], envs: &[(&str, &str)]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_vwl"));
+        c.args(args).current_dir(repo).env("VWL_HOME", "off");
+        for (k, v) in envs {
+            c.env(k, v);
+        }
+        let o = c.output().unwrap();
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    assert!(vwl(&["init", "--no-hooks", "--harness", "opencode"], &[]).0);
+    assert!(
+        vwl(
+            &[
+                "spec",
+                "new",
+                "--id",
+                "T-V",
+                "--objective",
+                "feature exists",
+                "-a",
+                "test -f feature.txt"
+            ],
+            &[]
+        )
+        .0
+    );
+    assert!(vwl(&["claim", "T-V", "--actor", "N101"], &[]).0);
+    for c in [&good, &bad] {
+        let (ok, o, e) = vwl(
+            &[
+                "wu",
+                "submit",
+                "T-V",
+                "--candidate",
+                c,
+                "--base",
+                &base,
+                "--fence",
+                "1",
+                "--actor",
+                "N101",
+            ],
+            &[],
+        );
+        assert!(ok, "{o}{e}");
+    }
+
+    // The candidate is judged in a clean checkout, not the live working tree.
+    let (ok, out, err) = vwl(&["worker", "verifier", &bad, "--harness", "gemini"], &[]);
+    assert!(ok, "{out}{err}");
+    assert!(
+        out.contains("Rejected"),
+        "bad candidate must be Rejected even though the main tree passes: {out}"
+    );
+    let (ok, out, err) = vwl(&["worker", "verifier", &good, "--harness", "gemini"], &[]);
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("Confirmed"), "{out}");
+
+    // Specialist profiles with no deterministic checker are Inconclusive, never a fabricated Pass.
+    let (ok, out, err) = vwl(
+        &[
+            "worker",
+            "verifier",
+            &good,
+            "--harness",
+            "gemini",
+            "--specialist",
+            "wiring",
+        ],
+        &[],
+    );
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("verdict=Inconclusive"), "{out}");
+    assert!(!out.contains("verification passed"), "{out}");
+
+    // A broken verification environment is an infrastructure error, not a task verdict.
+    let (ok, out, err) = vwl(
+        &["worker", "verifier", &good, "--harness", "gemini"],
+        &[("VWL_VERIFY_SETUP", "exit 7")],
+    );
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("INFRASTRUCTURE_ERROR"), "{out}");
+    assert!(!out.contains("Decision Engine Outcome: Rejected"), "{out}");
 }
 
 #[test]
