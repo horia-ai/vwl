@@ -293,7 +293,35 @@ impl LedgerProjector {
         let mut wu_views = Vec::new();
         for wu_id in all_wu_ids {
             let matching_wus: Vec<&WorkUnit> = raw_wus.iter().filter(|w| w.task == wu_id).collect();
-            let latest_wu = matching_wus.last().copied();
+            // A task can have several candidate WorkUnits (e.g. a rejected attempt and its fix) and
+            // they are stored sorted by commit sha, so "last" is arbitrary. Pick deterministically:
+            // the one the caller asked about, else Confirmed > Pending > Rejected, else the last.
+            let wanted = match target {
+                LedgerTarget::Commit(sha) => matching_wus
+                    .iter()
+                    .copied()
+                    .find(|w| w.candidate.starts_with(sha) || w.commit.starts_with(sha)),
+                _ => None,
+            };
+            let rank = |w: &&WorkUnit| {
+                let subject = if w.candidate.is_empty() {
+                    w.commit.as_str()
+                } else {
+                    w.candidate.as_str()
+                };
+                match dec_map.get(subject).map(|d| d.outcome) {
+                    Some(DecisionOutcome::Confirmed) => 2,
+                    Some(DecisionOutcome::Pending) | None => 1,
+                    Some(DecisionOutcome::Rejected) => 0,
+                }
+            };
+            let latest_wu = wanted.or_else(|| {
+                matching_wus
+                    .iter()
+                    .enumerate()
+                    .max_by_key(|(i, w)| (rank(w), *i))
+                    .map(|(_, w)| *w)
+            });
             let cand_sha = latest_wu
                 .map(|w| {
                     if !w.candidate.is_empty() {
