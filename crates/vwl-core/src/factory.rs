@@ -590,10 +590,23 @@ impl GatesManifest {
             }
 
             let start = std::time::Instant::now();
-            let output = std::process::Command::new("sh")
-                .args(["-c", &gate.command])
-                .current_dir(repo_root)
-                .output();
+            // Gates may run inside a git pre-commit hook; GIT_* variables from the hook would make
+            // child `git` calls (e.g. in tests) operate on this repository instead of their own.
+            let mut cmd = std::process::Command::new("sh");
+            cmd.args(["-c", &gate.command]).current_dir(repo_root);
+            for var in [
+                "GIT_DIR",
+                "GIT_INDEX_FILE",
+                "GIT_WORK_TREE",
+                "GIT_PREFIX",
+                "GIT_COMMON_DIR",
+                "GIT_OBJECT_DIRECTORY",
+                "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+                "GIT_QUARANTINE_PATH",
+            ] {
+                cmd.env_remove(var);
+            }
+            let output = cmd.output();
 
             let duration_ms = start.elapsed().as_millis() as u64;
 
