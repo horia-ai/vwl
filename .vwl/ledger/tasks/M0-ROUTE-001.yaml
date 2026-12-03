@@ -1,0 +1,5 @@
+id: M0-ROUTE-001
+objective: Domain routing /report vs /regression with ambiguity ask (#388, v7.6 546-548)
+acceptance:
+- cargo test -p vwl-cli test_cli_route_report_vs_regression
+base: 16702cf14785d6fa3ae452122d3bda95b69b5f9e

@@ -1,0 +1,5 @@
+id: M0-COARSE-001
+objective: Raw/coarse issue path with developer-derived acceptance provenance (#377, v7.4 473-478)
+acceptance:
+- cargo test -p vwl-core --test m0_coarse_work_tests
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

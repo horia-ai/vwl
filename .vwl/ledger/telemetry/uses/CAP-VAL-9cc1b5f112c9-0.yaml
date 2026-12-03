@@ -1,0 +1,16 @@
+event_id: CAP-VAL-9cc1b5f112c9-0
+execution_id: exec-val-M0-ENTRY-001
+work_unit_id: M0-ENTRY-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:baa4c30532e9e7a205ec806124021e21c5ba365e6e19d6cb4de2af42bbd129e9
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-core --test m0_review_target_tests
+args_digest: sha256:a29e4649f2757dc0246133624c11471621b79a6d7a030124a5335e6fbc39c463
+duration_ms: 33705
+outcome: SUCCEEDED
+recorded_at: 1796333899

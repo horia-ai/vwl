@@ -1,0 +1,5 @@
+id: M0-DIST-002
+objective: 'Verified install script + GitHub Release asset job: scripts/install.sh (download release binary, verify sha256, install to ~/.local/bin, fallback to cargo install --git), publish-package.yml uploads vwl-<platform>-<arch> + .sha256 assets to the GitHub Release; offline test with file:// release base incl. tamper refusal (#390)'
+acceptance:
+- sh scripts/test-install.sh
+base: c03f929cdac6d52c0c4170a8019650759f943772

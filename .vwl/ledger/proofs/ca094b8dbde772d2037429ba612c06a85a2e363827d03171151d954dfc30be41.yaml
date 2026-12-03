@@ -1,0 +1,11 @@
+subject: 979f44fb7895e4c6e62d41c5e23961ffa3e9437b
+type: work
+verdict: pass
+evidence:
+  command: sh scripts/install-matrix.sh --quick
+  output: |
+    exit=0 timed_out=false duration_ms=6986 stdout_sha256=dff87dc9efd76d7881e5a3fe0277b61784c948b6a1ce3bc30d6ed29e74d7a09f
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

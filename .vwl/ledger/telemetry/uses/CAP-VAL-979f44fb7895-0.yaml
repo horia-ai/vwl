@@ -1,0 +1,16 @@
+event_id: CAP-VAL-979f44fb7895-0
+execution_id: exec-val-M0-VARIANTS-001
+work_unit_id: M0-VARIANTS-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:b675632265e4857dbde68c4cfede109888daa9a31d505618050818ed83d39ff6
+command_class: deterministic
+sanitized_args:
+- sh scripts/install-matrix.sh --quick
+args_digest: sha256:f9eec40e32038dcb3f7fd26163106cc54f2f5ece915bc9bca06815a8c040d5b0
+duration_ms: 6986
+outcome: SUCCEEDED
+recorded_at: 1796332425

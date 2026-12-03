@@ -1,0 +1,16 @@
+event_id: CAP-VAL-a2e72a7b2779-0
+execution_id: exec-val-M0-DIST-004
+work_unit_id: M0-DIST-004
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:4f237ca9f57b7af2962b6c64765fde7f9c2f136fa7bd650dc6c31e8e2c647beb
+command_class: deterministic
+sanitized_args:
+- bash scripts/test-sync-remotes.sh
+args_digest: sha256:1f7a90b1644d861ab55b74da99ab468284894033b91372bdbb48d9361977b34e
+duration_ms: 4131
+outcome: SUCCEEDED
+recorded_at: 1796336387

@@ -1,0 +1,42 @@
+recipe_id: RCPT-VAL-c35d94074e21
+execution_id: exec-val-M0-PROJREPO-002
+work_unit_id: M0-PROJREPO-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+role_plan_digest: unknown
+harness: validator
+provider:
+  requested: validator
+  resolved: UNKNOWN
+model:
+  requested: UNKNOWN
+  resolved: UNKNOWN
+  family: UNKNOWN
+reasoning:
+  resolved_effort: UNKNOWN
+skills:
+- skill_id: bounded-verifier
+  version: 0.1.0
+  content_digest: unknown
+  invocations: 1
+mcps: []
+tools:
+- tool_id: acceptance
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: acceptance
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: acceptance
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+duration_ms: 227842
+input_tokens: unknown
+output_tokens: unknown
+cost: unknown
+confirmed: true
+recorded_at: 1796335492
+recipe_digest: sha256:b16a1683a5ee0d66155aea8a7399fef5a6509857becc86e2c65490f882f0f6d4

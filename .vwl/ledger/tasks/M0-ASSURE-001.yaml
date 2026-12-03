@@ -1,0 +1,5 @@
+id: M0-ASSURE-001
+objective: HARNESS_OBSERVED assurance record with Git base/candidate/delta provenance and /why disclosure (#397, v7.7 553-558/569-570/587-588)
+acceptance:
+- cargo test -p vwl-core --test m0_assurance_record_tests
+base: c03f929cdac6d52c0c4170a8019650759f943772

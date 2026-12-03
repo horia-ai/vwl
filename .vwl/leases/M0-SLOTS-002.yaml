@@ -1,0 +1,7 @@
+slot_id: M0-SLOTS-002
+slot_kind: WORK_UNIT
+owner_node_id: N101
+execution_id: M0-SLOTS-002-EX-1
+fencing_token: 1
+acquired_at: 1796332641
+released: false

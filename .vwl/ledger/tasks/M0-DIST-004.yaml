@@ -1,0 +1,5 @@
+id: M0-DIST-004
+objective: 'sync-remotes: content-based sync (tree compare), PR path for protected Adobe main, merge-commit tolerant; docs'
+acceptance:
+- bash scripts/test-sync-remotes.sh
+base: b27c8c922e585f0843c12ac80b2e924f5351ece2

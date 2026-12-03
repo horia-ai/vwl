@@ -1,0 +1,5 @@
+id: M0-REGRESSION-002
+objective: /regression Project RegressionSignal intake, no VWL support contact (#387, v7.6 541-545)
+acceptance:
+- cargo test -p vwl-core --test m0_regression_signal_tests
+base: 16702cf14785d6fa3ae452122d3bda95b69b5f9e

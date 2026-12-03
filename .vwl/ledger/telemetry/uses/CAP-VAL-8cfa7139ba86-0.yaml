@@ -1,0 +1,16 @@
+event_id: CAP-VAL-8cfa7139ba86-0
+execution_id: exec-val-M0-SLOTS-002
+work_unit_id: M0-SLOTS-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:91eaa8a73e66d8d68c22ddb6ab0bdae1410cfa10426f1733d821de7caf8aea8d
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-core --test m0_validation_slots_tests
+args_digest: sha256:c34dd2f44a41a1c0a8239ecd07898c1a73e362b74f815a1276b5523f1e9876ee
+duration_ms: 15479
+outcome: SUCCEEDED
+recorded_at: 1796335067

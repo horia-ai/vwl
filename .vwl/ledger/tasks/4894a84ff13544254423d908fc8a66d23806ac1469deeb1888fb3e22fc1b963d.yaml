@@ -1,0 +1,5 @@
+id: M0-DIST-001
+objective: Publish npm package + GitHub release binaries; install script (v7.5 488-493/525)
+acceptance:
+- sh scripts/install-matrix.sh --quick
+base: 16702cf14785d6fa3ae452122d3bda95b69b5f9e

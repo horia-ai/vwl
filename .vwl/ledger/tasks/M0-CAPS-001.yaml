@@ -1,0 +1,5 @@
+id: M0-CAPS-001
+objective: One capability model and factory capability resolution with ceilings, semantic WU requirements, pinned digests and CapabilityRequest (#368, v7.3 433-438)
+acceptance:
+- cargo test -p vwl-core --test m0_capability_resolution_tests
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

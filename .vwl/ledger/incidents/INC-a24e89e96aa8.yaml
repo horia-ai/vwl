@@ -1,0 +1,8 @@
+outcome_id: INC-a24e89e96aa8
+service: verification-factory
+root_work_unit: M0-SLOTS-002
+state: SUSPECT
+clocks:
+  detected_at: 1796334808
+node_states:
+  M0-SLOTS-002: REPAIR_REQUIRED

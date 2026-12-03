@@ -1,0 +1,9 @@
+task: M0-DOCS-002
+commit: cd12b0ec5bab9e2e1bbcdf8608c915ea502047b7
+base: 16702cf14785d6fa3ae452122d3bda95b69b5f9e
+commits:
+- sha: cd12b0ec5bab9e2e1bbcdf8608c915ea502047b7
+  role: unit-test
+  actor: N101
+candidate: cd12b0ec5bab9e2e1bbcdf8608c915ea502047b7
+spec_digest: 0b11042b108ac947e94091085689c76e44ff0ad323c90f346a9c580214598311

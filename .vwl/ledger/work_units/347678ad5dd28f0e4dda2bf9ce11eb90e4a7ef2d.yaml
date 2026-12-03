@@ -1,0 +1,33 @@
+task: M0-DIST-003
+commit: 347678ad5dd28f0e4dda2bf9ce11eb90e4a7ef2d
+base: c03f929cdac6d52c0c4170a8019650759f943772
+commits:
+- sha: f3dd8c379d0d89e1d4e506eb86252891b3854bb3
+  role: unit-test
+  actor: N101
+- sha: ef83f972c59c2bf0f2952301aabba1aec1a4d76b
+  role: implementation
+  actor: N101
+- sha: fc669bbf678b4ad3bf2f04020a54887e5ebde405
+  role: implementation
+  actor: N101
+- sha: 10fc687b376b3b4e66117544324c7604cc133925
+  role: implementation
+  actor: N101
+- sha: 6a22241f93db5f74162f36eae200eaf62171f750
+  role: implementation
+  actor: N101
+- sha: 296e063f5cf70e97d5af7ac84fa8976128ba32f6
+  role: implementation
+  actor: N101
+- sha: d9236b7c33dd99ba394d43f47046865e592876e5
+  role: implementation
+  actor: N101
+- sha: 915eecf5d2878d0483bb06b128a445145ca35fb6
+  role: implementation
+  actor: N101
+- sha: 347678ad5dd28f0e4dda2bf9ce11eb90e4a7ef2d
+  role: implementation
+  actor: N101
+candidate: 347678ad5dd28f0e4dda2bf9ce11eb90e4a7ef2d
+spec_digest: cd8eaab03caf31570befd4e0698552ec46b3d6eb7441ccdc4cc7e42119d6155d

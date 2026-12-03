@@ -1,0 +1,16 @@
+event_id: CAP-VAL-222b3b74839e-0
+execution_id: exec-val-M0-DIST-002
+work_unit_id: M0-DIST-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:c8ef25df1523d764a1a93c8712acde8efa2b27bd5ed1bb3468be6394da71ccfa
+command_class: deterministic
+sanitized_args:
+- sh scripts/test-install.sh
+args_digest: sha256:c138efc064657591679af5056c943f401ce2a49f2d299cb815d817f91814f877
+duration_ms: 589
+outcome: SUCCEEDED
+recorded_at: 1796332595

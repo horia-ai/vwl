@@ -1,0 +1,10 @@
+task: M0-SLOTS-002
+commit: a661f9247ffd1926574e4476109f36298c1e4b4e
+base: c03f929cdac6d52c0c4170a8019650759f943772
+commits:
+- sha: a661f9247ffd1926574e4476109f36298c1e4b4e
+  role: unit-test
+  actor: opencode
+candidate: a661f9247ffd1926574e4476109f36298c1e4b4e
+spec_digest: 454e74a43ccb4fba68a8638d68d5960a668aa54e2fbb5a4bfd134c6d76985042
+dependency_snapshot: sha256:67c124dc3077a6eb22ebfcbe354c3a29c4589c294fcbc27896a8bdcc220f9c2d

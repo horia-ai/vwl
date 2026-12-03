@@ -1,0 +1,5 @@
+id: M0-DIST-003
+objective: 'Two distributions from one source: prepare-dist script, support target baked per distribution, Artifactory internal publish, mirror script (#401?)'
+acceptance:
+- node scripts/test-prepare-dist.mjs
+base: c03f929cdac6d52c0c4170a8019650759f943772

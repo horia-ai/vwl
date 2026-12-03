@@ -1,0 +1,8 @@
+outcome_id: INC-c9ce126e860c
+service: verification-factory
+root_work_unit: M0-LOOP-001
+state: SUSPECT
+clocks:
+  detected_at: 1796330173
+node_states:
+  M0-LOOP-001: REPAIR_REQUIRED

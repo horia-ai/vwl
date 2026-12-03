@@ -1,0 +1,6 @@
+id: M0-DOCS-001
+objective: 'Docs sync for wiki v7.4/v7.5: wiki-llm coverage map, FEATURES.md, README quickstart, INSTALL variants, USAGE guide, llms.txt'
+acceptance:
+- grep -q 'v7.5' docs/wiki-llm/10-hardened-runtime-ledger-v6.5.md
+- test -f docs/USAGE.md
+base: 9e9ea960449e20e672f204f11e64aa5c75de6d85

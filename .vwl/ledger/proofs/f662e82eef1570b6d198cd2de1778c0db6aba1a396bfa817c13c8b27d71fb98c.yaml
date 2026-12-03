@@ -1,0 +1,47 @@
+subject: a24e89e96aa8af384c2f3e05fc10eba311716294
+type: work
+verdict: fail
+evidence:
+  command: vwl verify precommit
+  output: |
+    exit=1 timed_out=false duration_ms=118610 stdout_sha256=6dd62ef5816677e383985175313fcb9175fbb43d47e1651a20f4047352e3563f
+    packages/stripe-mcp
+    npm error workspace @vwl/stripe-mcp@0.1.0
+    npm error location /private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-14983-1796334671040071000/tree/packages/stripe-mcp
+    npm error command failed
+    npm error command sh -c vitest run
+
+    npm notice run @horia-ai/vwl@0.1.0 test
+    sh: vitest: command not found
+    npm error Lifecycle script `test` failed with error:
+    npm error code 127
+    npm error path /private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-14983-1796334671040071000/tree/packages/vwl
+    npm error workspace @horia-ai/vwl@0.1.0
+    npm error location /private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-14983-1796334671040071000/tree/packages/vwl
+    npm error command failed
+    npm error command sh -c vitest run
+
+    npm notice run @vwl/contracts@0.1.0 test
+    npm notice run if command -v forge >/dev/null 2>&1 || [ -x "$HOME/.config/.foundry/bin/forge" ]; then export PATH="$PATH:$HOME/.config/.foundry/bin"; forge test; else echo 'Foundry forge not found, skipping EVM differential tests'; fi
+        Stdout:  Compiling 6 files with Solc 0.8.24
+    Solc 0.8.24 finished in 335.64ms
+    Compiler run successful!
+
+    Ran 5 tests for test/DifferentialEconomics.t.sol:DifferentialEconomicsTest
+    [PASS] testDifferentialDepositAndConservation() (gas: 108822)
+    [PASS] testDifferentialLifecycleAndStateTransitions() (gas: 483062)
+    [PASS] testRevertOnDoubleSettlement() (gas: 364711)
+    [PASS] testRevertOnDuplicateReservation() (gas: 292221)
+    [PASS] testRevertOnInsufficientBudget() (gas: 98450)
+    Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 10.10ms (1.58ms CPU time)
+
+    Ran 1 test for test/DEXPoolIntegration.t.sol:DEXPoolIntegrationTest
+    [PASS] testInitialPriceRatio() (gas: 4601)
+    Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 10.16ms (646.92µs CPU time)
+
+    Ran 2 test suites in 15.20ms (20.26ms CPU time): 6 tests passed, 0 failed, 0 skipped (6 total tests)
+    Error: VerificationFailed("Pre-commit validator gates failed. Fix violations before committing.")
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

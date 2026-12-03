@@ -1,0 +1,16 @@
+event_id: CAP-VAL-8cfa7139ba86-1
+execution_id: exec-val-M0-SLOTS-002
+work_unit_id: M0-SLOTS-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:91eaa8a73e66d8d68c22ddb6ab0bdae1410cfa10426f1733d821de7caf8aea8d
+command_class: deterministic
+sanitized_args:
+- vwl verify precommit
+args_digest: sha256:11748005ac870bfc34b23e19b4f2be016a5d567ad73f553682bcdf5af43119e0
+duration_ms: 114120
+outcome: SUCCEEDED
+recorded_at: 1796335067

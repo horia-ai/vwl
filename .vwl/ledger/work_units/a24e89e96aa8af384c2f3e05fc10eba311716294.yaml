@@ -1,0 +1,24 @@
+task: M0-SLOTS-002
+commit: a24e89e96aa8af384c2f3e05fc10eba311716294
+base: c03f929cdac6d52c0c4170a8019650759f943772
+commits:
+- sha: f3dd8c379d0d89e1d4e506eb86252891b3854bb3
+  role: unit-test
+  actor: N101
+- sha: ef83f972c59c2bf0f2952301aabba1aec1a4d76b
+  role: implementation
+  actor: N101
+- sha: fc669bbf678b4ad3bf2f04020a54887e5ebde405
+  role: implementation
+  actor: N101
+- sha: a661f9247ffd1926574e4476109f36298c1e4b4e
+  role: implementation
+  actor: N101
+- sha: 10fc687b376b3b4e66117544324c7604cc133925
+  role: implementation
+  actor: N101
+- sha: a24e89e96aa8af384c2f3e05fc10eba311716294
+  role: implementation
+  actor: N101
+candidate: a24e89e96aa8af384c2f3e05fc10eba311716294
+spec_digest: 454e74a43ccb4fba68a8638d68d5960a668aa54e2fbb5a4bfd134c6d76985042

@@ -1,0 +1,5 @@
+id: M0-EXTLEDGER-001
+objective: Namespaced ledger extensions with encrypted private payloads and opaque replay (#380, v7.5 499-511)
+acceptance:
+- cargo test -p vwl-core --test m0_ledger_extensions_tests
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

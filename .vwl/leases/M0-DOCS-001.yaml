@@ -1,0 +1,6 @@
+slot_id: M0-DOCS-001
+slot_kind: WORK_UNIT
+owner_node_id: N101
+fencing_token: 1
+acquired_at: 1796331370
+released: false

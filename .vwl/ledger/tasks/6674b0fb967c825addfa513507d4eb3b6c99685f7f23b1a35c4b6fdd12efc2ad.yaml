@@ -1,0 +1,6 @@
+id: REPAIR-INC-a24e89e96aa8
+objective: 'Roll-forward repair for incident INC-a24e89e96aa8 (Root WU: M0-SLOTS-002)'
+acceptance:
+- cargo test --workspace
+- vwl verify precommit
+base: c03f929cdac6d52c0c4170a8019650759f943772

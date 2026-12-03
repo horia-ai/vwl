@@ -1,0 +1,59 @@
+subject: c9ce126e860c45b480300a693e3980bb326eba83
+type: work
+verdict: fail
+evidence:
+  command: vwl verify precommit
+  output: |
+    exit=1 timed_out=false duration_ms=74699 stdout_sha256=79943a99716ea85ea32651cca8f2ee6671847695d540aec0fbfc63dd825fa61f
+    g into a hard
+    npm error
+    npm error   --dangerously-allow-all-scripts
+    npm error     If `true`, bypass the `allowScripts` policy entirely and run every
+    npm error
+    npm error   --audit
+    npm error     When "true" submit audit reports alongside the current npm command to the
+    npm error
+    npm error   --bin-links
+    npm error     Tells npm to create symlinks (or `.cmd` shims on Windows) for package
+    npm error
+    npm error   --fund
+    npm error     When "true" displays the message at the end of each `npm install`
+    npm error
+    npm error   --dry-run
+    npm error     Indicates that you don't want npm to make any changes and that it should
+    npm error
+    npm error   -w|--workspace
+    npm error     Enable running a command in the context of the configured workspaces of the
+    npm error
+    npm error   --workspaces
+    npm error     Set to true to run the command in the context of **all** configured
+    npm error
+    npm error   --include-workspace-root
+    npm error     Include the workspace root when workspaces are enabled for a command.
+    npm error
+    npm error   --install-links
+    npm error     When set file: protocol dependencies will be packed and installed as
+    npm error
+    npm error
+    npm error aliases: clean-install, ic, install-clean, isntall-clean
+    npm error
+    npm error Run "npm help ci" for more info
+    npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-03T20_35_28_012Z-debug-0.log
+      Decision Engine Outcome: Pending (reason: Required proof Work has not passed)
+      [Runner] Deterministic Decision: Pending (Required proof Work has not passed)
+      [Telemetry] ExecutionRecipe recorded: RCPT-VAL-0454dd0def0f (0 CapabilityUse events)
+
+
+
+    failures:
+        test_cli_spec_writer_and_role_nodes
+        test_cli_verifier_roll_forward_auto_repair
+        test_cli_worker_run_and_tui_render
+        test_cli_worker_verifier_runs_real_acceptance_on_candidate
+
+    test result: FAILED. 64 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.73s
+    Error: VerificationFailed("Pre-commit validator gates failed. Fix violations before committing.")
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

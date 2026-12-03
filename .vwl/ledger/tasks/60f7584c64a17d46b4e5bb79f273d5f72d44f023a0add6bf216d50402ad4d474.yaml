@@ -1,0 +1,5 @@
+id: M0-KIT-001
+objective: Mandatory project kit, vwl install status, vwl capabilities, doctor severities (#379, v7.5 488-493/522-525)
+acceptance:
+- cargo test -p vwl-cli test_cli_install_status_capabilities_and_kit_tamper_detection
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

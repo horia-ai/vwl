@@ -1,0 +1,5 @@
+id: D0-DOGFOOD-001
+objective: D0 dogfood/harden phase umbrella (#369, v7.3 430-432)
+acceptance:
+- vwl demo wow
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

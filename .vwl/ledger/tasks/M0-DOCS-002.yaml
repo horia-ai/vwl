@@ -1,0 +1,5 @@
+id: M0-DOCS-002
+objective: 'Docs for v7.6: GETTING-STARTED (clone/install/use step by step), MIGRATION (repo move and /report), wiki-llm section 22, FEATURES'
+acceptance:
+- test -f docs/GETTING-STARTED.md
+base: 16702cf14785d6fa3ae452122d3bda95b69b5f9e
