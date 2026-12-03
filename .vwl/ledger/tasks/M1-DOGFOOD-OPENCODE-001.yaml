@@ -1,0 +1,6 @@
+id: M1-DOGFOOD-OPENCODE-001
+objective: 'Install VWL into OpenCode (#310): committed .opencode agents/commands/skills/MCP from vwl harness refresh, user-level install doc and runbook'
+acceptance:
+- cargo test -p vwl-cli test_cli_harness_refresh_idempotent_merge_and_isolation
+- vwl verify precommit
+base: 8b63c63c4e4a6ab3ae28c1048f13f8c8d51b24f6

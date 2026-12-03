@@ -3445,3 +3445,110 @@ fn test_cli_codex_harness_preflight_and_spawn() {
         .join(".agents/skills/tdd-mutation-testing/SKILL.md")
         .exists());
 }
+
+#[test]
+fn test_cli_node_keys_backup_restore_roundtrip() {
+    let temp = tempdir().unwrap();
+    let home = tempdir().unwrap();
+    let repo = temp.path();
+    let git = |args: &[&str]| {
+        assert!(Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .status()
+            .unwrap()
+            .success());
+    };
+    git(&["init", "-q"]);
+    git(&["config", "user.email", "t@example.com"]);
+    git(&["config", "user.name", "t"]);
+    fs::write(repo.join(".gitignore"), "*.key\n").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "init"]);
+
+    let vwl = |args: &[&str], home: &std::path::Path, dir: &std::path::Path| {
+        Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(dir)
+            .env("VWL_HOME", home)
+            .env("VWL_BACKUP_PASSPHRASE", "correct horse battery")
+            .output()
+            .unwrap()
+    };
+    let init = vwl(
+        &[
+            "node",
+            "init",
+            "--role",
+            "developer",
+            "--name",
+            "T",
+            "--alias",
+            "N1",
+        ],
+        home.path(),
+        repo,
+    );
+    assert!(
+        init.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init.stderr)
+    );
+
+    let status = vwl(&["node", "keys", "status"], home.path(), repo);
+    let status_out = String::from_utf8_lossy(&status.stdout);
+    assert!(status.status.success());
+    assert!(status_out.contains("[key-home]"), "{}", status_out);
+    assert!(!status_out.contains("[repo-only]"), "{}", status_out);
+
+    let bundle = temp.path().join("keys.vwlbackup");
+    let backup = vwl(
+        &["node", "keys", "backup", "--out", bundle.to_str().unwrap()],
+        home.path(),
+        repo,
+    );
+    assert!(
+        backup.status.success(),
+        "{}",
+        String::from_utf8_lossy(&backup.stderr)
+    );
+    let sig_before = vwl(&["node", "sign", "payload"], home.path(), repo);
+    assert!(sig_before.status.success());
+
+    // New machine: fresh clone, empty key home; signing fails until keys are restored.
+    let clone = home.path().join("clone");
+    assert!(Command::new("git")
+        .args([
+            "clone",
+            "-q",
+            repo.to_str().unwrap(),
+            clone.to_str().unwrap()
+        ])
+        .env_remove("GIT_DIR")
+        .status()
+        .unwrap()
+        .success());
+    let new_home = tempdir().unwrap();
+    assert!(!vwl(&["node", "sign", "payload"], new_home.path(), &clone)
+        .status
+        .success());
+    let restore = vwl(
+        &["node", "keys", "restore", bundle.to_str().unwrap()],
+        new_home.path(),
+        &clone,
+    );
+    assert!(
+        restore.status.success(),
+        "{}",
+        String::from_utf8_lossy(&restore.stderr)
+    );
+    let sig_after = vwl(&["node", "sign", "payload"], new_home.path(), &clone);
+    assert!(
+        sig_after.status.success(),
+        "{}",
+        String::from_utf8_lossy(&sig_after.stderr)
+    );
+    assert_eq!(sig_before.stdout, sig_after.stdout);
+}

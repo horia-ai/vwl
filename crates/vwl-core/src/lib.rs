@@ -17,6 +17,7 @@ pub mod harness_refresh;
 pub mod identity;
 pub mod incident;
 pub mod independent_verifier;
+pub mod key_custody;
 pub mod ledger;
 pub mod market;
 pub mod observability;

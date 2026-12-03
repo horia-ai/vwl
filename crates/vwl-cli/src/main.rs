@@ -1077,6 +1077,21 @@ enum WorkUnitCommands {
 }
 
 #[derive(Subcommand, Debug, Clone)]
+enum KeysCommands {
+    /// Show where node keys live (key home vs repository) and backup/recovery risks
+    Status,
+    /// Copy repository-local node keys into the permanent per-user key home
+    Migrate,
+    /// Write a passphrase-encrypted key backup (passphrase from VWL_BACKUP_PASSPHRASE)
+    Backup {
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Restore keys from an encrypted backup into the key home (never overwrites existing keys)
+    Restore { file: PathBuf },
+}
+
+#[derive(Subcommand, Debug, Clone)]
 enum WalletCommands {
     /// View node wallet balance, liquid WORK, vesting schedule, and project escrows
     Show,
@@ -1215,6 +1230,11 @@ enum BranchCommands {
 
 #[derive(Subcommand)]
 enum NodeCommands {
+    /// Permanent per-user node key custody: status, migrate into the key home, encrypted backup/restore
+    Keys {
+        #[command(subcommand)]
+        cmd: KeysCommands,
+    },
     /// Initialize Ed25519/X25519 node identity and credentials in .vwl/nodes/ and .vwl/identity/
     Init {
         #[arg(long, default_value = "developer")]
@@ -1744,6 +1764,13 @@ fn main() -> Result<()> {
                 for w in &report.warnings {
                     println!("  [WARN] {}", w);
                 }
+                for w in vwl_core::key_custody::key_status(&repo_root)
+                    .warnings
+                    .iter()
+                    .filter(|w| w.contains("only in the repository") || w.contains("disabled"))
+                {
+                    println!("  [WARN] key custody: {}", w);
+                }
                 println!("\n{}", report.status.label());
             }
             if report.status != DoctorStatus::ReadyForGovernedWork {
@@ -2246,6 +2273,11 @@ fn main() -> Result<()> {
                     fs::create_dir_all(&identity_dir)?;
                     let keypair = NodeKeypair::generate();
                     fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+                    let _ = vwl_core::key_custody::mirror_to_key_home(
+                        &repo_root,
+                        "identity/node.key",
+                        keypair.to_hex().as_bytes(),
+                    );
                     let now = get_now_secs();
                     let credential =
                         NodeCredential::new(&keypair, "developer", "DeveloperNode", now);
@@ -3908,6 +3940,11 @@ fn main() -> Result<()> {
                     fs::create_dir_all(&identity_dir)?;
                     let kp = registry.load_keypair(&profile.node_id)?;
                     fs::write(identity_dir.join("node.key"), kp.to_hex())?;
+                    let _ = vwl_core::key_custody::mirror_to_key_home(
+                        &repo_root,
+                        "identity/node.key",
+                        kp.to_hex().as_bytes(),
+                    );
                     let legacy_cred = NodeCredential::new(&kp, mode.as_str(), &name, now);
                     let cred_yaml = serde_yaml::to_string(&legacy_cred)
                         .map_err(|e| VwlError::SerializationError(e.to_string()))?;
@@ -3926,6 +3963,11 @@ fn main() -> Result<()> {
                 println!("  Signing Pub:  {}", profile.signing_public_key);
                 println!("  Encrypt Pub:  {}", profile.encryption_public_key);
                 println!("  Name:         {}", profile.display_name);
+            }
+
+            NodeCommands::Keys { cmd } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                handle_node_keys(&repo_root, cmd)?;
             }
 
             NodeCommands::List => {
@@ -5125,6 +5167,11 @@ fn handle_bootstrap(
         fs::create_dir_all(&identity_dir)?;
         let keypair = NodeKeypair::generate();
         fs::write(&key_path, keypair.to_hex())?;
+        let _ = vwl_core::key_custody::mirror_to_key_home(
+            repo_root,
+            "identity/node.key",
+            keypair.to_hex().as_bytes(),
+        );
         let now = get_now_secs();
         let credential = NodeCredential::new(&keypair, "developer", "DeveloperNode", now);
         let cred_yaml = serde_yaml::to_string(&credential)
@@ -6305,6 +6352,11 @@ fn handle_verifier_mode(
         fs::create_dir_all(&identity_dir)?;
         let keypair = NodeKeypair::generate();
         fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+        let _ = vwl_core::key_custody::mirror_to_key_home(
+            repo_root,
+            "identity/node.key",
+            keypair.to_hex().as_bytes(),
+        );
         let now = get_now_secs();
         let credential = NodeCredential::new(&keypair, "verifier", "VerifierNode", now);
         let cred_yaml = serde_yaml::to_string(&credential)
@@ -7806,18 +7858,64 @@ fn record_cli_provenance(
     Ok(())
 }
 
-/// Local legacy node key, falling back to the main checkout when running in a linked worktree
-/// (private keys are gitignored and therefore absent from worktrees).
+/// Legacy node key: permanent key home first, then the repository, then the main checkout
+/// (private keys are gitignored and therefore absent from linked worktrees and fresh clones).
 fn resolve_node_key_path(repo_root: &Path) -> PathBuf {
-    let local = repo_root.join(".vwl").join("identity").join("node.key");
-    if local.exists() {
-        return local;
-    }
-    if let Ok(main) = GitInspector::main_checkout_root(repo_root) {
-        let shared = main.join(".vwl").join("identity").join("node.key");
-        if shared.exists() {
-            return shared;
+    vwl_core::key_custody::find_key(repo_root, "identity/node.key")
+        .unwrap_or_else(|| repo_root.join(".vwl").join("identity").join("node.key"))
+}
+
+fn handle_node_keys(repo_root: &Path, cmd: KeysCommands) -> Result<()> {
+    use vwl_core::key_custody as kc;
+    let passphrase = || {
+        std::env::var("VWL_BACKUP_PASSPHRASE").map_err(|_| {
+            VwlError::InvalidTask(
+                "Set VWL_BACKUP_PASSPHRASE (>= 8 chars); passphrases are never taken on the command line"
+                    .to_string(),
+            )
+        })
+    };
+    match cmd {
+        KeysCommands::Status => {
+            let report = kc::key_status(repo_root);
+            println!("=== [VWL NODE KEY CUSTODY] ===");
+            println!("  Project key id: {}", report.project_id);
+            println!(
+                "  Key home:       {}",
+                report.key_home.as_deref().unwrap_or("(disabled)")
+            );
+            for e in &report.entries {
+                let loc = if e.in_key_home {
+                    "key-home"
+                } else {
+                    "repo-only"
+                };
+                println!("  [{}] {}", loc, e.rel_path);
+            }
+            for w in &report.warnings {
+                println!("  ! {}", w);
+            }
+        }
+        KeysCommands::Migrate => {
+            let migrated = kc::migrate_to_key_home(repo_root)?;
+            println!("Migrated {} key file(s) into the key home", migrated.len());
+            for m in migrated {
+                println!("  {}", m);
+            }
+        }
+        KeysCommands::Backup { out } => {
+            let n = kc::backup_keys(repo_root, &passphrase()?, &out)?;
+            println!(
+                "Encrypted backup of {} key file(s) written to {}",
+                n,
+                out.display()
+            );
+            println!("Store it offline; VWL cannot recover keys without it.");
+        }
+        KeysCommands::Restore { file } => {
+            let restored = kc::restore_keys(repo_root, &passphrase()?, &file)?;
+            println!("Restored {} key file(s) into the key home", restored.len());
         }
     }
-    local
+    Ok(())
 }
