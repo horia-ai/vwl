@@ -1,0 +1,5 @@
+docs_dir: docs
+namespace: vwl
+projection_path: docs/vwl/data/projection.json
+parity_digest: sha256:bfb9c6b9347059f7a7a5175fbd5f4044f9f663b7ba87b059580c7573ff086004
+installed_at: 1796295457

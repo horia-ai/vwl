@@ -4,7 +4,7 @@ This document tracks what is **actually built and tested** on disk right now ver
 
 ---
 
-## ✅ Built & Verified (`B0–B5` + Early `M0`)
+## ✅ Built & Verified (`B0–B5` + `M0`)
 
 ### Bootstrap Foundations (`B0–B5`, Closed Issues `#248–#264`, `#283–#286`, `#289`)
 - **Core Git & Proof-Carrying Task DAG (`vwl-core`)**:
@@ -31,26 +31,37 @@ This document tracks what is **actually built and tested** on disk right now ver
   - Multi-harness skill installer (`vwl skill list|install` across `.vwl`, `.opencode`, `.claude`, `.gemini`, `.github/copilot-instructions.md`) — 15 built-in skills.
   - End-to-end B5 self-hosting proof test (`crates/vwl-core/tests/b5_selfhost_e2e_tests.rs`).
 
-### Early `M0 — Trustworthy WOW Proof` (Implemented & Ledger-Confirmed)
+### `M0 — Trustworthy WOW Proof` (Implemented & Ledger-Confirmed, `#265–#268`, `#287`, `#290`, `#291`, `#295`, `#299`)
 - **`M0-TELEM-001` (`#299`, Confirmed)**:
   - `ExecutionRecipe` & secret-safe `CapabilityUse` DTOs (`TelemetryStore`, redacting Bearer/API keys/`SECRET=`/`TOKEN=` patterns and storing `"unknown"` when provider tokens/cost are unavailable).
   - Zero-backend ledger-derived `TelemetryProjector` & `vwl metrics [all|node|wu|skill|mcp|tool|model|roleplan] [--json]` strictly enforcing `USED_IN` / `ASSOCIATED_WITH` (`ASSOCIATION_ONLY_NOT_CAUSATION`).
   - `npx` launcher binary SHA-256 & `--version` verification (`inspectVwlBinary`, `verifyBinaryContract`, `vwl --npx-info` in `packages/vwl/bin/vwl.js`).
 - **`M0-CRYPTO-001` (`#287`, Confirmed)**:
   - Multi-Node `PdkEpochManager` Git `KeyEnvelope` distribution, epoch rotation (`PDK-N -> PDK-(N+1)`) excluding revoked Nodes from future epochs while keeping prior epoch decryption, `OrgRecovery` key-loss drill, and signing/encryption domain separation checks.
-  - Non-destructive declarative GitHub IaC planner & applier (`vwl github plan` / `vwl github apply`) classifying `KEEP / ADOPT / EXTEND / CONFLICT / CREATE` without overwriting conflicts, plus drift detection.
+  - Non-destructive declarative GitHub IaC planner & applier (`vwl github plan` / `vwl github apply`, including `--live` REST API mode for labels & rulesets) classifying `KEEP / ADOPT / EXTEND / CONFLICT / CREATE` without overwriting conflicts, plus drift detection.
+- **`M0-EXT-001` (`#267`, Confirmed)**:
+  - Signed base `RolePlan` policy packages (`spec/default`, `developer/default`, `validator/default`) verified via `PolicyPackageRegistry`, monotonic `ProjectPolicyExtensionConfig` enforcement blocking weakening of mandatory base steps, and `DoctorEngine` diagnostics for token scope least-privilege & recovery key custody.
+- **`M0-AUTO-001` (`#265`, Confirmed)**:
+  - Decoupled local Node autonomy (`vwl node autonomy <node> <manual|autonomous|paused>`, `vwl node run`) converging on segregated `TypedQueueStore` + atomic `ClaimLeaseStore` CAS without affecting cryptographic eligibility.
+  - Hardened `GithubEventIngress` deduplicating webhook + poller deliveries, suppressing `vwl-bot` self-loops unless `DerivedIntent`, and resuming `Waiting` `EscalationEngine` questions from `vwl:needs-human` comments, plus `DoctorEngine` GitHub projection drift warnings.
+- **`M0-REG-001` (`#290`, Confirmed)**:
+  - `RegressionValidator` causal-tree search running strictly in isolated temporary `git worktree` sandboxes (`GitWorktreeProbeEvaluator`) — never mutating canonical Git refs (`agent-main`).
+  - Precondition-checked `PASS` isolated subtree pruning (`FLAKY` / `DEPENDENCY_INVALID` / `PROBE_INVALID` never prune), leaf attribution (`INTRODUCED` / `CONTRIBUTED`), dependency- & shared-file-prioritized `COMPOSITION_INTERACTION` detection within probe budget (`UNKNOWN` on exhaustion), and tamper-evident `RegressionAttributionProof` persisted in `.vwl/ledger/regressions/` (`vwl regression analyze|list|show`).
+- **`M0-OBS-001` (`#291`, Confirmed)**:
+  - Role-scoped customer ledger projections (`vwl ledger`, `vwl audit`, `vwl why <commit>`) separating `OrgOwner`/`OrgAdmin`/`ProjectAdmin`/`ProjectAuditor`/`NodeOperator`/`Node` vs zero-authority `VendorSupport` while preserving access across hot/cold `RoleWorkLedgerStore` archival.
+  - Object-scoped zero-backend causal-slice `/support` bundles (`vwl support <object> --level diagnostic|evidence|source --approve`) enforcing secret redaction, sensitive path exclusion, and explicit customer approval before export.
+- **`M0-PAGES-001` (`#295`, Confirmed)**:
+  - Non-destructive additive Repo Pages installer (`vwl pages install --namespace vwl`, `vwl pages sync`, `vwl pages status`) preserving existing customer `docs/` while serving parity-digested read-only projections (`/vwl/`).
+  - Read-only localhost prototype bridge (`PagesBridge::handle_request`, `vwl pages bridge-query`) blocking all non-GET mutations (`405 PAGES_CANNOT_MUTATE_CANONICAL_AUTHORITY`), CSRF/Origin checks, `vwl login` capability mapping without storing raw tokens/PDKs, and `DoctorEngine` `PAGES_PROJECTION_DRIFT` checks.
+- **`M0-ADV-001` (`#266`, Confirmed)**:
+  - Comprehensive 8-vector adversarial integration suite (`crates/vwl-core/tests/m0_adv_tests.rs`): blocking bare PASS assertions, stale/missing/replayed/tampered `ExecutionReceipt`s, tampered encrypted `RuntimeLedgerStore` segments, ungrounded `SemanticProof`s, stale `ClaimLease` fencing tokens across simulated `SIGKILL` replacement recovery, sandbox out-of-worktree escapes, and GitHub/Pages authority bypass attempts.
+- **`M0-DEMO-001` (`#268`, In Final Verification)**:
+  - Complete M0 External WOW end-to-end proof (`crates/vwl-core/tests/m0_demo_tests.rs`): fresh repo bootstrap (`READY_FOR_GOVERNED_WORK`, zero M1–M6 external dependencies) -> Issue #101 -> Triage -> Escalation -> Human comment resume -> Parallel Devs -> Bad candidate refused -> Repair verified with RED/GREEN/REFACTOR receipts -> Linear `agent-main` CAS + `STALE_PARENT` recovery -> Regression attribution -> Telemetry `/metrics` + `/ledger` + `/why` + `/vwl/` Pages parity -> bare clone `vwl replay` reconstruction.
 
 ---
 
-## 🚧 Ongoing in `M0 — Trustworthy WOW Proof`
-Tracked on [GitHub Project #1](https://github.com/orgs/horia-ai/projects/1) under milestone `M0 — Trustworthy WOW Proof`:
-- **`M0-EXT-001` (`#267`)**: Signed base RolePlan policy packages (`spec/default`, `developer/default`, `validator/default`), monotonic Project extension rejection on weakening, `vwl doctor` token scope & recovery custody warnings.
-- **`M0-AUTO-001` (`#265`)**: Multi-Node single-host autonomous execution (`vwl node run`), manual/autonomous queue convergence, GitHub `vwl:needs-human` comment escalation polling, webhook/poll deduplication, self-loop suppression.
-- **`M0-REG-001` (`#290`)**: Hierarchical causal-tree `Validator:Regression` engine in isolated sandboxes (`PASS` subtree pruning, leaf attribution, `COMPOSITION_INTERACTION` detection, `RegressionAttributionProof`).
-- **`M0-OBS-001` (`#291`)**: Customer ledger projections (`vwl ledger`, `vwl audit`, `vwl why <commit>`) with role-scoped visibility + zero-backend causal-slice `/support` redaction bundles.
-- **`M0-PAGES-001` (`#295`)**: Additive `/vwl/` Repo Pages projection template, read-only local bridge, `vwl login` (`GitHubPrincipal` capability filtering), CLI/Pages deterministic parity.
-- **`M0-ADV-001` (`#266`)**: Automated M0 Adversarial Attack & Recovery suite (8 security/recovery vectors).
-- **`M0-DEMO-001` (`#268`)**: Complete M0 External WOW live proof walkthrough (with zero blockchain/licensing/Stripe/`WORK`/Org ACL prerequisites).
+## 🚧 Ongoing in `M0`
+*All M0 issues (`#265–#268`, `#287`, `#290`, `#291`, `#295`, `#299`) are implemented and verified under `.vwl/ledger/`, closing into `main` cleanly.*
 
 ---
 

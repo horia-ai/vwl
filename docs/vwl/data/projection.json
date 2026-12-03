@@ -1,0 +1,1959 @@
+{
+  "schema_epoch": 1,
+  "template_version": "vwl-pages-m0-v1",
+  "read_only": true,
+  "authority_notice": "Pages is demonstrably non-authoritative: static UI cannot mutate VWL work/decisions directly.",
+  "telemetry_notice": "ASSOCIATION_ONLY_NOT_CAUSATION",
+  "repo_name": "/Users/trifan/DEVELOPMENT/vwl",
+  "canonical_head": "f89798a68ad708481aacaa0209d27d4e249af6d3",
+  "parity_digest": "sha256:bfb9c6b9347059f7a7a5175fbd5f4044f9f663b7ba87b059580c7573ff086004",
+  "work_units": [
+    {
+      "work_unit_id": "B0-AUTH-001",
+      "objective": "Implement authenticated tamper-detectable ledger segment chain verification during ReplayEngine::replay (#249)",
+      "base_commit": "base_root",
+      "candidate_commit": "373ff2e41408044811e83eaf0272fcb3d460a3e0",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B0-AUTH-001",
+          "status": "ADMITTED",
+          "detail": "Implement authenticated tamper-detectable ledger segment chain verification during ReplayEngine::replay (#249)",
+          "digest": "d5e2753cf772f6c0b47260e603f278625b2c9da8113b486e23761355d363da63"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "373ff2e41408044811e83eaf0272fcb3d460a3e0",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "373ff2e41408044811e83eaf0272fcb3d460a3e0"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "373ff2e41408044811e83eaf0272fcb3d460a3e0",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "373ff2e41408044811e83eaf0272fcb3d460a3e0"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B0-CRYPTO-001",
+      "objective": "Implement domain-separated key hierarchy (signing/encryption/recovery), Project Data Keys (PDK), and KeyEnvelopes (#283)",
+      "base_commit": "base_root",
+      "candidate_commit": "c6ea6844b3b487cf580bd49a59bfcbf57c18ed20",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B0-CRYPTO-001",
+          "status": "ADMITTED",
+          "detail": "Implement domain-separated key hierarchy (signing/encryption/recovery), Project Data Keys (PDK), and KeyEnvelopes (#283)",
+          "digest": "9ff22f63eb136ce0fe47e73aa9bd1a881d07a75af9e3189bdb40cc9ca90ed0e5"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "c6ea6844b3b487cf580bd49a59bfcbf57c18ed20",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "c6ea6844b3b487cf580bd49a59bfcbf57c18ed20"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "c6ea6844b3b487cf580bd49a59bfcbf57c18ed20",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "c6ea6844b3b487cf580bd49a59bfcbf57c18ed20"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B0-PROF-001",
+      "objective": "Implement ProtocolProfile bootstrap record, CryptoSuite pinning, and pre-claim compatibility evaluation (#248)",
+      "base_commit": "base_root",
+      "candidate_commit": "4edf6c1d46d34b39b070ff9b3085dbfee8947caf",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B0-PROF-001",
+          "status": "ADMITTED",
+          "detail": "Implement ProtocolProfile bootstrap record, CryptoSuite pinning, and pre-claim compatibility evaluation (#248)",
+          "digest": "174c4cec0460cc739bf6a669433fbc5bd73985adf35504fc90d458b99c11a138"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "4edf6c1d46d34b39b070ff9b3085dbfee8947caf",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "4edf6c1d46d34b39b070ff9b3085dbfee8947caf"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "4edf6c1d46d34b39b070ff9b3085dbfee8947caf",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "4edf6c1d46d34b39b070ff9b3085dbfee8947caf"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B0-SEG-001",
+      "objective": "Implement segmented AEAD encrypted runtime ledger, compression-before-encryption, checkpoints, and crash-safe tail replay (#284)",
+      "base_commit": "base_root",
+      "candidate_commit": "0a454e596c34df131d67f4a6173cdce0da464927",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B0-SEG-001",
+          "status": "ADMITTED",
+          "detail": "Implement segmented AEAD encrypted runtime ledger, compression-before-encryption, checkpoints, and crash-safe tail replay (#284)",
+          "digest": "1cbe81be143bbca27ef621d12ee09500e25411014d45704e5fe32e5353e53b39"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "0a454e596c34df131d67f4a6173cdce0da464927",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "0a454e596c34df131d67f4a6173cdce0da464927"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "0a454e596c34df131d67f4a6173cdce0da464927",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "0a454e596c34df131d67f4a6173cdce0da464927"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B1-CLAIM-001",
+      "objective": "Implement atomic ClaimLease with CAS acquisition, monotonic fencing tokens, lease expiration, and stale-fence rejection (#252)",
+      "base_commit": "base_root",
+      "candidate_commit": "564339404023c187e1aa061872a731c101a3bd09",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B1-CLAIM-001",
+          "status": "ADMITTED",
+          "detail": "Implement atomic ClaimLease with CAS acquisition, monotonic fencing tokens, lease expiration, and stale-fence rejection (#252)",
+          "digest": "89f8b44749b5d6f6d633129eb45e2868bd2a54cabeb5a9f88f7e56010ec19c3c"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "564339404023c187e1aa061872a731c101a3bd09",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "564339404023c187e1aa061872a731c101a3bd09"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "564339404023c187e1aa061872a731c101a3bd09",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "564339404023c187e1aa061872a731c101a3bd09"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B1-QUEUE-001",
+      "objective": "Implement typed provenance, segregated queues (Triage/Spec/Work/Validation/Repair/Human), and loop-prevention ingestion (#251)",
+      "base_commit": "base_root",
+      "candidate_commit": "2b6368f016d30e853bbe995ba9f8612bbc0c01c9",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B1-QUEUE-001",
+          "status": "ADMITTED",
+          "detail": "Implement typed provenance, segregated queues (Triage/Spec/Work/Validation/Repair/Human), and loop-prevention ingestion (#251)",
+          "digest": "a9c3466ebe450e0ec89b9f927c032523ca4e7e4b28b7e0163855ae1534c31db4"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "2b6368f016d30e853bbe995ba9f8612bbc0c01c9",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "2b6368f016d30e853bbe995ba9f8612bbc0c01c9"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "2b6368f016d30e853bbe995ba9f8612bbc0c01c9",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "2b6368f016d30e853bbe995ba9f8612bbc0c01c9"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B1-TAX-001",
+      "objective": "Implement Canonical Node/Mode/Role/Execution taxonomy, multi-node resolution, and ExecutionIdentity binding in vwl-core and vwl-cli (#250)",
+      "base_commit": "base_root",
+      "candidate_commit": "1129f49de28d5db34157ec6fc2f6f0fb17f4cfa9",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B1-TAX-001",
+          "status": "ADMITTED",
+          "detail": "Implement Canonical Node/Mode/Role/Execution taxonomy, multi-node resolution, and ExecutionIdentity binding in vwl-core and vwl-cli (#250)",
+          "digest": "51be2304ef80ab1c7edc24830e6450516213c50ef408ddbd6eca8e8cb59e93a2"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "1129f49de28d5db34157ec6fc2f6f0fb17f4cfa9",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "1129f49de28d5db34157ec6fc2f6f0fb17f4cfa9"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "1129f49de28d5db34157ec6fc2f6f0fb17f4cfa9",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "1129f49de28d5db34157ec6fc2f6f0fb17f4cfa9"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B2-CTX-001",
+      "objective": "Implement ContextBuilder keeping PDK strictly in memory and emitting role-scoped projections omitting PDK and held-out cases (#285)",
+      "base_commit": "base_root",
+      "candidate_commit": "29897f6175720735250e54504981d340f6303c01",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B2-CTX-001",
+          "status": "ADMITTED",
+          "detail": "Implement ContextBuilder keeping PDK strictly in memory and emitting role-scoped projections omitting PDK and held-out cases (#285)",
+          "digest": "2c56f7f711f8d58a0a96059a6b01e36fcfab6b6158bcea351540d6575e42ac32"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "29897f6175720735250e54504981d340f6303c01",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "29897f6175720735250e54504981d340f6303c01"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "29897f6175720735250e54504981d340f6303c01",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "29897f6175720735250e54504981d340f6303c01"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B2-PROV-001",
+      "objective": "Implement HarnessCapabilityMatrix, AIExecutionProvenance with UNKNOWN fallback, and OpenCode+Gemini adapter wiring (#254)",
+      "base_commit": "base_root",
+      "candidate_commit": "f1e0ed1be51dd43e13864f615718a7d1990287b7",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B2-PROV-001",
+          "status": "ADMITTED",
+          "detail": "Implement HarnessCapabilityMatrix, AIExecutionProvenance with UNKNOWN fallback, and OpenCode+Gemini adapter wiring (#254)",
+          "digest": "a6f2d0f7bb1370954ca97bbae36e26ce3510ac426e22b416c24d9f305ae946f7"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "f1e0ed1be51dd43e13864f615718a7d1990287b7",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "f1e0ed1be51dd43e13864f615718a7d1990287b7"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "f1e0ed1be51dd43e13864f615718a7d1990287b7",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "f1e0ed1be51dd43e13864f615718a7d1990287b7"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B2-SANDBOX-001",
+      "objective": "Implement SandboxProfile worktree boundary enforcement, GH_TOKEN scrubbing, and pre/post-gate tree digest verification (#255)",
+      "base_commit": "base_root",
+      "candidate_commit": "87be8fbb913c23c3e1c837cb93aef8c663d29a29",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B2-SANDBOX-001",
+          "status": "ADMITTED",
+          "detail": "Implement SandboxProfile worktree boundary enforcement, GH_TOKEN scrubbing, and pre/post-gate tree digest verification (#255)",
+          "digest": "ff0a1e7e60ce35ae0c0efbcbd68650fa66721439bc23794c06f7b061f5948586"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "87be8fbb913c23c3e1c837cb93aef8c663d29a29",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "87be8fbb913c23c3e1c837cb93aef8c663d29a29"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "87be8fbb913c23c3e1c837cb93aef8c663d29a29",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "87be8fbb913c23c3e1c837cb93aef8c663d29a29"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B2-SUP-001",
+      "objective": "Implement VWL Execution Supervisor and tamper-evident signed ExecutionReceipts recording passed and RESULT_FAILURE runs (#253)",
+      "base_commit": "base_root",
+      "candidate_commit": "e2672f061238d06ebfd11df0658ff9a470f12232",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B2-SUP-001",
+          "status": "ADMITTED",
+          "detail": "Implement VWL Execution Supervisor and tamper-evident signed ExecutionReceipts recording passed and RESULT_FAILURE runs (#253)",
+          "digest": "ce0ba013939ab9c26a6da9015ce2608b19a27e5fb595bd4cab0687d94dc44759"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "e2672f061238d06ebfd11df0658ff9a470f12232",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "e2672f061238d06ebfd11df0658ff9a470f12232"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "e2672f061238d06ebfd11df0658ff9a470f12232",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "e2672f061238d06ebfd11df0658ff9a470f12232"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B3-INDEP-001",
+      "objective": "Implement separate IndependentVerifier recomputation path and golden cross-test vectors (#258)",
+      "base_commit": "base_root",
+      "candidate_commit": "fe77f3a1e85c033a3d7e961024f91d0e26f8a3bf",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B3-INDEP-001",
+          "status": "ADMITTED",
+          "detail": "Implement separate IndependentVerifier recomputation path and golden cross-test vectors (#258)",
+          "digest": "15bd856b4c959b3e658c3e9cabc8b63ad16d5a8a16b7c985db5a2d95069257e5"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "fe77f3a1e85c033a3d7e961024f91d0e26f8a3bf",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "fe77f3a1e85c033a3d7e961024f91d0e26f8a3bf"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "fe77f3a1e85c033a3d7e961024f91d0e26f8a3bf",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "fe77f3a1e85c033a3d7e961024f91d0e26f8a3bf"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B3-PLAN-001",
+      "objective": "Implement canonical base RolePlans, RoleWorkLedger, WaiverRecord, and LedgerVerifier integrated with DecisionEngine (#257)",
+      "base_commit": "base_root",
+      "candidate_commit": "7e737ef356a16e3139f9889aabc9e8326b49c16e",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B3-PLAN-001",
+          "status": "ADMITTED",
+          "detail": "Implement canonical base RolePlans, RoleWorkLedger, WaiverRecord, and LedgerVerifier integrated with DecisionEngine (#257)",
+          "digest": "1f8d9d4c45460f9639562562bd74c52925f6c0fa4856444d4be4c85a8a8c473d"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "7e737ef356a16e3139f9889aabc9e8326b49c16e",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "7e737ef356a16e3139f9889aabc9e8326b49c16e"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "7e737ef356a16e3139f9889aabc9e8326b49c16e",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "7e737ef356a16e3139f9889aabc9e8326b49c16e"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B3-RCPT-001",
+      "objective": "Implement deterministic ReceiptVerifier distinguishing Valid, ResultFailure, EvidenceFailure, and IntegrityFailure (#256)",
+      "base_commit": "base_root",
+      "candidate_commit": "36f0da3ec5e5eacbfba14f895471b5be9253f4b1",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B3-RCPT-001",
+          "status": "ADMITTED",
+          "detail": "Implement deterministic ReceiptVerifier distinguishing Valid, ResultFailure, EvidenceFailure, and IntegrityFailure (#256)",
+          "digest": "713bb25a95e44a1b9e949e4cc6bdf9eed6688fb3b303b4fcdbf6ec534b2b888a"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "36f0da3ec5e5eacbfba14f895471b5be9253f4b1",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "36f0da3ec5e5eacbfba14f895471b5be9253f4b1"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "36f0da3ec5e5eacbfba14f895471b5be9253f4b1",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "36f0da3ec5e5eacbfba14f895471b5be9253f4b1"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B4-CANON-001",
+      "objective": "Implement Canonicalizer strict expected-parent CAS on agent-main, STALE_PARENT, /promote, and /branch (#289)",
+      "base_commit": "base_root",
+      "candidate_commit": "d71796cb66efa97c0825bb4a2394451892594ec3",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B4-CANON-001",
+          "status": "ADMITTED",
+          "detail": "Implement Canonicalizer strict expected-parent CAS on agent-main, STALE_PARENT, /promote, and /branch (#289)",
+          "digest": "00f8c3df3d5cc2374c57c1d5d639181b16c29c0f3c6924e2b793b8f1432d81a8"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "d71796cb66efa97c0825bb4a2394451892594ec3",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "d71796cb66efa97c0825bb4a2394451892594ec3"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "d71796cb66efa97c0825bb4a2394451892594ec3",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "d71796cb66efa97c0825bb4a2394451892594ec3"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B4-CHAL-001",
+      "objective": "Implement isolated Challenger adversarial verification loop and grounded reproducer enforcement (#261)",
+      "base_commit": "base_root",
+      "candidate_commit": "8f954966155110a2a5edc161a4cfe3af5e7f65f3",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B4-CHAL-001",
+          "status": "ADMITTED",
+          "detail": "Implement isolated Challenger adversarial verification loop and grounded reproducer enforcement (#261)",
+          "digest": "0801303658676372f1447227c25093cd32fc132d38f38415887360a98d3e2fef"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "8f954966155110a2a5edc161a4cfe3af5e7f65f3",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "8f954966155110a2a5edc161a4cfe3af5e7f65f3"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "8f954966155110a2a5edc161a4cfe3af5e7f65f3",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "8f954966155110a2a5edc161a4cfe3af5e7f65f3"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B4-COMP-001",
+      "objective": "Implement CompositionSlot and CompositionEngine with stale-base and conflict detection (#263)",
+      "base_commit": "base_root",
+      "candidate_commit": "bd90c515cbade73d49c66ca7665f332dd8db2acb",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B4-COMP-001",
+          "status": "ADMITTED",
+          "detail": "Implement CompositionSlot and CompositionEngine with stale-base and conflict detection (#263)",
+          "digest": "750ece1e613fc95ce7f42c83fdfdd36b3df5fd72e17e1a7eccc25eae26784c43"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "bd90c515cbade73d49c66ca7665f332dd8db2acb",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "bd90c515cbade73d49c66ca7665f332dd8db2acb"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "bd90c515cbade73d49c66ca7665f332dd8db2acb",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "bd90c515cbade73d49c66ca7665f332dd8db2acb"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B4-ESC-001",
+      "objective": "Implement HumanEscalation protocol, 10 canonical reason codes, WAITING resume, and CLI (#262)",
+      "base_commit": "base_root",
+      "candidate_commit": "3f7f44162981cccdd9666fd6e50d57eb1f9c59e7",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B4-ESC-001",
+          "status": "ADMITTED",
+          "detail": "Implement HumanEscalation protocol, 10 canonical reason codes, WAITING resume, and CLI (#262)",
+          "digest": "e467c03e29d1f89f791cd6b65237bce682cfcfadbef33dec3872087ebf70a922"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "3f7f44162981cccdd9666fd6e50d57eb1f9c59e7",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "3f7f44162981cccdd9666fd6e50d57eb1f9c59e7"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "3f7f44162981cccdd9666fd6e50d57eb1f9c59e7",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "3f7f44162981cccdd9666fd6e50d57eb1f9c59e7"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B4-INIT-001",
+      "objective": "Upgrade /init Discover->Plan->Approve->Apply->Verify pipeline, v6.3 GitHubPrincipal/AutonomyMode, and /doctor 12-predicate gate (#286)",
+      "base_commit": "base_root",
+      "candidate_commit": "a3e890ffc50abc04762ecb9aa979cbda5e47d312",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B4-INIT-001",
+          "status": "ADMITTED",
+          "detail": "Upgrade /init Discover->Plan->Approve->Apply->Verify pipeline, v6.3 GitHubPrincipal/AutonomyMode, and /doctor 12-predicate gate (#286)",
+          "digest": "7420f60890b5a7614f8b346dee419f320e10cd3d3f05d643c9d0f58620ac914e"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "a3e890ffc50abc04762ecb9aa979cbda5e47d312",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "a3e890ffc50abc04762ecb9aa979cbda5e47d312"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "a3e890ffc50abc04762ecb9aa979cbda5e47d312",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "a3e890ffc50abc04762ecb9aa979cbda5e47d312"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B4-SEM-001",
+      "objective": "Implement structured SemanticProof and deterministic SemanticProofGroundingChecker (#260)",
+      "base_commit": "base_root",
+      "candidate_commit": "219eeaba05870bfcd461093f4345d1f1e7a9069c",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B4-SEM-001",
+          "status": "ADMITTED",
+          "detail": "Implement structured SemanticProof and deterministic SemanticProofGroundingChecker (#260)",
+          "digest": "a6f7561026aa7be9d36884942dfa5ea761f0d93e4b71372d3c4aa7e5a95f9a52"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "219eeaba05870bfcd461093f4345d1f1e7a9069c",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "219eeaba05870bfcd461093f4345d1f1e7a9069c"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "219eeaba05870bfcd461093f4345d1f1e7a9069c",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "219eeaba05870bfcd461093f4345d1f1e7a9069c"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B4-TRIAGE-001",
+      "objective": "Implement Validator:Triage /triage front door, IssueIntakeProof, and typed queue routing (#259)",
+      "base_commit": "base_root",
+      "candidate_commit": "4a5d8f3f907067f7c9101e9b9f54bde62d2e44ec",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B4-TRIAGE-001",
+          "status": "ADMITTED",
+          "detail": "Implement Validator:Triage /triage front door, IssueIntakeProof, and typed queue routing (#259)",
+          "digest": "add553a1ab1e0a2c0b3e242f5484e69eb4278c6e4c217d74dc70bcc6b68e330c"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "4a5d8f3f907067f7c9101e9b9f54bde62d2e44ec",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "4a5d8f3f907067f7c9101e9b9f54bde62d2e44ec"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "4a5d8f3f907067f7c9101e9b9f54bde62d2e44ec",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "4a5d8f3f907067f7c9101e9b9f54bde62d2e44ec"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "B5-SELFHOST-001",
+      "objective": "Sync docs, skills, mobile GH Pages, and execute non-toy end-to-end B5 self-hosting proof on horia-ai/vwl (#264)",
+      "base_commit": "base_root",
+      "candidate_commit": "ac286b401d6d144ebe6b8408b5596afe5139b469",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "B5-SELFHOST-001",
+          "status": "ADMITTED",
+          "detail": "Sync docs, skills, mobile GH Pages, and execute non-toy end-to-end B5 self-hosting proof on horia-ai/vwl (#264)",
+          "digest": "21cd3733ded677bfbdaf47c8ecd554f0d24e04a614e72fda1f12637767f02a1b"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "ac286b401d6d144ebe6b8408b5596afe5139b469",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "ac286b401d6d144ebe6b8408b5596afe5139b469"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "ac286b401d6d144ebe6b8408b5596afe5139b469",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "ac286b401d6d144ebe6b8408b5596afe5139b469"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-ADV-001",
+      "objective": "Implement comprehensive 8-vector M0 adversarial attack & recovery integration test suite (#266)",
+      "base_commit": "d84054a6c0fb99a65e624db98aaee6a1a7ec13ba",
+      "candidate_commit": "d84054a6c0fb99a65e624db98aaee6a1a7ec13ba",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-ADV-001",
+          "status": "ADMITTED",
+          "detail": "Implement comprehensive 8-vector M0 adversarial attack & recovery integration test suite (#266)",
+          "digest": "47f52c7e5bc54e6225895035f6525147fbdf202234c12b2bce87720e8fe9f9ad"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "d84054a6c0fb99a65e624db98aaee6a1a7ec13ba",
+          "status": "SUBMITTED",
+          "detail": "base=d84054a6c0fb99a65e624db98aaee6a1a7ec13ba",
+          "digest": "d84054a6c0fb99a65e624db98aaee6a1a7ec13ba"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "d84054a6c0fb99a65e624db98aaee6a1a7ec13ba",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "d84054a6c0fb99a65e624db98aaee6a1a7ec13ba"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-AUTO-001",
+      "objective": "Implement single-host multi-node autonomy (manual|autonomous|paused), manual/autonomous ClaimLease convergence, webhook/poll dedup, VWL self-loop suppression, and GitHub projection drift checks in vwl doctor (#265)",
+      "base_commit": "e6e4fab30c4764ffab47eda44d7b16b2c2f458a2",
+      "candidate_commit": "e6e4fab30c4764ffab47eda44d7b16b2c2f458a2",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-AUTO-001",
+          "status": "ADMITTED",
+          "detail": "Implement single-host multi-node autonomy (manual|autonomous|paused), manual/autonomous ClaimLease convergence, webhook/poll dedup, VWL self-loop suppression, and GitHub projection drift checks in vwl doctor (#265)",
+          "digest": "ce8a42c3c3f89a37acdbabab8ded6c984ea1c500a60d470c15bbb7d0e1e6093f"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "e6e4fab30c4764ffab47eda44d7b16b2c2f458a2",
+          "status": "SUBMITTED",
+          "detail": "base=e6e4fab30c4764ffab47eda44d7b16b2c2f458a2",
+          "digest": "e6e4fab30c4764ffab47eda44d7b16b2c2f458a2"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "e6e4fab30c4764ffab47eda44d7b16b2c2f458a2",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "e6e4fab30c4764ffab47eda44d7b16b2c2f458a2"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-CRYPTO-001",
+      "objective": "Implement Multi-Node Git KeyEnvelope distribution, PDK epoch rotation, Org recovery drill, and vwl github plan/apply IaC (#287)",
+      "base_commit": "base_root",
+      "candidate_commit": "c77a21d103a1d478372520233647e7014f0ec381",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-CRYPTO-001",
+          "status": "ADMITTED",
+          "detail": "Implement Multi-Node Git KeyEnvelope distribution, PDK epoch rotation, Org recovery drill, and vwl github plan/apply IaC (#287)",
+          "digest": "0b1c10da95d06d024cf91588afeea3506c3ceff0f899e9c6ae935476ce10fc0a"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "c77a21d103a1d478372520233647e7014f0ec381",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "c77a21d103a1d478372520233647e7014f0ec381"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "c77a21d103a1d478372520233647e7014f0ec381",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "c77a21d103a1d478372520233647e7014f0ec381"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-DEMO-001",
+      "objective": "Execute complete M0 External WOW Live Proof (Issue -> Triage -> Escalation -> Parallel Devs -> Repair -> Regression -> /ledger & /vwl/ Pages -> Replay), sync docs & release M0 PR (#268)",
+      "base_commit": "f89798a68ad708481aacaa0209d27d4e249af6d3",
+      "candidate_commit": "",
+      "decision_outcome": "PENDING",
+      "decision_reason": "Awaiting verification",
+      "assigned_node_ids": [],
+      "execution_ids": [],
+      "passing_proofs": 0,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-DEMO-001",
+          "status": "ADMITTED",
+          "detail": "Execute complete M0 External WOW Live Proof (Issue -> Triage -> Escalation -> Parallel Devs -> Repair -> Regression -> /ledger & /vwl/ Pages -> Replay), sync docs & release M0 PR (#268)",
+          "digest": "b6794e38202fc01db8f9dd718fb31064ccc46f2dd8ed5953bc88f6231132861d"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "",
+          "status": "UNSUBMITTED",
+          "detail": "base=f89798a68ad708481aacaa0209d27d4e249af6d3",
+          "digest": ""
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:0",
+          "status": "pass=0,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "",
+          "status": "PENDING",
+          "detail": "Awaiting verification",
+          "digest": ""
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-DOGFOOD-001",
+      "objective": "Auto-record ExecutionRecipe/CapabilityUse telemetry in vwl verifier and resolve canonical_base from agent-main git_policy in GitInspector",
+      "base_commit": "d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547",
+      "candidate_commit": "d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-DOGFOOD-001",
+          "status": "ADMITTED",
+          "detail": "Auto-record ExecutionRecipe/CapabilityUse telemetry in vwl verifier and resolve canonical_base from agent-main git_policy in GitInspector",
+          "digest": "8f798d2f2a37c03223b4601b6dab73c034246795d9542cd7603d92bceb84a972"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547",
+          "status": "SUBMITTED",
+          "detail": "base=d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547",
+          "digest": "d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-EXT-001",
+      "objective": "Ship signed base RolePlan policy packages (spec/default, developer/default, validator/default), reject non-monotonic Project config weakening/shadowing, and add token least-privilege + custody checks to vwl doctor (#267)",
+      "base_commit": "fa222946be01078034f41d811d93470fb8e46c50",
+      "candidate_commit": "fa222946be01078034f41d811d93470fb8e46c50",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-EXT-001",
+          "status": "ADMITTED",
+          "detail": "Ship signed base RolePlan policy packages (spec/default, developer/default, validator/default), reject non-monotonic Project config weakening/shadowing, and add token least-privilege + custody checks to vwl doctor (#267)",
+          "digest": "808f0c788d387feb4aac6453e75c0838ec62d7e6b9334079c1563d9bd0bd2666"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "fa222946be01078034f41d811d93470fb8e46c50",
+          "status": "SUBMITTED",
+          "detail": "base=fa222946be01078034f41d811d93470fb8e46c50",
+          "digest": "fa222946be01078034f41d811d93470fb8e46c50"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "fa222946be01078034f41d811d93470fb8e46c50",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "fa222946be01078034f41d811d93470fb8e46c50"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-FIX-001",
+      "objective": "Bundle multi-OS native binaries in CI/npx, wire Antigravity .agents skills/hooks in init/skill, and add live GitHub API support to vwl github plan/apply",
+      "base_commit": "base_root",
+      "candidate_commit": "efc046ee2736392d4d630c76f1ae88d1bea5af50",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-FIX-001",
+          "status": "ADMITTED",
+          "detail": "Bundle multi-OS native binaries in CI/npx, wire Antigravity .agents skills/hooks in init/skill, and add live GitHub API support to vwl github plan/apply",
+          "digest": "c98e2a88001b67d6196659a3ff17b63286497f19447c794a7191bc0bab81767d"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "efc046ee2736392d4d630c76f1ae88d1bea5af50",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "efc046ee2736392d4d630c76f1ae88d1bea5af50"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "efc046ee2736392d4d630c76f1ae88d1bea5af50",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "efc046ee2736392d4d630c76f1ae88d1bea5af50"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-OBS-001",
+      "objective": "Implement customer ledger projections (/ledger, /why, /audit), role-scoped visibility, cold RoleWorkLedger archival, and sanitized zero-backend /support causal-slice bundles (#291)",
+      "base_commit": "2493000f25bbf255eba07548a894016915fd2eee",
+      "candidate_commit": "2493000f25bbf255eba07548a894016915fd2eee",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-OBS-001",
+          "status": "ADMITTED",
+          "detail": "Implement customer ledger projections (/ledger, /why, /audit), role-scoped visibility, cold RoleWorkLedger archival, and sanitized zero-backend /support causal-slice bundles (#291)",
+          "digest": "a08c29f20c3bfdfe175af48e9a04b64656f48aa0f308bcad6bc87bffe29b73e1"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "2493000f25bbf255eba07548a894016915fd2eee",
+          "status": "SUBMITTED",
+          "detail": "base=2493000f25bbf255eba07548a894016915fd2eee",
+          "digest": "2493000f25bbf255eba07548a894016915fd2eee"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "2493000f25bbf255eba07548a894016915fd2eee",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "2493000f25bbf255eba07548a894016915fd2eee"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-PAGES-001",
+      "objective": "Implement additive /vwl/ Repo Pages template preserving customer Pages, vwl login principal-to-capability resolution, read-only bridge, and CLI/Pages parity (#295)",
+      "base_commit": "f0d3ab4cb4e601b6762f3557244d1d00e139bfd4",
+      "candidate_commit": "f0d3ab4cb4e601b6762f3557244d1d00e139bfd4",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-PAGES-001",
+          "status": "ADMITTED",
+          "detail": "Implement additive /vwl/ Repo Pages template preserving customer Pages, vwl login principal-to-capability resolution, read-only bridge, and CLI/Pages parity (#295)",
+          "digest": "b346c1110a19eee7fe10866463085635ec31fcfb84a8239d9560126f0ca847f2"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "f0d3ab4cb4e601b6762f3557244d1d00e139bfd4",
+          "status": "SUBMITTED",
+          "detail": "base=f0d3ab4cb4e601b6762f3557244d1d00e139bfd4",
+          "digest": "f0d3ab4cb4e601b6762f3557244d1d00e139bfd4"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "f0d3ab4cb4e601b6762f3557244d1d00e139bfd4",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "f0d3ab4cb4e601b6762f3557244d1d00e139bfd4"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-REG-001",
+      "objective": "Implement hierarchical causal-tree Regression Validator search in isolated sandboxes with RegressionAttributionProof and composition interaction fallback (#290)",
+      "base_commit": "87b2d613d579b433f1b98d19e2213a82ab5ccd04",
+      "candidate_commit": "87b2d613d579b433f1b98d19e2213a82ab5ccd04",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-REG-001",
+          "status": "ADMITTED",
+          "detail": "Implement hierarchical causal-tree Regression Validator search in isolated sandboxes with RegressionAttributionProof and composition interaction fallback (#290)",
+          "digest": "691542061eb7a1a3edd47d8ee0ed059dfeb6e2035936c67a02c84ee4b2403b14"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "87b2d613d579b433f1b98d19e2213a82ab5ccd04",
+          "status": "SUBMITTED",
+          "detail": "base=87b2d613d579b433f1b98d19e2213a82ab5ccd04",
+          "digest": "87b2d613d579b433f1b98d19e2213a82ab5ccd04"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "87b2d613d579b433f1b98d19e2213a82ab5ccd04",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "87b2d613d579b433f1b98d19e2213a82ab5ccd04"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "M0-TELEM-001",
+      "objective": "Implement ExecutionRecipe, secret-safe CapabilityUse events, zero-backend TelemetryProjector, vwl metrics CLI views, and npx binary digest verification (#299)",
+      "base_commit": "base_root",
+      "candidate_commit": "8268b3f767bef6695c02dfb3c0090e9c1fb01a48",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 6,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "M0-TELEM-001",
+          "status": "ADMITTED",
+          "detail": "Implement ExecutionRecipe, secret-safe CapabilityUse events, zero-backend TelemetryProjector, vwl metrics CLI views, and npx binary digest verification (#299)",
+          "digest": "13d0e3a0ef437cb8ae38e243f1549b6ec1a57034d6ce7886ecfab77ee44d248c"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "8268b3f767bef6695c02dfb3c0090e9c1fb01a48",
+          "status": "SUBMITTED",
+          "detail": "base=base_root",
+          "digest": "8268b3f767bef6695c02dfb3c0090e9c1fb01a48"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:6",
+          "status": "pass=6,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "8268b3f767bef6695c02dfb3c0090e9c1fb01a48",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "8268b3f767bef6695c02dfb3c0090e9c1fb01a48"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "TASK-DOGFOOD-001",
+      "objective": "Self-hosting dogfooding verification of VWL protocol directly on vwl repository with Gemini harness",
+      "base_commit": "3cb5894dee1a323a9eb07ee2a03f0b32c25e0e3c",
+      "candidate_commit": "cand_task_dogfood_001_3cb5894d",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "worker"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 1,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "TASK-DOGFOOD-001",
+          "status": "ADMITTED",
+          "detail": "Self-hosting dogfooding verification of VWL protocol directly on vwl repository with Gemini harness",
+          "digest": "26136b7799e73fa0a8ffe5da05fbcdc1281e88529cb25dc310b220ded18e34b1"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "cand_task_dogfood_001_3cb5894d",
+          "status": "SUBMITTED",
+          "detail": "base=3cb5894dee1a323a9eb07ee2a03f0b32c25e0e3c",
+          "digest": "cand_task_dogfood_001_3cb5894d"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:1",
+          "status": "pass=1,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "cand_task_dogfood_001_3cb5894d",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "cand_task_dogfood_001_3cb5894d"
+        }
+      ]
+    },
+    {
+      "work_unit_id": "TASK-DOGFOOD-002",
+      "objective": "Verify Gate 0.5 Work Graph, Work Frontier derivation, and v2.2 commit sequence WorkUnit authority",
+      "base_commit": "2f3049909334de5741fdeed8c3fe698d8459af05",
+      "candidate_commit": "cand_task_dogfood_002_2f304990",
+      "decision_outcome": "CONFIRMED",
+      "decision_reason": "All required verification proofs passed cleanly",
+      "assigned_node_ids": [
+        "gemini",
+        "gemini"
+      ],
+      "execution_ids": [],
+      "passing_proofs": 1,
+      "failing_proofs": 0,
+      "active_role_ledgers": [],
+      "archived_role_ledgers": [],
+      "causal_trace": [
+        {
+          "stage": "Spec",
+          "object_id": "TASK-DOGFOOD-002",
+          "status": "ADMITTED",
+          "detail": "Verify Gate 0.5 Work Graph, Work Frontier derivation, and v2.2 commit sequence WorkUnit authority",
+          "digest": "2b2ff5885e4df333f69be60e64e23db9668f8c4e745cf8da6a288f63f0e1f8bb"
+        },
+        {
+          "stage": "WorkUnit",
+          "object_id": "cand_task_dogfood_002_2f304990",
+          "status": "SUBMITTED",
+          "detail": "base=2f3049909334de5741fdeed8c3fe698d8459af05",
+          "digest": "cand_task_dogfood_002_2f304990"
+        },
+        {
+          "stage": "Validators",
+          "object_id": "proofs:1",
+          "status": "pass=1,fail=0",
+          "detail": "active_rw=0,archived_rw=0",
+          "digest": ""
+        },
+        {
+          "stage": "Decision",
+          "object_id": "cand_task_dogfood_002_2f304990",
+          "status": "CONFIRMED",
+          "detail": "All required verification proofs passed cleanly",
+          "digest": "cand_task_dogfood_002_2f304990"
+        }
+      ]
+    }
+  ],
+  "executions": [
+    {
+      "execution_id": "EX-12947c4cb94c786b",
+      "node_id": "node-ed25519-8f42d7db0677",
+      "mode": "Validator",
+      "agent": "opencode",
+      "model": "UNKNOWN",
+      "candidate_sha": "",
+      "task_id": "",
+      "verdict": "MINTED"
+    },
+    {
+      "execution_id": "EX-1de90238e63ab8dd",
+      "node_id": "node-ed25519-8f42d7db0677",
+      "mode": "Validator",
+      "agent": "opencode",
+      "model": "UNKNOWN",
+      "candidate_sha": "",
+      "task_id": "",
+      "verdict": "MINTED"
+    },
+    {
+      "execution_id": "EX-39e8f099059659d5",
+      "node_id": "node-ed25519-8f42d7db0677",
+      "mode": "Validator",
+      "agent": "opencode",
+      "model": "UNKNOWN",
+      "candidate_sha": "",
+      "task_id": "",
+      "verdict": "MINTED"
+    },
+    {
+      "execution_id": "EX-5f493e4ccdcfd080",
+      "node_id": "node-ed25519-8f42d7db0677",
+      "mode": "Validator",
+      "agent": "opencode",
+      "model": "UNKNOWN",
+      "candidate_sha": "",
+      "task_id": "",
+      "verdict": "MINTED"
+    },
+    {
+      "execution_id": "EX-7bfe65bf097697c9",
+      "node_id": "node-ed25519-8f42d7db0677",
+      "mode": "Validator",
+      "agent": "opencode",
+      "model": "UNKNOWN",
+      "candidate_sha": "",
+      "task_id": "",
+      "verdict": "MINTED"
+    },
+    {
+      "execution_id": "EX-a9c4f84d9298b5b1",
+      "node_id": "node-ed25519-8f42d7db0677",
+      "mode": "Validator",
+      "agent": "opencode",
+      "model": "UNKNOWN",
+      "candidate_sha": "",
+      "task_id": "",
+      "verdict": "MINTED"
+    },
+    {
+      "execution_id": "EX-c2f229cb5d470a2a",
+      "node_id": "node-ed25519-8f42d7db0677",
+      "mode": "Validator",
+      "agent": "opencode",
+      "model": "UNKNOWN",
+      "candidate_sha": "",
+      "task_id": "",
+      "verdict": "MINTED"
+    },
+    {
+      "execution_id": "EX-fcea36b986bafb67",
+      "node_id": "node-ed25519-8f42d7db0677",
+      "mode": "Validator",
+      "agent": "opencode",
+      "model": "UNKNOWN",
+      "candidate_sha": "",
+      "task_id": "",
+      "verdict": "MINTED"
+    }
+  ],
+  "regressions": [],
+  "nodes": [
+    {
+      "node_id": "node-ed25519-21ef96b36379",
+      "alias": "N101",
+      "mode": "Developer"
+    },
+    {
+      "node_id": "node-ed25519-8f42d7db0677",
+      "alias": "N201",
+      "mode": "Validator"
+    }
+  ],
+  "open_escalations": 0,
+  "canonical_links": 0,
+  "metrics": {
+    "total_recipes": 7,
+    "total_capability_uses": 42,
+    "known_cost_micros": 0,
+    "unknown_cost_recipes": 7,
+    "unknown_token_recipes": 7,
+    "by_node": [
+      {
+        "key": "local-validator",
+        "relation": "ASSOCIATED_WITH",
+        "recipes_count": 7,
+        "invocations": 7,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 111334,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      }
+    ],
+    "by_wu": [
+      {
+        "key": "M0-ADV-001",
+        "relation": "USED_IN",
+        "recipes_count": 1,
+        "invocations": 1,
+        "confirmed_count": 1,
+        "failed_count": 0,
+        "total_duration_ms": 18770,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 1,
+        "unknown_token_count": 1,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "M0-AUTO-001",
+        "relation": "USED_IN",
+        "recipes_count": 1,
+        "invocations": 1,
+        "confirmed_count": 1,
+        "failed_count": 0,
+        "total_duration_ms": 14512,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 1,
+        "unknown_token_count": 1,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "M0-DOGFOOD-001",
+        "relation": "USED_IN",
+        "recipes_count": 1,
+        "invocations": 1,
+        "confirmed_count": 1,
+        "failed_count": 0,
+        "total_duration_ms": 13265,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 1,
+        "unknown_token_count": 1,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "M0-EXT-001",
+        "relation": "USED_IN",
+        "recipes_count": 1,
+        "invocations": 1,
+        "confirmed_count": 1,
+        "failed_count": 0,
+        "total_duration_ms": 13516,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 1,
+        "unknown_token_count": 1,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "M0-OBS-001",
+        "relation": "USED_IN",
+        "recipes_count": 1,
+        "invocations": 1,
+        "confirmed_count": 1,
+        "failed_count": 0,
+        "total_duration_ms": 16985,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 1,
+        "unknown_token_count": 1,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "M0-PAGES-001",
+        "relation": "USED_IN",
+        "recipes_count": 1,
+        "invocations": 1,
+        "confirmed_count": 1,
+        "failed_count": 0,
+        "total_duration_ms": 18277,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 1,
+        "unknown_token_count": 1,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "M0-REG-001",
+        "relation": "USED_IN",
+        "recipes_count": 1,
+        "invocations": 1,
+        "confirmed_count": 1,
+        "failed_count": 0,
+        "total_duration_ms": 16009,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 1,
+        "unknown_token_count": 1,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      }
+    ],
+    "by_skill": [
+      {
+        "key": "bounded-verifier",
+        "relation": "USED_IN",
+        "recipes_count": 7,
+        "invocations": 7,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 111334,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      }
+    ],
+    "by_mcp": [],
+    "by_tool": [
+      {
+        "key": "clippy-lint",
+        "relation": "USED_IN",
+        "recipes_count": 7,
+        "invocations": 14,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 113536,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "format-check",
+        "relation": "USED_IN",
+        "recipes_count": 7,
+        "invocations": 14,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 113201,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "node-lint",
+        "relation": "USED_IN",
+        "recipes_count": 7,
+        "invocations": 14,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 113081,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "node-tests",
+        "relation": "USED_IN",
+        "recipes_count": 7,
+        "invocations": 14,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 126239,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "skeptic-review",
+        "relation": "USED_IN",
+        "recipes_count": 7,
+        "invocations": 14,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 112234,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      },
+      {
+        "key": "unit-tests",
+        "relation": "USED_IN",
+        "recipes_count": 7,
+        "invocations": 14,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 201047,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      }
+    ],
+    "by_model": [
+      {
+        "key": "UNKNOWN",
+        "relation": "ASSOCIATED_WITH",
+        "recipes_count": 7,
+        "invocations": 7,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 111334,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      }
+    ],
+    "by_roleplan": [
+      {
+        "key": "vwl.validator/v1",
+        "relation": "ASSOCIATED_WITH",
+        "recipes_count": 7,
+        "invocations": 7,
+        "confirmed_count": 7,
+        "failed_count": 0,
+        "total_duration_ms": 111334,
+        "known_cost_micros": 0,
+        "unknown_cost_count": 7,
+        "unknown_token_count": 7,
+        "disclaimer": "ASSOCIATION_ONLY_NOT_CAUSATION"
+      }
+    ]
+  }
+}
