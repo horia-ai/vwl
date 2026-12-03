@@ -511,7 +511,10 @@ pub fn run_wow(dir: Option<PathBuf>, keep: bool) -> Result<()> {
     let why = d.must(d.vwl_in(&clone, &empty_home, &["why", &good]), "why")?;
     d.expect(
         why.stdout.contains("CONFIRMED"),
-        "`vwl why` shows the commit became canonical because of a CONFIRMED decision",
+        &format!(
+            "`vwl why` shows the commit became canonical because of a CONFIRMED decision\n--- why output ---\n{}",
+            why.stdout.trim()
+        ),
     )?;
     let lin = d.must(d.vwl(&["wu", "lineage", "DEMO-1"]), "lineage")?;
     d.expect(
