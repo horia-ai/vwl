@@ -205,3 +205,37 @@ fn test_acceptance_output_tails_are_sanitized_before_they_can_reach_the_ledger()
     );
     assert!(r.results[0].stdout_tail.contains("[REDACTED:"));
 }
+
+#[test]
+fn test_validator_control_plane_env_does_not_leak_into_acceptance_commands() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let (_t, repo, _b, cand) = repo_with_candidate();
+    for v in [
+        "VWL_VERIFY_SETUP",
+        "VWL_VERIFY_TIMEOUT_SECS",
+        "VWL_NODE",
+        "VWL_STRICT_ISOLATION",
+    ] {
+        std::env::set_var(v, "leak");
+    }
+    let r = AcceptanceRunner::new(30)
+        .run(
+            &repo,
+            "T-1",
+            &cand,
+            &cmds(&["test -z \"$VWL_VERIFY_SETUP$VWL_VERIFY_TIMEOUT_SECS$VWL_NODE$VWL_STRICT_ISOLATION\""]),
+        )
+        .unwrap();
+    for v in [
+        "VWL_VERIFY_SETUP",
+        "VWL_VERIFY_TIMEOUT_SECS",
+        "VWL_NODE",
+        "VWL_STRICT_ISOLATION",
+    ] {
+        std::env::remove_var(v);
+    }
+    assert!(
+        r.passed,
+        "VWL_* control variables leaked into the candidate's commands"
+    );
+}
