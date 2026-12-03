@@ -206,3 +206,24 @@ v7.4 (§464–§487) and v7.5 (§488–§533) add to the M0 exit gate (still no 
 | D0 dogfood uses the autonomous loop and all entry points (§485, §533) | #369 D0-DOGFOOD-001 | open |
 
 Install variants to exercise while dogfooding: profile (start-simple, small-factory, advanced) x harness (opencode, claude, codex, gemini, copilot) x credential backend (Keychain / Secret Service / file) x connectivity (online / offline cache). See `docs/INSTALL.md` (variants) and `docs/USAGE.md`.
+
+## 22. v7.6 Reporting and Regression Isolation — Coverage and Gaps
+
+v7.6 (§534–§552) adds two hard-separated reporting domains: `/report` (VWL product/support feedback, may leave the Project boundary only with consent/policy) and `/regression` (customer Project regression, stays in Project/customer GitHub). They are never aliases. No VWL backend is needed for either.
+
+| Wiki requirement | Issue / WU | State |
+|---|---|---|
+| ReportEnvelope, structural sanitization, preview, local receipt (§535, §536, §539) | #326, #328 | done (`vwl feedback prepare|verify`, `vwl sanitize`) |
+| Support destination resolved from the distribution, not the customer Project; Project config cannot override; repo moves cannot redirect `/report` (§537, §551) | #386 M0-SUPPORT-001 | open (today the envelope says `local-export`; nothing is sent) |
+| Consent UX (Submit/Review/Save locally/Cancel), Org pre-authorization bounded, failure => SUBMISSION_FAILED, no recursion, offline save, idempotent fingerprint, sanitizer version recorded, attachments opt-in (§538–§540, §551) | #327 M0-REPORT-002 (re-scoped) | open |
+| `/regression` intake -> RegressionSignal; automatic CI/test/outcome sources create signals directly and never call `/report`; typed cross-reference when one event is both (§541–§544, §551) | #387 M0-REGRESSION-002 | open |
+| Signal -> Triage -> Regression -> RepairSpec/WU -> roll-forward; projection Issue optional (§543, §544) | #382 M0-REGRESS-001 (+ comment) | open |
+| Natural-language routing, ambiguity asks, no silent upload; `/report` and `/regression` harness commands (§546–§548) | #388 M0-ROUTE-001 | open |
+| Chat keeps support-vs-work distinction (§548) | #372 (comment) | M5 |
+| `/report` not an entitlement gate, license expiry never uploads data (§549) | #373 (comment) | M7 |
+| D0 dogfoods both paths, measures false routing/sanitizer catches/dedupe (§552) | #369 (comment) | D0 |
+
+Findings made while mapping v7.6 to the code (not in the wiki):
+- **Isolation bug:** `vwl spec from-issue`, `vwl dev --sync` and `vwl gh ...` default/hardcode `horia-ai/vwl`; a customer Project would read/sync the VWL source repo's issues. Fix: #389 M0-PROJREPO-001 (single repo resolver, no silent default).
+- **Distribution gap:** `@horia-ai/vwl` is not on npm (404) and there is no GitHub Release, so every `npx @horia-ai/vwl` line fails for other people; generated AGENTS.md/hooks/CI embed it. Fix: #390 M0-DIST-001. Until then install from the repo (`docs/GETTING-STARTED.md`).
+- Docs: `docs/GETTING-STARTED.md` (step by step for newcomers) and `docs/MIGRATION.md` (what changes when the Project repo or the VWL source repo moves, and why `/report` keeps working).

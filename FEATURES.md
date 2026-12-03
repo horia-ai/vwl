@@ -72,7 +72,9 @@ Every item below was delivered through the governed loop (claim -> isolated work
 - **Extensions**: `vwl skill add|registry|verify`, `vwl mcp add` (role allowlists, digest pins, env references only), rendered only into allowed role profiles.
 - **Operations UX**: `vwl setup [--yes]` (one-command wizard, built by a real agent), `vwl ops list --json` + plain-language friendly errors (`VWL_DETAILS=1` for raw), `vwl demo wow` (10 asserted steps), `docs/INSTALL.md`, `docs/USAGE.md`.
 
-### `M0` final build — In progress / next (wiki v7.4 + v7.5, issues `#375`–`#383`)
+### `M0` final build — In progress / next (wiki v7.4 + v7.5 + v7.6, issues `#375`–`#390`)
+v7.6 reporting isolation: support destination resolver independent of the Project (`#386`), `/regression` intake (`#387`), domain routing (`#388`), Project repo identity fix (`#389`), npm/release distribution (`#390`). Docs: `docs/GETTING-STARTED.md`, `docs/MIGRATION.md`.
+
 `/factory start|pause|status` autonomous loop (`#375`), validation-obligation slots + assurance status (`#376`), raw/coarse Issue path (`#377`), progressive adoption profiles in setup (`#378`), mandatory Project kit + `vwl install status` + `vwl capabilities` + doctor severities (`#379`), namespaced encrypted WorkLedger extensions (`#380`), flexible entry points + ReviewTarget (`#381`), regression authority chain (`#382`), install-and-dogfood variant matrix (`#383`), one capability model with ceilings (`#368`), OS-level sandbox, key rotation/epochs (`#313`), CredentialBroker (`#329`), node recovery bundle (`#330`), `/recovery` (`#331`), report submission (`#327`).
 
 ---
