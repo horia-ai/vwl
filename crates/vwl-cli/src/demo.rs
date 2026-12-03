@@ -366,8 +366,10 @@ pub fn run_wow(dir: Option<PathBuf>, keep: bool) -> Result<()> {
         "N101",
     ]);
     d.expect(
-        !stale.ok && stale.stderr.contains("STALE_FENCE"),
-        "late write from the old harness is rejected: STALE_FENCE",
+        !stale.ok
+            && (stale.stderr.to_lowercase().contains("another")
+                || stale.stderr.to_lowercase().contains("newer")),
+        "late write from the old harness is rejected with friendly stale-fence guidance",
     )?;
 
     // 6 -------------------------------------------------------------------------------------

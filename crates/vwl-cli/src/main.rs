@@ -5,6 +5,7 @@ use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 mod demo;
+mod friendly;
 use vwl_core::{
     canonicalizer::{
         CanonicalAdvanceOutcome, Canonicalizer, CanonicalizerStore, GitPublicationPolicy,
@@ -72,6 +73,10 @@ pub const RETRO_ROBOT_BANNER: &str = r#"
 #[command(about = "Virtual Work Ledger — Decentralized labor and evidence protocol", long_about = None)]
 #[command(version)]
 struct Cli {
+    /// Show raw technical error details alongside friendly guidance
+    #[arg(long, global = true)]
+    details: bool,
+
     #[command(subcommand)]
     command: Option<Commands>,
 }
@@ -164,6 +169,12 @@ enum Commands {
         /// Generate GitHub Actions CI verification workflow (.github/workflows/vwl-verify.yml)
         #[arg(long)]
         ci: bool,
+    },
+
+    /// List the core VWL operations catalog in human or JSON form
+    Ops {
+        #[command(subcommand)]
+        cmd: OpsCommands,
     },
 
     /// Manage VWL Git pre-commit hooks
@@ -808,6 +819,15 @@ enum HookCommands {
     Uninstall,
     /// Inspect status of VWL Git hooks
     Status,
+}
+
+#[derive(Subcommand)]
+enum OpsCommands {
+    /// List the core CLI operation catalog
+    List {
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1588,7 +1608,17 @@ fn get_now_secs() -> u64 {
         .as_secs()
 }
 
-fn main() -> Result<()> {
+fn main() {
+    let details_requested = std::env::args().any(|arg| arg == "--details")
+        || std::env::var("VWL_DETAILS").as_deref() == Ok("1");
+
+    if let Err(err) = try_main() {
+        render_cli_error(&err, details_requested);
+        std::process::exit(1);
+    }
+}
+
+fn try_main() -> Result<()> {
     let cli = Cli::parse();
     let current_dir = std::env::current_dir()?;
     let repo_root =
@@ -1605,6 +1635,12 @@ fn main() -> Result<()> {
         Commands::Wizard { summary } => {
             run_wizard(summary, &repo_root)?;
         }
+
+        Commands::Ops { cmd } => match cmd {
+            OpsCommands::List { json } => {
+                handle_ops_list(json)?;
+            }
+        },
 
         Commands::Gh { cmd } => match cmd {
             GhCommands::Whoami { offline } => {
@@ -5330,6 +5366,154 @@ fn main() -> Result<()> {
     }
 
     Ok(())
+}
+
+struct OperationCatalogEntry {
+    name: &'static str,
+    intents: &'static [&'static str],
+    command: &'static str,
+    inputs: &'static [&'static str],
+    sensitive: bool,
+}
+
+fn core_operations_catalog() -> &'static [OperationCatalogEntry] {
+    &[
+        OperationCatalogEntry {
+            name: "create-node",
+            intents: &[
+                "set up this machine as a VWL node",
+                "create a developer or validator identity",
+            ],
+            command: "vwl node init --role <role> --name <display-name>",
+            inputs: &["role", "display-name"],
+            sensitive: true,
+        },
+        OperationCatalogEntry {
+            name: "backup-keys",
+            intents: &[
+                "back up my node keys",
+                "export an encrypted recovery bundle",
+            ],
+            command: "vwl node keys backup --out <backup-file>",
+            inputs: &["backup-file"],
+            sensitive: true,
+        },
+        OperationCatalogEntry {
+            name: "key-status",
+            intents: &[
+                "show where my node keys live",
+                "check whether keys are in the key home",
+            ],
+            command: "vwl node keys status",
+            inputs: &[],
+            sensitive: true,
+        },
+        OperationCatalogEntry {
+            name: "show-recovery",
+            intents: &[
+                "show recovery and backup guidance",
+                "inspect key custody recovery risks",
+            ],
+            command: "vwl node keys status",
+            inputs: &[],
+            sensitive: true,
+        },
+        OperationCatalogEntry {
+            name: "report-problem",
+            intents: &[
+                "prepare a local sanitized problem report",
+                "capture a bug report without uploading anything",
+            ],
+            command: "vwl feedback prepare --category <category> --summary <summary>",
+            inputs: &["category", "summary"],
+            sensitive: false,
+        },
+        OperationCatalogEntry {
+            name: "verify-acceptance",
+            intents: &[
+                "run a task's acceptance commands",
+                "verify a candidate in a clean worktree",
+            ],
+            command: "vwl verify acceptance <task-id> --candidate <candidate-sha>",
+            inputs: &["task-id", "candidate-sha"],
+            sensitive: false,
+        },
+        OperationCatalogEntry {
+            name: "handoff-workunit",
+            intents: &[
+                "hand work to another harness",
+                "resume an interrupted work unit on a new node",
+            ],
+            command: "vwl wu handoff <task-id> --node <node> --harness <harness>",
+            inputs: &["task-id", "node", "harness"],
+            sensitive: false,
+        },
+        OperationCatalogEntry {
+            name: "sanitize-text",
+            intents: &[
+                "redact secrets from copied text",
+                "check text for credentials before sharing it",
+            ],
+            command: "vwl sanitize --check",
+            inputs: &[],
+            sensitive: true,
+        },
+    ]
+}
+
+fn handle_ops_list(json: bool) -> Result<()> {
+    let catalog = core_operations_catalog();
+    if json {
+        let payload: Vec<_> = catalog
+            .iter()
+            .map(|entry| {
+                serde_json::json!({
+                    "name": entry.name,
+                    "intents": entry.intents,
+                    "command": entry.command,
+                    "inputs": entry.inputs,
+                    "sensitive": entry.sensitive,
+                })
+            })
+            .collect();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload)
+                .map_err(|e| VwlError::SerializationError(e.to_string()))?
+        );
+    } else {
+        println!("=== [VWL CORE OPERATIONS] ===");
+        for entry in catalog {
+            println!("- {}", entry.name);
+            println!("  intents:   {}", entry.intents.join("; "));
+            println!("  command:   {}", entry.command);
+            println!(
+                "  inputs:    {}",
+                if entry.inputs.is_empty() {
+                    "(none)".to_string()
+                } else {
+                    entry.inputs.join(", ")
+                }
+            );
+            println!(
+                "  sensitive: {}",
+                if entry.sensitive { "yes" } else { "no" }
+            );
+        }
+    }
+    Ok(())
+}
+
+fn render_cli_error(err: &VwlError, details_requested: bool) {
+    let technical_error = err.to_string();
+    if let Some(message) = friendly::friendly_message(&technical_error) {
+        eprintln!("{message}");
+        if details_requested {
+            eprintln!("Error: {:?}", err);
+        }
+    } else {
+        eprintln!("Error: {:?}", err);
+    }
 }
 
 fn handle_gh_whoami(offline: bool) -> Result<()> {
