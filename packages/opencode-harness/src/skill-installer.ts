@@ -54,6 +54,27 @@ export function listAvailableSkills(): string[] {
   return Object.keys(BUILTIN_SKILLS);
 }
 
+export function upsertFencedSection(
+  existing: string,
+  startMarker: string,
+  endMarker: string,
+  body: string
+): string {
+  const fenced = `${startMarker}\n${body.trim()}\n${endMarker}\n`;
+  const startIdx = existing.indexOf(startMarker);
+  if (startIdx !== -1) {
+    const endIdxRel = existing.slice(startIdx).indexOf(endMarker);
+    if (endIdxRel !== -1) {
+      const endIdx = startIdx + endIdxRel + endMarker.length;
+      const before = existing.slice(0, startIdx).replace(/\n+$/, "");
+      const after = existing.slice(endIdx).replace(/^\n+/, "");
+      return [before, fenced.trimEnd(), after].filter((part) => part.length > 0).join("\n\n") + "\n";
+    }
+  }
+  const trimmed = existing.trimEnd();
+  return trimmed.length === 0 ? fenced : `${trimmed}\n\n${fenced}`;
+}
+
 export function installSkill(
   repoRoot: string,
   skillName: string,
@@ -65,7 +86,9 @@ export function installSkill(
   }
 
   const harnesses: HarnessType[] =
-    targetHarness === "all" ? ["opencode", "claude", "copilot", "gemini"] : [targetHarness];
+    targetHarness === "all"
+      ? ["opencode", "claude", "copilot", "gemini", "codex"]
+      : [targetHarness];
 
   const installedPaths: string[] = [];
 
@@ -74,14 +97,23 @@ export function installSkill(
     const targetDir = adapter.getSkillTargetDir(repoRoot);
 
     if (h === "copilot") {
-      // In Copilot, append or write to .github/copilot-instructions.md
+      // Idempotently upsert fenced section in .github/copilot-instructions.md
       const githubDir = path.join(repoRoot, ".github");
       if (!fs.existsSync(githubDir)) {
         fs.mkdirSync(githubDir, { recursive: true });
       }
       const instructionsFile = path.join(githubDir, "copilot-instructions.md");
-      const block = `\n\n## Skill: ${skill.name}\n${skill.instructions}\n`;
-      fs.appendFileSync(instructionsFile, block, "utf-8");
+      const existing = fs.existsSync(instructionsFile)
+        ? fs.readFileSync(instructionsFile, "utf-8")
+        : "";
+      const start = `<!-- VWL:SKILL:${skill.name}:START -->`;
+      const end = `<!-- VWL:SKILL:${skill.name}:END -->`;
+      const block = `## Skill: ${skill.name}\n${skill.instructions}`;
+      fs.writeFileSync(
+        instructionsFile,
+        upsertFencedSection(existing, start, end, block),
+        "utf-8"
+      );
       installedPaths.push(instructionsFile);
     } else {
       const skillFolder = path.join(targetDir, skill.name);

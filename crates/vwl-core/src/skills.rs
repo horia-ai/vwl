@@ -90,6 +90,48 @@ pub fn list_skills() -> Vec<(&'static str, &'static str)> {
     SKILLS.iter().map(|s| (s.name, s.description)).collect()
 }
 
+/// Replace an existing fenced block `[start_marker .. end_marker]` or append it idempotently,
+/// preserving all surrounding user-authored content untouched.
+pub fn upsert_fenced_section(
+    existing: &str,
+    start_marker: &str,
+    end_marker: &str,
+    body: &str,
+) -> String {
+    let clean_body = body.trim();
+    let fenced = format!("{}\n{}\n{}\n", start_marker, clean_body, end_marker);
+    if let Some(start_idx) = existing.find(start_marker) {
+        if let Some(rel_end) = existing[start_idx..].find(end_marker) {
+            let end_idx = start_idx + rel_end + end_marker.len();
+            let before = existing[..start_idx].trim_end_matches('\n');
+            let after = existing[end_idx..].trim_start_matches('\n');
+            let mut out = String::new();
+            if !before.is_empty() {
+                out.push_str(before);
+                out.push_str("\n\n");
+            }
+            out.push_str(&fenced);
+            if !after.is_empty() {
+                out.push('\n');
+                out.push_str(after);
+                if !out.ends_with('\n') {
+                    out.push('\n');
+                }
+            }
+            return out;
+        }
+    }
+
+    if existing.trim().is_empty() {
+        fenced
+    } else {
+        let mut out = existing.trim_end().to_string();
+        out.push_str("\n\n");
+        out.push_str(&fenced);
+        out
+    }
+}
+
 pub fn install_skill(repo_root: &Path, skill_name: &str, harness: &str) -> Result<Vec<PathBuf>> {
     if skill_name == "all" {
         return install_all_skills(repo_root, harness);
@@ -143,7 +185,7 @@ pub fn install_skill(repo_root: &Path, skill_name: &str, harness: &str) -> Resul
                     )?);
                 }
             }
-            "antigravity" => {
+            "antigravity" | "codex" => {
                 installed.push(write_skill_md(
                     repo_root.join(".agents").join("skills").join(skill.name),
                 )?);
@@ -152,14 +194,16 @@ pub fn install_skill(repo_root: &Path, skill_name: &str, harness: &str) -> Resul
                 let target_dir = repo_root.join(".github");
                 fs::create_dir_all(&target_dir)?;
                 let file = target_dir.join("copilot-instructions.md");
-                let block = format!("\n\n## Skill: {}\n{}\n", skill.name, skill.content);
-                let mut current = if file.exists() {
+                let existing = if file.exists() {
                     fs::read_to_string(&file)?
                 } else {
                     String::new()
                 };
-                current.push_str(&block);
-                fs::write(&file, current)?;
+                let start = format!("<!-- VWL:SKILL:{}:START -->", skill.name);
+                let end = format!("<!-- VWL:SKILL:{}:END -->", skill.name);
+                let body = format!("## Skill: {}\n{}", skill.name, skill.content);
+                let updated = upsert_fenced_section(&existing, &start, &end, &body);
+                fs::write(&file, updated)?;
                 installed.push(file);
             }
             _ => {

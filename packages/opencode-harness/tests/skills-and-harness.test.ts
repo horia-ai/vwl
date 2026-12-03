@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 describe("Agent Harness Factory & Skill Installer Tests", () => {
-  it("provides adapters for opencode, claude, copilot, gemini, and custom", async () => {
+  it("provides adapters for opencode, claude, copilot, gemini, codex, and custom", async () => {
     const opencode = getHarnessAdapter("opencode");
     expect(opencode.name).toBe("opencode");
 
@@ -18,6 +18,10 @@ describe("Agent Harness Factory & Skill Installer Tests", () => {
 
     const gemini = getHarnessAdapter("gemini");
     expect(gemini.name).toBe("gemini");
+
+    const codex = getHarnessAdapter("codex");
+    expect(codex.name).toBe("codex");
+    expect(codex.getSkillTargetDir("/repo")).toBe("/repo/.agents/skills");
 
     const custom = getHarnessAdapter("custom");
     expect(custom.name).toBe("custom");
@@ -54,11 +58,21 @@ describe("Agent Harness Factory & Skill Installer Tests", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("installs skill into target harness paths (Claude, Copilot, OpenCode, Gemini)", () => {
+  it("installs skill into target harness paths idempotently (Claude, Copilot, OpenCode, Gemini, Codex)", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vwl-skill-test-"));
 
     const installed = installSkill(tmpDir, "tdd-mutation-testing", "all");
-    expect(installed.length).toBe(4);
+    expect(installed.length).toBe(5);
+
+    // Verify repeated copilot installation replaces fenced block rather than duplicating
+    installSkill(tmpDir, "tdd-mutation-testing", "copilot");
+    const copilotInstructions = path.join(tmpDir, ".github", "copilot-instructions.md");
+    const copilotContent = fs.readFileSync(copilotInstructions, "utf-8");
+    expect(copilotContent.match(/## Skill: tdd-mutation-testing/g)?.length).toBe(1);
+
+    // Verify Codex .agents/skills SKILL.md
+    const codexSkill = path.join(tmpDir, ".agents", "skills", "tdd-mutation-testing", "SKILL.md");
+    expect(fs.existsSync(codexSkill)).toBe(true);
 
     // Verify Claude SKILL.md
     const claudeSkill = path.join(tmpDir, ".claude", "skills", "tdd-mutation-testing", "SKILL.md");
@@ -73,11 +87,6 @@ describe("Agent Harness Factory & Skill Installer Tests", () => {
     const geminiSkill = path.join(tmpDir, ".gemini", "skills", "tdd-mutation-testing", "SKILL.md");
     expect(fs.existsSync(geminiSkill)).toBe(true);
     expect(fs.readFileSync(geminiSkill, "utf-8")).toContain("TDD & Mutation Testing Protocol");
-
-    // Verify Copilot instructions
-    const copilotInstructions = path.join(tmpDir, ".github", "copilot-instructions.md");
-    expect(fs.existsSync(copilotInstructions)).toBe(true);
-    expect(fs.readFileSync(copilotInstructions, "utf-8")).toContain("Skill: tdd-mutation-testing");
 
     // Cleanup
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -98,5 +107,9 @@ describe("Agent Harness Factory & Skill Installer Tests", () => {
     expect(prov.model.resolved).toBe("UNKNOWN");
     expect(prov.reasoning.requestedEffort).toBe("high");
     expect(prov.reasoning.resolvedEffort).toBe("UNKNOWN");
+
+    const codexProv = buildExecutionProvenance("codex", "developer", "EX-TS-2", {});
+    expect(codexProv.provider.requested).toBe("openai");
+    expect(codexProv.harness.name).toBe("codex");
   });
 });

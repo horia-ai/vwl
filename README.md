@@ -20,8 +20,8 @@
 
 - **Small Git-native Work Units**: Work is scoped into bounded, falsifiable hypothesis units.
 - **Independent Verification**: Evaluated by a bounded verifier with strictly zero conversational context from the implementer.
-- **Pluggable Agent Harnesses**: Support for OpenCode, Claude Code (`.claude/skills/`), GitHub Copilot (`.github/copilot-instructions.md`), and custom runtime harnesses.
-- **Dynamic Skill Injection**: Auto-configure repo-level gate rules and behavioral protocols via `vwl skill install`.
+- **Pluggable Agent Harnesses**: Support for OpenCode, Claude Code (`.claude/`), Antigravity / Gemini CLI (`.agents/` & `.gemini/`), GitHub Copilot (`.github/copilot-instructions.md`, `.vscode/mcp.json`), OpenAI Codex (`.agents/skills/`, fenced `AGENTS.md`, `.codex/config.toml`), and custom runtime harnesses.
+- **Unified Harness & Node Refresh**: Auto-configure and non-destructively refresh repo skills, role prompts/slash commands, isolated subagents, merged hooks (`.agents/hooks.json`, `.git/hooks/pre-commit`), and role-scoped MCP templates via `vwl harness refresh` or `vwl skill install all --harness <harness>`.
 - **NPX Distribution**: Direct execution without manual cloning or toolchain configuration via `npx @horia-ai/vwl`.
 - **Separation of Authority**:
   - **Mutable Discovery Plane (GitHub)**: Issues, labels, topic discovery (`topic:vwl-project`). *Zero financial authority.*
@@ -213,15 +213,35 @@ npx --no-install @horia-ai/vwl --npx-info
 ```
 *(Only needed if hacking on Rust core itself: `cargo install --path crates/vwl-cli --force` builds/installs the newest `~/.cargo/bin/vwl`, which `vwl.js` picks automatically.)*
 
-### Option 3: Unified Setup Command (`--harness`) for Any Agent Harness
-Use the **exact same command** for OpenCode, Antigravity IDE, Gemini CLI, Claude Code, or Copilot:
+### Option 3: Unified Setup Command (`--harness`) & Non-Destructive Refresh
+Use the **exact same command** for OpenCode, Antigravity IDE, Gemini CLI, Claude Code, GitHub Copilot, or OpenAI Codex:
 ```bash
 npx @horia-ai/vwl init --harness opencode --org <your-org>      # OpenCode
 npx @horia-ai/vwl init --harness antigravity --org <your-org>   # Antigravity IDE
 npx @horia-ai/vwl init --harness gemini --org <your-org>        # Gemini CLI + Antigravity
+npx @horia-ai/vwl init --harness claude --org <your-org>        # Claude Code
+npx @horia-ai/vwl init --harness copilot --org <your-org>       # GitHub Copilot CLI / IDE
+npx @horia-ai/vwl init --harness codex --org <your-org>         # OpenAI Codex CLI
 npx @horia-ai/vwl init --harness all --org <your-org>           # All harnesses (default)
-# Or refresh skills standalone anytime:
+
+# Refresh skills, role prompts/commands (/spec, /triage, /doctor, /promote),
+# isolated subagents, merged hooks, and role-scoped MCP templates anytime:
+npx @horia-ai/vwl harness refresh --harness <harness> [--role all|spec_writer|developer|validator]
+# Or via skill install:
 npx @horia-ai/vwl skill install all --harness <harness>
+```
+
+> [!IMPORTANT]
+> `vwl harness refresh` merges cleanly without clobbering user config: it preserves custom entries in `.agents/hooks.json`, chains onto existing `.git/hooks/pre-commit` scripts using `# VWL:PRECOMMIT:START..END` fences, upserts fenced sections in `.github/copilot-instructions.md` and `AGENTS.md`, and merges non-destructively into `.mcp.json`, `opencode.json`, `.vscode/mcp.json`, and `.codex/config.toml` while isolating payment/recovery secrets away from `Developer` and `Validator` roles.
+
+### Registering VWL Nodes (`SpecWriter`, `Developer`, `Validator`)
+Every autonomous worker or validator runs under an Ed25519/X25519 node identity:
+```bash
+vwl node init --role spec_writer --name "Spec Writer Node" --alias N001
+vwl node init --role developer   --name "Developer Node"   --alias N101
+vwl node init --role validator   --name "Validator Node"   --alias N201 \
+  --validator-role triage,regression,integration,spec_drift,security,challenger
+vwl node list
 ```
 
 ### What Gets Installed & What to Expect: **OpenCode**
@@ -303,6 +323,25 @@ VWL enforces **strict capability isolation** across node roles. Only install MCP
          }
        }
      }
+     ```
+   - **GitHub Copilot** (`.vscode/mcp.json`, auto-merged via `vwl harness refresh --harness copilot`):
+     ```json
+     {
+       "servers": {
+         "github": {
+           "command": "npx",
+           "args": ["-y", "@modelcontextprotocol/server-github"],
+           "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GH_TOKEN}" }
+         }
+       }
+     }
+     ```
+   - **OpenAI Codex CLI** (`.codex/config.toml` or `~/.codex/config.toml`, fenced `# VWL:MCP:START..END` via `vwl harness refresh --harness codex`):
+     ```toml
+     [mcp_servers.github]
+     command = "npx"
+     args = ["-y", "@modelcontextprotocol/server-github"]
+     env_vars = ["GH_TOKEN"]
      ```
    > [!CAUTION]
    > Attach `vwl-stripe` **only** in trusted Operator / Treasury profiles — **never** inside `Developer` or `Validator` sandboxes. Always keep `${STRIPE_SECRET_KEY}` and `${GH_TOKEN}` as environment references, never plaintext literals.

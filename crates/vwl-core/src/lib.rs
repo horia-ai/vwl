@@ -13,6 +13,7 @@ pub mod factory;
 pub mod git;
 pub mod github;
 pub mod graph;
+pub mod harness_refresh;
 pub mod identity;
 pub mod incident;
 pub mod independent_verifier;
@@ -88,6 +89,10 @@ pub use github::{
     resolve_github_token, GithubClient, GithubComment, GithubIssue, GithubSyncSummary, GithubUser,
 };
 pub use graph::{Claim, DependencyKind, TaskDependency, TaskGraph};
+pub use harness_refresh::{
+    HarnessRefreshEngine, HarnessRefreshOptions, HarnessRefreshReport, RefreshHarnessTarget,
+    RefreshNodeRole,
+};
 pub use identity::{
     verify_signature, NodeCredential, NodeKeypair, ProjectCredential, SignedObject,
 };

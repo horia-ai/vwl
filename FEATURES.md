@@ -60,8 +60,12 @@ This document tracks what is **actually built and tested** on disk right now ver
 
 ---
 
-## 🚧 Ongoing in `M0`
-*All M0 issues (`#265–#268`, `#287`, `#290`, `#291`, `#295`, `#299`) are implemented and verified under `.vwl/ledger/`, closing into `main` cleanly.*
+## 🚧 Ongoing in `M1` (`Multi-Project Company Alpha`)
+- **Started for `#271` / `#270` (Admitted WorkUnits & Priority Issues `#303`, `#304`, `#305`)**:
+  - **`M1-HARNESS-REFRESH-001` (`#303`)**: Unified non-destructive `HarnessRefreshEngine` (`vwl harness refresh [--harness all|opencode|claude|gemini|antigravity|copilot|codex] [--role all|spec_writer|developer|validator]` and `vwl skill install all`) idempotently updating all 15 `SKILL.md` skills, role prompts & slash commands (`/spec`, `/triage`, `/doctor`, `/promote`), isolated subagents, merged `.agents/hooks.json` & `.git/hooks/pre-commit` hooks, and role-scoped secret-isolated `.vwl/mcp/*.json` + harness MCP files.
+  - **`M1-HARNESS-COPILOT-001` (`#304`)**: Fenced `.github/copilot-instructions.md`, `.github/instructions/vwl-*.instructions.md`, `.github/agents/vwl-*.agent.md`, non-destructive `.vscode/mcp.json`, and `copilot` / `gh copilot` execution in `vwl-cli` & `packages/opencode-harness`.
+  - **`M1-HARNESS-CODEX-001` (`#305`)**: `HarnessCapabilityMatrix::for_harness("codex")`, `.agents/skills/` + fenced `AGENTS.md`, non-destructive `.codex/config.toml` MCP merge, and `codex exec` / interactive `codex` worker spawning in `vwl-cli` & `packages/opencode-harness`.
+  - **Node Registration (`vwl node init|list|autonomy|run`)**: Full Ed25519/X25519 registration across `spec_writer`, `developer`, and all 6 `validator` specialist roles (`triage, regression, integration, spec_drift, security, challenger`).
 
 ---
 

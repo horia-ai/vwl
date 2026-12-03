@@ -151,6 +151,13 @@ vwl repair start <work-unit>
 vwl incident metrics <outcome-id>
 vwl sla service <service-id> [--window 30d]
 
+# Node Registration & Multi-Harness Refresh
+vwl node init --role spec_writer|developer|validator --name "<name>" [--validator-role triage,regression,integration,spec_drift,security,challenger]
+vwl node list
+vwl harness list
+vwl harness refresh --harness all|opencode|claude|gemini|antigravity|copilot|codex [--role all|spec_writer|developer|validator]
+vwl skill install all --harness <harness>
+
 # Economics & Settlement
 vwl economics show
 vwl economics deposit --project-id horia-ai/vwl --amount-usd 500
