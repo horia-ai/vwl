@@ -1,5 +1,7 @@
 use crate::error::{Result, VwlError};
+use crate::host_provenance::HostProvenance;
 use crate::identity::{verify_signature, NodeCredential, NodeKeypair};
+use crate::independence::NodeHostInfo;
 use crate::runtime_crypto::{EncryptionKeypair, KeyDomain};
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
@@ -411,6 +413,10 @@ impl NodeRegistryStore {
 
         let signing_kp = NodeKeypair::generate();
         let enc_kp = EncryptionKeypair::generate(KeyDomain::NodeEncryption);
+        let host = host_id
+            .filter(|value| !value.trim().is_empty())
+            .map(HostProvenance::detect_for_host_id)
+            .unwrap_or_else(HostProvenance::detect);
         let profile = NodeProfile::new(
             &signing_kp,
             enc_kp.public_key_hex(),
@@ -418,7 +424,7 @@ impl NodeRegistryStore {
             mode,
             allowed_roles,
             display_name,
-            host_id,
+            Some(host.host_id.clone()),
             created_at,
         )?;
 
@@ -435,6 +441,7 @@ impl NodeRegistryStore {
         let profile_yaml = serde_yaml::to_string(&profile)
             .map_err(|e| VwlError::SerializationError(e.to_string()))?;
         fs::write(node_dir.join("profile.yaml"), profile_yaml)?;
+        host.save_to_path(&node_dir.join("host.yaml"))?;
 
         Ok(profile)
     }
@@ -457,6 +464,52 @@ impl NodeRegistryStore {
         }
         nodes.sort_by(|a, b| a.alias.cmp(&b.alias).then(a.node_id.cmp(&b.node_id)));
         Ok(nodes)
+    }
+
+    pub fn find_node(&self, target: &str) -> Result<NodeProfile> {
+        self.node_candidates()?
+            .into_iter()
+            .find(|node| node.node_id == target || node.alias == target)
+            .ok_or_else(|| {
+                VwlError::InvalidTask(format!(
+                    "Requested node '{}' was not found in registry",
+                    target
+                ))
+            })
+    }
+
+    pub fn load_host_provenance(&self, node_id: &str) -> Result<Option<HostProvenance>> {
+        let path = self.nodes_dir.join(node_id).join("host.yaml");
+        if !path.exists() {
+            return Ok(None);
+        }
+        HostProvenance::load_from_path(&path).map(Some)
+    }
+
+    pub fn node_host_info(&self, target: &str) -> Result<NodeHostInfo> {
+        let node = self.find_node(target)?;
+        Ok(NodeHostInfo {
+            node_id: node.alias.clone(),
+            host: self.load_host_provenance(&node.node_id)?,
+        })
+    }
+
+    pub fn node_host_info_for_actor(&self, actor: &str) -> Result<NodeHostInfo> {
+        if let Some(node) = self
+            .node_candidates()?
+            .into_iter()
+            .find(|node| node.node_id == actor || node.alias == actor)
+        {
+            return Ok(NodeHostInfo {
+                node_id: node.alias.clone(),
+                host: self.load_host_provenance(&node.node_id)?,
+            });
+        }
+
+        Ok(NodeHostInfo {
+            node_id: actor.to_string(),
+            host: None,
+        })
     }
 
     pub fn load_keypair(&self, node_id: &str) -> Result<NodeKeypair> {
@@ -484,12 +537,7 @@ impl NodeRegistryStore {
 
     /// Resolve a Node strictly: explicit `--node` or exact unique match for Mode/Role; fails on ambiguity.
     pub fn resolve_node(&self, req: &NodeResolutionRequest) -> Result<NodeProfile> {
-        let mut candidates = self.list_nodes()?;
-        if candidates.is_empty() {
-            if let Some(legacy) = self.load_legacy_node_profile()? {
-                candidates.push(legacy);
-            }
-        }
+        let candidates = self.node_candidates()?;
 
         if let Some(ref target) = req.requested_node {
             let matched = candidates
@@ -607,6 +655,16 @@ impl NodeRegistryStore {
                 .then(a.execution_id.cmp(&b.execution_id))
         });
         Ok(execs)
+    }
+
+    fn node_candidates(&self) -> Result<Vec<NodeProfile>> {
+        let mut candidates = self.list_nodes()?;
+        if candidates.is_empty() {
+            if let Some(legacy) = self.load_legacy_node_profile()? {
+                candidates.push(legacy);
+            }
+        }
+        Ok(candidates)
     }
 
     fn load_legacy_node_profile(&self) -> Result<Option<NodeProfile>> {

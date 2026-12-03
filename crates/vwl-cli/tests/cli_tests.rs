@@ -197,6 +197,156 @@ fn test_cli_node_identity_lifecycle() {
 }
 
 #[test]
+fn test_cli_independence_policy_same_host_is_not_independent() {
+    let temp = tempdir().unwrap();
+    let home = tempdir().unwrap();
+
+    for args in [
+        &["init", "-q", "-b", "main"][..],
+        &["config", "user.email", "samehost@vwl.local"][..],
+        &["config", "user.name", "Same Host Test"][..],
+    ] {
+        let out = Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {:?} failed", args);
+    }
+
+    let run_vwl = |args: &[&str], envs: &[(&str, &str)]| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_vwl"));
+        cmd.args(args)
+            .current_dir(temp.path())
+            .env("VWL_HOME", home.path())
+            .env_remove("VWL_TRUST_DOMAIN");
+        for (key, value) in envs {
+            cmd.env(key, value);
+        }
+        cmd.output().unwrap()
+    };
+
+    for (alias, role, name) in [
+        ("N101", "developer", "Developer Node"),
+        ("N201", "validator", "Validator Node"),
+    ] {
+        let out = run_vwl(
+            &[
+                "node", "init", "--role", role, "--name", name, "--alias", alias,
+            ],
+            &[],
+        );
+        assert!(
+            out.status.success(),
+            "node init {} failed: {}{}",
+            alias,
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    let pass_node = run_vwl(
+        &[
+            "independence",
+            "check",
+            "--developer",
+            "N101",
+            "--validator",
+            "N201",
+            "--policy",
+            "node",
+        ],
+        &[],
+    );
+    assert!(
+        pass_node.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&pass_node.stdout),
+        String::from_utf8_lossy(&pass_node.stderr)
+    );
+    assert!(String::from_utf8_lossy(&pass_node.stdout).contains("PASS"));
+
+    let fail_domain = run_vwl(
+        &[
+            "independence",
+            "check",
+            "--developer",
+            "N101",
+            "--validator",
+            "N201",
+            "--policy",
+            "domain",
+        ],
+        &[],
+    );
+    assert!(!fail_domain.status.success());
+    let fail_text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&fail_domain.stdout),
+        String::from_utf8_lossy(&fail_domain.stderr)
+    );
+    assert!(
+        fail_text.contains("INDEPENDENCE_UNAVAILABLE"),
+        "{fail_text}"
+    );
+
+    let n202 = run_vwl(
+        &[
+            "node",
+            "init",
+            "--role",
+            "validator",
+            "--name",
+            "Validator Other Domain",
+            "--alias",
+            "N202",
+        ],
+        &[("VWL_TRUST_DOMAIN", "other")],
+    );
+    assert!(
+        n202.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&n202.stdout),
+        String::from_utf8_lossy(&n202.stderr)
+    );
+
+    let pass_domain = run_vwl(
+        &[
+            "independence",
+            "check",
+            "--developer",
+            "N101",
+            "--validator",
+            "N202",
+            "--policy",
+            "domain",
+        ],
+        &[],
+    );
+    assert!(
+        pass_domain.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&pass_domain.stdout),
+        String::from_utf8_lossy(&pass_domain.stderr)
+    );
+    assert!(String::from_utf8_lossy(&pass_domain.stdout).contains("PASS"));
+
+    let node_list = run_vwl(&["node", "list"], &[]);
+    assert!(
+        node_list.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&node_list.stdout),
+        String::from_utf8_lossy(&node_list.stderr)
+    );
+    let node_list_text = String::from_utf8_lossy(&node_list.stdout);
+    for alias in ["N101", "N201", "N202"] {
+        assert!(node_list_text.contains(alias), "{node_list_text}");
+    }
+    assert!(node_list_text.contains("host="), "{node_list_text}");
+    assert!(node_list_text.contains("account="), "{node_list_text}");
+}
+
+#[test]
 fn test_cli_market_commands() {
     let temp = tempdir().unwrap();
     Command::new("git")
@@ -4914,6 +5064,7 @@ fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
             .current_dir(&repo)
             .env("PATH", &path)
             .env("VWL_HOME", "off")
+            .env_remove("VWL_STRICT_ISOLATION")
             .output()
             .unwrap();
         (
