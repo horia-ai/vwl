@@ -1,0 +1,30 @@
+task: M0-FACTORY-002
+commit: 727c3bac6403e2fc3707db7f6ba1f1aa7300cb1e
+base: 4e20cb09757b3d070555d78bd98f94d4610f84e6
+commits:
+- sha: 1d57ad28b98e883a04125e8d5e1ad78c844e4139
+  role: unit-test
+  actor: N101
+- sha: ff3103ddd4608faa96efaac86b12120ecec4c2f4
+  role: implementation
+  actor: N101
+- sha: e0357db21756026f87c6e53cd80be9ea360c5fb2
+  role: implementation
+  actor: N101
+- sha: 409377af32d770c5b2aac5e431efe02c178a9269
+  role: implementation
+  actor: N101
+- sha: 8748e1826b0da5e5ce86a133e8a38082056cd945
+  role: implementation
+  actor: N101
+- sha: 7046b7476341f423385b7dfa48cb0b26b89b0ab4
+  role: implementation
+  actor: N101
+- sha: 1316b4fda6e97130f4fa102a12c71ce1563472b6
+  role: implementation
+  actor: N101
+- sha: 727c3bac6403e2fc3707db7f6ba1f1aa7300cb1e
+  role: implementation
+  actor: N101
+candidate: 727c3bac6403e2fc3707db7f6ba1f1aa7300cb1e
+spec_digest: 5d266942dffac378f3f8632523d17d947093e286a47f13a65e9d2d09e1017fa7

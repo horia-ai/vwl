@@ -1,0 +1,6 @@
+id: M0-DOCS-003
+objective: 'Docs: internal/public install quick table in README, ~/.npmrc registry-path auth + ENEEDAUTH troubleshooting, publish auth wording'
+acceptance:
+- grep -q 'npm-aep-release-local/:_authToken' docs/DISTRIBUTIONS.md
+- grep -q '@aep/vwl' README.md
+base: 4e20cb09757b3d070555d78bd98f94d4610f84e6

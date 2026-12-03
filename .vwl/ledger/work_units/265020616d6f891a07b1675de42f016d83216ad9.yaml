@@ -1,0 +1,18 @@
+task: M0-ASSURE-002
+commit: 265020616d6f891a07b1675de42f016d83216ad9
+base: ff3103ddd4608faa96efaac86b12120ecec4c2f4
+commits:
+- sha: c124ab04b24fe5885d1ac3bbbb214136ac1ca374
+  role: unit-test
+  actor: N101
+- sha: e0357db21756026f87c6e53cd80be9ea360c5fb2
+  role: implementation
+  actor: N101
+- sha: 409377af32d770c5b2aac5e431efe02c178a9269
+  role: implementation
+  actor: N101
+- sha: 265020616d6f891a07b1675de42f016d83216ad9
+  role: implementation
+  actor: N101
+candidate: 265020616d6f891a07b1675de42f016d83216ad9
+spec_digest: f0555b605f7225f77325f2f8e633222d3d59f3f88f692ce6882c10826ce44ac1

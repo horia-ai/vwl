@@ -1,0 +1,10 @@
+task: M0-REGRESSION-003
+commit: c7bd942d3c492df083ed30684406d928ede50777
+base: 4e20cb09757b3d070555d78bd98f94d4610f84e6
+commits:
+- sha: c7bd942d3c492df083ed30684406d928ede50777
+  role: unit-test
+  actor: opencode
+candidate: c7bd942d3c492df083ed30684406d928ede50777
+spec_digest: 2a68e5057cac534c928ba6ac467e92fa677ba8cad66609465be4a4cd8826936e
+dependency_snapshot: sha256:1387dcd89d26e8b337c24d4e9c5028871047944768d8de1133eea1e819596a64

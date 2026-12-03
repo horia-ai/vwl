@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 mod demo;
 mod dev_session;
+mod factory;
 mod friendly;
 mod loop_cmds;
 mod setup;
@@ -209,6 +210,12 @@ enum Commands {
         /// Independence required between developer and validator: node | account | domain
         #[arg(long, default_value = "node")]
         require_independence: String,
+    },
+
+    /// Autonomous local node factory loop
+    Factory {
+        #[command(subcommand)]
+        cmd: factory::FactoryCommands,
     },
 
     /// Narrated, self-asserting demos of the VWL promise (no network, no LLM)
@@ -691,7 +698,6 @@ enum Commands {
     },
 
     /// Verification Factory commands (Gate 0.6)
-    #[command(visible_alias = "factory")]
     Verify {
         #[command(subcommand)]
         cmd: VerifyCommands,
@@ -2310,6 +2316,12 @@ fn try_main() -> Result<()> {
                 .and_then(|r| GitInspector::main_checkout_root(&r))?;
             let d = loop_cmds::validate(&repo_root, task, node, &require_independence)?;
             println!("Decision: {:?} - {}", d.outcome, d.reason);
+        }
+
+        Commands::Factory { cmd } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            factory::run(&repo_root, cmd)?;
         }
 
         Commands::Demo { cmd } => match cmd {
@@ -6501,6 +6513,115 @@ fn handle_gh_create(title: &str, repo: &str, body: Option<&str>, label: &str) ->
     Ok(())
 }
 
+fn developer_prompt(task: &Task, worktree_dir: &std::path::Path) -> String {
+    format!(
+        "You are the VWL Developer for task {id}. Work ONLY in this directory ({wt}); it is an isolated git worktree. Objective:\n{objective}\n\nAcceptance commands that must pass: {acceptance}\n\nFull bounded context is in {wt}/TASK.md. Follow strict TDD (failing test first), keep clippy/fmt clean, commit your work to this worktree's branch with git, and run `vwl verify precommit` before finishing. If TASK.md has a 'Handoff Context' section you are continuing another agent's work: treat it as unverified context. If you cannot make progress, say why.",
+        id = task.id,
+        wt = worktree_dir.display(),
+        objective = task.objective,
+        acceptance = task.acceptance.join(" ; "),
+    )
+}
+
+fn spawn_developer_harness(
+    task: &Task,
+    harness: &str,
+    worktree_dir: &std::path::Path,
+    chat: bool,
+    extra_args: &[String],
+) -> Result<()> {
+    if chat {
+        println!(
+            "  Interactive steering mode: launching '{}' in isolated worktree...",
+            harness
+        );
+        if !try_spawn_harness_cli(harness, "developer", worktree_dir, None, extra_args)? {
+            return Err(VwlError::InvalidTask(format!(
+                "Harness '{}' is not available in PATH for VWL to spawn",
+                harness
+            )));
+        }
+        return Ok(());
+    }
+
+    let dev_prompt = developer_prompt(task, worktree_dir);
+    if !try_spawn_harness_cli(
+        harness,
+        "developer",
+        worktree_dir,
+        Some(dev_prompt.as_str()),
+        extra_args,
+    )? {
+        return Err(VwlError::InvalidTask(format!(
+            "Harness '{}' is not available in PATH for VWL to spawn",
+            harness
+        )));
+    }
+    Ok(())
+}
+
+fn auto_commit_developer_changes(
+    repo_root: &std::path::Path,
+    task: &Task,
+    harness: &str,
+    worktree_dir: &std::path::Path,
+) -> Result<()> {
+    let status_output = std::process::Command::new("git")
+        .args(["status", "--porcelain"])
+        .current_dir(worktree_dir)
+        .output();
+    if let Ok(out) = status_output {
+        let has_code_changes = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .any(|l| !l.trim().is_empty() && !l.trim().ends_with("TASK.md"));
+        if has_code_changes {
+            let manifest = GatesManifest::load_or_detect(worktree_dir)
+                .or_else(|_| GatesManifest::load_or_detect(repo_root))?;
+            let precommit_results = manifest.run_gates(worktree_dir, true)?;
+            let failed_gates: Vec<_> = precommit_results.iter().filter(|r| !r.passed).collect();
+            if !failed_gates.is_empty() {
+                let failing_names: Vec<String> =
+                    failed_gates.iter().map(|r| r.name.clone()).collect();
+                eprintln!(
+                    "[Developer Worktree] ❌ Pre-commit gates failed: {:?}",
+                    failing_names
+                );
+                return Err(VwlError::VerificationFailed(format!(
+                    "Pre-commit gate failed in developer worktree: {:?}",
+                    failing_names
+                )));
+            }
+
+            let _ = std::process::Command::new("git")
+                .args(["add", "-A"])
+                .current_dir(worktree_dir)
+                .output();
+            let commit_res = std::process::Command::new("git")
+                .args([
+                    "commit",
+                    "-m",
+                    &format!(
+                        "feat({}): implement task requirements via {}",
+                        task.id, harness
+                    ),
+                ])
+                .current_dir(worktree_dir)
+                .output();
+            if let Ok(out) = commit_res {
+                if !out.status.success() {
+                    let err = String::from_utf8_lossy(&out.stderr);
+                    eprintln!("[Developer Worktree] ❌ Git commit failed: {}", err.trim());
+                    return Err(VwlError::VerificationFailed(format!(
+                        "Git commit failed in worktree: {}",
+                        err.trim()
+                    )));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 fn execute_bounded_developer(
     repo_root: &std::path::Path,
     task: &Task,
@@ -6529,94 +6650,8 @@ fn execute_bounded_developer(
         harness
     );
 
-    if chat {
-        println!(
-            "  Interactive steering mode: launching '{}' in isolated worktree...",
-            harness
-        );
-        if !try_spawn_harness_cli(harness, "developer", &worktree_dir, None, extra_args)? {
-            return Err(VwlError::InvalidTask(format!(
-                "Harness '{}' is not available in PATH for VWL to spawn",
-                harness
-            )));
-        }
-    } else {
-        let dev_prompt_text = format!(
-            "You are the VWL Developer for task {id}. Work ONLY in this directory ({wt}); it is an isolated git worktree. Objective:\n{objective}\n\nAcceptance commands that must pass: {acceptance}\n\nFull bounded context is in {wt}/TASK.md. Follow strict TDD (failing test first), keep clippy/fmt clean, commit your work to this worktree's branch with git, and run `vwl verify precommit` before finishing. If TASK.md has a 'Handoff Context' section you are continuing another agent's work: treat it as unverified context. If you cannot make progress, say why.",
-            id = task.id,
-            wt = worktree_dir.display(),
-            objective = task.objective,
-            acceptance = task.acceptance.join(" ; "),
-        );
-        let dev_prompt = dev_prompt_text.as_str();
-        if !try_spawn_harness_cli(
-            harness,
-            "developer",
-            &worktree_dir,
-            Some(dev_prompt),
-            extra_args,
-        )? {
-            return Err(VwlError::InvalidTask(format!(
-                "Harness '{}' is not available in PATH for VWL to spawn",
-                harness
-            )));
-        }
-    }
-
-    // Auto-commit any uncommitted source file changes made by the developer agent (excluding TASK.md prompt)
-    let status_output = std::process::Command::new("git")
-        .args(["status", "--porcelain"])
-        .current_dir(&worktree_dir)
-        .output();
-    if let Ok(out) = status_output {
-        let has_code_changes = String::from_utf8_lossy(&out.stdout)
-            .lines()
-            .any(|l| !l.trim().is_empty() && !l.trim().ends_with("TASK.md"));
-        if has_code_changes {
-            let manifest = GatesManifest::load_or_detect(&worktree_dir)
-                .or_else(|_| GatesManifest::load_or_detect(repo_root))?;
-            let precommit_results = manifest.run_gates(&worktree_dir, true)?;
-            let failed_gates: Vec<_> = precommit_results.iter().filter(|r| !r.passed).collect();
-            if !failed_gates.is_empty() {
-                let failing_names: Vec<String> =
-                    failed_gates.iter().map(|r| r.name.clone()).collect();
-                eprintln!(
-                    "[Developer Worktree] ❌ Pre-commit gates failed: {:?}",
-                    failing_names
-                );
-                return Err(VwlError::VerificationFailed(format!(
-                    "Pre-commit gate failed in developer worktree: {:?}",
-                    failing_names
-                )));
-            }
-
-            let _ = std::process::Command::new("git")
-                .args(["add", "-A"])
-                .current_dir(&worktree_dir)
-                .output();
-            let commit_res = std::process::Command::new("git")
-                .args([
-                    "commit",
-                    "-m",
-                    &format!(
-                        "feat({}): implement task requirements via {}",
-                        task.id, harness
-                    ),
-                ])
-                .current_dir(&worktree_dir)
-                .output();
-            if let Ok(out) = commit_res {
-                if !out.status.success() {
-                    let err = String::from_utf8_lossy(&out.stderr);
-                    eprintln!("[Developer Worktree] ❌ Git commit failed: {}", err.trim());
-                    return Err(VwlError::VerificationFailed(format!(
-                        "Git commit failed in worktree: {}",
-                        err.trim()
-                    )));
-                }
-            }
-        }
-    }
+    spawn_developer_harness(task, harness, &worktree_dir, chat, extra_args)?;
+    auto_commit_developer_changes(repo_root, task, harness, &worktree_dir)?;
 
     let wu = finalize_candidate(repo_root, task, &worktree_dir, harness, dep_snapshot)?;
     Ok(wu)

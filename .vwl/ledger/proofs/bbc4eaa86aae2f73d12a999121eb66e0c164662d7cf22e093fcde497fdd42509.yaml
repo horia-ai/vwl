@@ -1,0 +1,11 @@
+subject: 5fb5cbcc5f535180d76382b2eb7bd993c92a147d
+type: work
+verdict: fail
+evidence:
+  command: grep -q 'npm-aep-release-local/:_authToken' docs/DISTRIBUTIONS.md
+  output: |
+    exit=1 timed_out=false duration_ms=84 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

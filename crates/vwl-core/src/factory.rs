@@ -643,3 +643,167 @@ impl GatesManifest {
         Ok(results)
     }
 }
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::Write;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum FactoryStatus {
+    Running,
+    Paused,
+    Draining,
+    Stopped,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    SpecWriter,
+    Developer,
+    Validator,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Action {
+    Develop(String),
+    Validate(String),
+    Idle(String),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct NodeActivity {
+    #[serde(default)]
+    pub last_action: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_task: Option<String>,
+    #[serde(default)]
+    pub idle_ticks: u64,
+    #[serde(default)]
+    pub actions: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FactoryState {
+    pub status: FactoryStatus,
+    pub started_at: u64,
+    pub updated_at: u64,
+    pub last_tick: u64,
+    pub iterations: u64,
+    #[serde(default)]
+    pub per_node: BTreeMap<String, NodeActivity>,
+}
+
+impl Default for FactoryState {
+    fn default() -> Self {
+        Self {
+            status: FactoryStatus::Stopped,
+            started_at: 0,
+            updated_at: 0,
+            last_tick: 0,
+            iterations: 0,
+            per_node: BTreeMap::new(),
+        }
+    }
+}
+
+pub struct FactoryStore {
+    state_path: PathBuf,
+}
+
+impl FactoryStore {
+    pub fn new(repo_root: &Path) -> Self {
+        Self {
+            state_path: repo_root.join(".vwl").join("factory").join("state.yaml"),
+        }
+    }
+
+    pub fn load(&self) -> Result<FactoryState> {
+        if !self.state_path.exists() {
+            return Ok(FactoryState::default());
+        }
+
+        let raw = fs::read_to_string(&self.state_path)?;
+        serde_yaml::from_str(&raw).map_err(|err| VwlError::SerializationError(err.to_string()))
+    }
+
+    pub fn save(&self, state: &FactoryState) -> Result<()> {
+        if let Some(parent) = self.state_path.parent() {
+            fs::create_dir_all(parent)?;
+            let yaml = serde_yaml::to_string(state)
+                .map_err(|err| VwlError::SerializationError(err.to_string()))?;
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos();
+            let tmp = parent.join(format!(".state.yaml.writing.{nanos}"));
+            let mut file = fs::File::create(&tmp)?;
+            file.write_all(yaml.as_bytes())?;
+            file.sync_all()?;
+            fs::rename(tmp, &self.state_path)?;
+        }
+        Ok(())
+    }
+
+    pub fn set_status(&self, status: FactoryStatus, now: u64) -> Result<FactoryState> {
+        let mut state = self.load()?;
+        if matches!(status, FactoryStatus::Running | FactoryStatus::Draining)
+            && matches!(state.status, FactoryStatus::Stopped)
+        {
+            state.started_at = now;
+        }
+        if state.started_at == 0
+            && matches!(status, FactoryStatus::Running | FactoryStatus::Draining)
+        {
+            state.started_at = now;
+        }
+        state.status = status;
+        state.updated_at = now;
+        self.save(&state)?;
+        Ok(state)
+    }
+}
+
+pub fn pick_action(
+    role: Role,
+    ready_tasks: &[String],
+    undecided: &[(String, String)],
+    node_alias: &str,
+    has_active_claim: bool,
+) -> Action {
+    match role {
+        Role::Developer => {
+            if has_active_claim {
+                return ready_tasks.first().cloned().map_or_else(
+                    || Action::Idle("no claimed task to resume".to_string()),
+                    Action::Develop,
+                );
+            }
+            ready_tasks.first().cloned().map_or_else(
+                || Action::Idle("no ready task".to_string()),
+                Action::Develop,
+            )
+        }
+        Role::Validator => undecided
+            .iter()
+            .find(|(_, developer_alias)| developer_alias != node_alias)
+            .map(|(task, _)| Action::Validate(task.clone()))
+            .unwrap_or_else(|| Action::Idle("no candidate it may validate".to_string())),
+        Role::SpecWriter => Action::Idle("spec writer acts on new issues".to_string()),
+    }
+}
+
+pub fn round_robin_order(nodes: &[String], start_index: usize) -> Vec<String> {
+    if nodes.is_empty() {
+        return Vec::new();
+    }
+
+    let start = start_index % nodes.len();
+    nodes[start..]
+        .iter()
+        .chain(nodes[..start].iter())
+        .cloned()
+        .collect()
+}

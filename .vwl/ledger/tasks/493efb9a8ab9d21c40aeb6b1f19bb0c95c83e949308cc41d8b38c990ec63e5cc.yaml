@@ -1,0 +1,5 @@
+id: M0-WOW-002
+objective: Real dogfood M0 acceptance runbook and evidence (#414)
+acceptance:
+- test -f docs/evidence/m0-wow/README.md
+base: ff3103ddd4608faa96efaac86b12120ecec4c2f4

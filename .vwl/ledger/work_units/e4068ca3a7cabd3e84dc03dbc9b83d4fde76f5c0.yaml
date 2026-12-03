@@ -1,0 +1,9 @@
+task: M0-RUNNER-001
+commit: e4068ca3a7cabd3e84dc03dbc9b83d4fde76f5c0
+base: 4e20cb09757b3d070555d78bd98f94d4610f84e6
+commits:
+- sha: e4068ca3a7cabd3e84dc03dbc9b83d4fde76f5c0
+  role: unit-test
+  actor: N101
+candidate: e4068ca3a7cabd3e84dc03dbc9b83d4fde76f5c0
+spec_digest: ef6befaa76463dd947e829468839018b24973223a70658002db4a65c235125ed

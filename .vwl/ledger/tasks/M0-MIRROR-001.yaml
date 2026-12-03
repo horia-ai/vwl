@@ -1,0 +1,5 @@
+id: M0-MIRROR-001
+objective: Mirror labels, milestones and open issues from horia-ai/vwl to Adobe-Experience-Platform/vwl idempotently with a source->dest map, footer cross reference, close-sync; fake-gh test
+acceptance:
+- python3 scripts/test-sync-github-meta.py
+base: e0357db21756026f87c6e53cd80be9ea360c5fb2

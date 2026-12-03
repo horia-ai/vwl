@@ -1,0 +1,16 @@
+event_id: CAP-VAL-265020616d6f-0
+execution_id: exec-val-M0-ASSURE-002
+work_unit_id: M0-ASSURE-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:9b4874b8f517627358c16eed00faedec8e012f62b33c71fca6443656a867e534
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-core --test m0_assurance_record_tests
+args_digest: sha256:cd04424a0659adcd12c926750722f50ad04cf479f5f7b6252d44d2b7ede8ab8c
+duration_ms: 17363
+outcome: SUCCEEDED
+recorded_at: 1796341120

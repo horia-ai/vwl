@@ -1,0 +1,10 @@
+task: M0-ASSURE-002
+commit: c124ab04b24fe5885d1ac3bbbb214136ac1ca374
+base: ff3103ddd4608faa96efaac86b12120ecec4c2f4
+commits:
+- sha: c124ab04b24fe5885d1ac3bbbb214136ac1ca374
+  role: unit-test
+  actor: opencode
+candidate: c124ab04b24fe5885d1ac3bbbb214136ac1ca374
+spec_digest: f0555b605f7225f77325f2f8e633222d3d59f3f88f692ce6882c10826ce44ac1
+dependency_snapshot: sha256:f87187d987a282406545dec805067845df62b5121e5fc4a75fb49084d39294c6
