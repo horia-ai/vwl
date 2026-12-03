@@ -1,0 +1,6 @@
+id: M0-DOCS-004
+objective: wiki-llm section 23 (v7.7 sandbox + scoped factory coverage), FEATURES roadmap update
+acceptance:
+- grep -q 'v7.7' docs/wiki-llm/10-hardened-runtime-ledger-v6.5.md
+- grep -q 'M0-SCOPE-001' docs/wiki-llm/10-hardened-runtime-ledger-v6.5.md
+base: ff3103ddd4608faa96efaac86b12120ecec4c2f4

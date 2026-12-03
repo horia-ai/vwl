@@ -1,0 +1,9 @@
+task: M0-MIRROR-001
+commit: 4bc847308bd2753ce7138dd9f8168f526c77588d
+base: e0357db21756026f87c6e53cd80be9ea360c5fb2
+commits:
+- sha: 4bc847308bd2753ce7138dd9f8168f526c77588d
+  role: unit-test
+  actor: N101
+candidate: 4bc847308bd2753ce7138dd9f8168f526c77588d
+spec_digest: e7b357e4d9b2d7603e6fdaa6258ab787e9298f8527f261c60c1d00e47dfc2979

@@ -1,0 +1,12 @@
+task: M0-DOCS-003
+commit: f07e6cad88e42b6b9f3515b70724dbe704426b71
+base: 4e20cb09757b3d070555d78bd98f94d4610f84e6
+commits:
+- sha: 5fb5cbcc5f535180d76382b2eb7bd993c92a147d
+  role: unit-test
+  actor: N101
+- sha: f07e6cad88e42b6b9f3515b70724dbe704426b71
+  role: implementation
+  actor: N101
+candidate: f07e6cad88e42b6b9f3515b70724dbe704426b71
+spec_digest: 35ee9f89e6ac5bf05a6f02795d61d36dde6103ccb5e5e351d9080d826a2891b0

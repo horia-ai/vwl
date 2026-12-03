@@ -1,0 +1,11 @@
+subject: 9d61256b5c7f36cdccf8bf69ebf42d23f645ad90
+type: work
+verdict: pass
+evidence:
+  command: grep -q 'v7.7' docs/wiki-llm/10-hardened-runtime-ledger-v6.5.md
+  output: |
+    exit=0 timed_out=false duration_ms=74 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

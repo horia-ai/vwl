@@ -1,0 +1,9 @@
+task: M0-DOCS-004
+commit: 9d61256b5c7f36cdccf8bf69ebf42d23f645ad90
+base: ff3103ddd4608faa96efaac86b12120ecec4c2f4
+commits:
+- sha: 9d61256b5c7f36cdccf8bf69ebf42d23f645ad90
+  role: unit-test
+  actor: N101
+candidate: 9d61256b5c7f36cdccf8bf69ebf42d23f645ad90
+spec_digest: 96c1c820f40f4151c742f671d690657c89a45bf235bac57eadca647105b873c9
