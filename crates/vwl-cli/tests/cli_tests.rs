@@ -364,7 +364,7 @@ fn test_cli_worker_run_and_tui_render() {
         r#"id: "TASK-RUNNER-001"
 objective: "Implement autonomous task test"
 acceptance:
-  - "Unit tests pass cleanly"
+  - "true"
 base: "{}"
 "#,
         head_sha
@@ -2088,45 +2088,73 @@ fn test_cli_wallet_deposit_and_payout() {
 #[test]
 fn test_cli_verifier_roll_forward_auto_repair() {
     let temp = tempdir().unwrap();
-    Command::new("git")
-        .args(["init", "-b", "main"])
-        .current_dir(temp.path())
+    let repo = temp.path();
+    let git = |args: &[&str]| -> String {
+        let o = Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{:?}: {}",
+            args,
+            String::from_utf8_lossy(&o.stderr)
+        );
+        String::from_utf8_lossy(&o.stdout).trim().to_string()
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["config", "user.email", "t@example.com"]);
+    git(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "base"]);
+    let base = git(&["rev-parse", "HEAD"]);
+    fs::write(repo.join("b.txt"), "y").unwrap();
+    git(&["add", "."]);
+    git(&[
+        "commit",
+        "-q",
+        "-m",
+        "candidate that cannot satisfy its acceptance",
+    ]);
+    let cand = git(&["rev-parse", "HEAD"]);
+
+    // A real task whose acceptance command fails on the real candidate.
+    let spec = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "TASK-REJECT-01",
+            "--objective",
+            "must fail",
+            "-a",
+            "false",
+        ])
+        .current_dir(repo)
+        .env("VWL_HOME", "off")
         .output()
         .unwrap();
+    assert!(
+        spec.status.success(),
+        "{}",
+        String::from_utf8_lossy(&spec.stderr)
+    );
 
-    // Configure failing gate in .vwl/gates.yaml
-    let vwl_dir = temp.path().join(".vwl");
-    fs::create_dir_all(&vwl_dir).unwrap();
-    let gates_yaml = r#"version: "1.0"
-project: "test-failing"
-languages: ["rust"]
-gates:
-  - name: "failing-test-gate"
-    plane: deterministic
-    command: "false"
-    precommit: true
-    timeout_secs: 60
-    description: "Intentional failure gate"
-"#;
-    fs::write(vwl_dir.join("gates.yaml"), gates_yaml).unwrap();
-
-    // Create candidate WorkUnit directly
-    let wu_dir = temp.path().join(".vwl/ledger/work_units");
+    let wu_dir = repo.join(".vwl/ledger/work_units");
     fs::create_dir_all(&wu_dir).unwrap();
-    let wu_yaml = r#"task: "TASK-REJECT-01"
-commit: "cand_fail_sha_999"
-base: "base_sha_000"
-candidate: "cand_fail_sha_999"
-commits:
-  - sha: "cand_fail_sha_999"
-    role: "implementation"
-    actor: "dev-node"
-"#;
-    fs::write(wu_dir.join("cand_fail_sha_999.yaml"), wu_yaml).unwrap();
+    let wu_yaml = format!(
+        "task: \"TASK-REJECT-01\"\ncommit: \"{cand}\"\nbase: \"{base}\"\ncandidate: \"{cand}\"\ncommits:\n  - sha: \"{cand}\"\n    role: \"implementation\"\n    actor: \"dev-node\"\n"
+    );
+    fs::write(wu_dir.join(format!("{cand}.yaml")), wu_yaml).unwrap();
+    let cand_prefix = cand.clone();
 
     // Run verifier on candidate
     let verifier_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
-        .args(["verifier", "cand_fail_sha_999"])
+        .args(["verifier", &cand_prefix])
         .current_dir(temp.path())
         .output()
         .expect("Failed to execute vwl verifier");
@@ -2141,7 +2169,7 @@ commits:
     assert!(incidents.exists());
     let repair_spec = temp
         .path()
-        .join(".vwl/ledger/tasks/REPAIR-INC-cand_fail_sh.yaml");
+        .join(format!(".vwl/ledger/tasks/REPAIR-INC-{}.yaml", &cand[..12]));
     assert!(repair_spec.exists());
 }
 
@@ -4705,4 +4733,354 @@ if os.environ.get("FAKE_COMMIT") == "1":
     let sha = line.rsplit(':').next().unwrap().trim();
     assert_eq!(sha.len(), 40, "{line}");
     assert!(sha.chars().all(|c| c.is_ascii_hexdigit()));
+}
+
+#[test]
+fn test_cli_worker_verifier_runs_real_acceptance_on_candidate() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path();
+    let git = |args: &[&str]| -> String {
+        let o = Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{:?}: {}",
+            args,
+            String::from_utf8_lossy(&o.stderr)
+        );
+        String::from_utf8_lossy(&o.stdout).trim().to_string()
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["config", "user.email", "t@example.com"]);
+    git(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "base"]);
+    let base = git(&["rev-parse", "HEAD"]);
+    // bad candidate: unrelated change, acceptance file absent
+    fs::write(repo.join("b.txt"), "y").unwrap();
+    git(&["add", "b.txt"]);
+    git(&["commit", "-q", "-m", "bad candidate"]);
+    let bad = git(&["rev-parse", "HEAD"]);
+    // good candidate: has feature.txt
+    git(&["checkout", "-q", "-b", "good", &base]);
+    fs::write(repo.join("feature.txt"), "f").unwrap();
+    git(&["add", "feature.txt"]);
+    git(&["commit", "-q", "-m", "good candidate"]);
+    let good = git(&["rev-parse", "HEAD"]);
+    git(&["checkout", "-q", "main"]);
+    // The live working tree satisfies the acceptance, the bad candidate does not.
+    fs::write(
+        repo.join("feature.txt"),
+        "untracked but present in main tree",
+    )
+    .unwrap();
+
+    let vwl = |args: &[&str], envs: &[(&str, &str)]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_vwl"));
+        c.args(args).current_dir(repo).env("VWL_HOME", "off");
+        for (k, v) in envs {
+            c.env(k, v);
+        }
+        let o = c.output().unwrap();
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    assert!(vwl(&["init", "--no-hooks", "--harness", "opencode"], &[]).0);
+    assert!(
+        vwl(
+            &[
+                "spec",
+                "new",
+                "--id",
+                "T-V",
+                "--objective",
+                "feature exists",
+                "-a",
+                "test -f feature.txt"
+            ],
+            &[]
+        )
+        .0
+    );
+    assert!(vwl(&["claim", "T-V", "--actor", "N101"], &[]).0);
+    for c in [&good, &bad] {
+        let (ok, o, e) = vwl(
+            &[
+                "wu",
+                "submit",
+                "T-V",
+                "--candidate",
+                c,
+                "--base",
+                &base,
+                "--fence",
+                "1",
+                "--actor",
+                "N101",
+            ],
+            &[],
+        );
+        assert!(ok, "{o}{e}");
+    }
+
+    // The candidate is judged in a clean checkout, not the live working tree.
+    let (ok, out, err) = vwl(&["worker", "verifier", &bad, "--harness", "gemini"], &[]);
+    assert!(ok, "{out}{err}");
+    assert!(
+        out.contains("Rejected"),
+        "bad candidate must be Rejected even though the main tree passes: {out}"
+    );
+    let (ok, out, err) = vwl(&["worker", "verifier", &good, "--harness", "gemini"], &[]);
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("Confirmed"), "{out}");
+
+    // Specialist profiles with no deterministic checker are Inconclusive, never a fabricated Pass.
+    let (ok, out, err) = vwl(
+        &[
+            "worker",
+            "verifier",
+            &good,
+            "--harness",
+            "gemini",
+            "--specialist",
+            "wiring",
+        ],
+        &[],
+    );
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("verdict=Inconclusive"), "{out}");
+    assert!(!out.contains("verification passed"), "{out}");
+
+    // A broken verification environment is an infrastructure error, not a task verdict.
+    let (ok, out, err) = vwl(
+        &["worker", "verifier", &good, "--harness", "gemini"],
+        &[("VWL_VERIFY_SETUP", "exit 7")],
+    );
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("INFRASTRUCTURE_ERROR"), "{out}");
+    assert!(!out.contains("Decision Engine Outcome: Rejected"), "{out}");
+}
+
+#[test]
+fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempdir().unwrap();
+    let repo = temp.path().join("proj");
+    let bin = temp.path().join("bin");
+    fs::create_dir_all(&repo).unwrap();
+    fs::create_dir_all(&bin).unwrap();
+    // Fake harnesses: `opencode` runs out of quota (does nothing), `claude` completes the work.
+    let script = |name: &str, body: &str| {
+        let p = bin.join(name);
+        fs::write(&p, format!("#!/usr/bin/env python3\n{body}\n")).unwrap();
+        fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    script("opencode", "import sys\nsys.exit(0)");
+    script(
+        "claude",
+        "import subprocess\nopen('feature.txt','w').write('done\\n')\nsubprocess.run(['git','add','feature.txt'],check=True)\nsubprocess.run(['git','-c','user.email=a@b','-c','user.name=n','commit','-qm','feature'],check=True)",
+    );
+
+    let g = |args: &[&str]| {
+        assert!(Command::new("git")
+            .args(args)
+            .current_dir(&repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .status()
+            .unwrap()
+            .success());
+    };
+    g(&["init", "-q", "-b", "main"]);
+    g(&["config", "user.email", "t@example.com"]);
+    g(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    g(&["add", "."]);
+    g(&["commit", "-q", "-m", "i"]);
+
+    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+    let run = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(&repo)
+            .env("PATH", &path)
+            .env("VWL_HOME", "off")
+            .output()
+            .unwrap();
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    assert!(run(&["init", "--no-hooks", "--harness", "opencode"]).0);
+    assert!(
+        run(&[
+            "node",
+            "init",
+            "--role",
+            "developer",
+            "--name",
+            "Second",
+            "--alias",
+            "N102"
+        ])
+        .0
+    );
+    for id in ["T-1", "T-2"] {
+        assert!(
+            run(&[
+                "spec",
+                "new",
+                "--id",
+                id,
+                "--objective",
+                "make feature.txt",
+                "-a",
+                "test -f feature.txt"
+            ])
+            .0
+        );
+    }
+
+    // 1. Harness A runs out of quota: no candidate, no GitHub sync, claim bound to the NODE (not the harness).
+    let (ok, out, err) = run(&[
+        "dev",
+        "--task",
+        "T-1",
+        "--node",
+        "N101",
+        "--harness",
+        "opencode",
+    ]);
+    assert!(
+        !ok && format!("{out}{err}").contains("NO_CANDIDATE"),
+        "{out}{err}"
+    );
+    assert!(
+        !out.contains("Syncing latest GitHub issues"),
+        "GitHub sync must be opt-in: {out}"
+    );
+    let claim = fs::read_to_string(repo.join(".vwl/ledger/claims/T-1.yaml")).unwrap();
+    assert!(
+        claim.contains("N101") && !claim.contains("opencode"),
+        "{claim}"
+    );
+    let (_, lin, _) = run(&["wu", "lineage", "T-1"]);
+    assert!(
+        lin.contains("T-1-EX-1")
+            && lin.contains("node=N101")
+            && lin.contains("harness=opencode")
+            && lin.contains("INTERRUPTED(HARNESS_EXITED)"),
+        "{lin}"
+    );
+
+    // 2. The SAME node continues on a DIFFERENT harness: new generation, handoff context in TASK.md.
+    let (ok, out, err) = run(&[
+        "dev",
+        "--task",
+        "T-1",
+        "--node",
+        "N101",
+        "--harness",
+        "claude",
+    ]);
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("Candidate WorkUnit produced:"), "{out}");
+    let (_, lin, _) = run(&["wu", "lineage", "T-1"]);
+    assert!(
+        lin.contains("T-1-EX-2") && lin.contains("harness=claude") && lin.contains("handoffs=1"),
+        "{lin}"
+    );
+    let task_md = fs::read_to_string(repo.join(".vwl/worktrees/T-1/TASK.md")).unwrap();
+    assert!(
+        task_md.contains("Handoff Context") && task_md.contains("T-1-EX-1"),
+        "{task_md}"
+    );
+
+    // 3. ANOTHER node picks the work up after a different harness gave up.
+    let (ok, _, _) = run(&[
+        "dev",
+        "--task",
+        "T-2",
+        "--node",
+        "N101",
+        "--harness",
+        "opencode",
+    ]);
+    assert!(!ok);
+    let (ok, out, err) = run(&[
+        "dev",
+        "--task",
+        "T-2",
+        "--node",
+        "N102",
+        "--harness",
+        "claude",
+    ]);
+    assert!(ok, "{out}{err}");
+    let (_, lin, _) = run(&["wu", "lineage", "T-2"]);
+    assert!(
+        lin.contains("T-2-EX-2") && lin.contains("node=N102") && lin.contains("harness=claude"),
+        "{lin}"
+    );
+    let claim2 = fs::read_to_string(repo.join(".vwl/ledger/claims/T-2.yaml")).unwrap();
+    assert!(
+        claim2.contains("N102"),
+        "claim must move to the new node: {claim2}"
+    );
+
+    // 4. A node that does not hold the lease cannot steal work that is actively executing.
+    assert!(
+        run(&[
+            "spec",
+            "new",
+            "--id",
+            "T-3",
+            "--objective",
+            "o",
+            "-a",
+            "true"
+        ])
+        .0
+    );
+    let (ok, _, _) = run(&[
+        "dev",
+        "--task",
+        "T-3",
+        "--node",
+        "N101",
+        "--harness",
+        "opencode",
+    ]);
+    assert!(!ok); // interrupted -> released, so make it active again below
+    let (_, lin, _) = run(&["wu", "lineage", "T-1"]);
+    assert!(lin.contains("T-1-EX-2") && lin.contains("ACTIVE"), "{lin}");
+    let (ok, out, err) = run(&[
+        "dev",
+        "--task",
+        "T-1",
+        "--node",
+        "N102",
+        "--harness",
+        "claude",
+    ]);
+    assert!(
+        !ok,
+        "N102 must not take over T-1 while N101 holds the lease: {out}{err}"
+    );
+    // The friendly-failure layer turns CLAIM_CONFLICT into plain language.
+    assert!(
+        format!("{out}{err}").contains("already claimed by another active execution"),
+        "{out}{err}"
+    );
 }
