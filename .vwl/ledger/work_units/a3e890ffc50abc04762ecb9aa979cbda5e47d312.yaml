@@ -1,9 +1,0 @@
-task: B4-INIT-001
-commit: a3e890ffc50abc04762ecb9aa979cbda5e47d312
-base: base_root
-commits:
-- sha: a3e890ffc50abc04762ecb9aa979cbda5e47d312
-  role: implementation
-  actor: worker
-candidate: a3e890ffc50abc04762ecb9aa979cbda5e47d312
-dependency_snapshot: sha256:b0a2e04742f5de6969fdf95f8cb0714eab4138a3f69605ec9e93b069a1ee47ae

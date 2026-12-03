@@ -1,3 +1,0 @@
-from_task: B0-SEG-001
-to_task: B0-AUTH-001
-kind: requires

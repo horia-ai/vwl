@@ -1,6 +1,0 @@
-id: M0-FIX-001
-objective: Bundle multi-OS native binaries in CI/npx, wire Antigravity .agents skills/hooks in init/skill, and add live GitHub API support to vwl github plan/apply
-acceptance:
-- cargo test -p vwl-core --test github_tests
-- npm test
-base: e207c67e220545ba21b3e220a24cea9aa57e6c9a

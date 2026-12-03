@@ -1,9 +1,0 @@
-task: B2-CTX-001
-commit: 29897f6175720735250e54504981d340f6303c01
-base: base_root
-commits:
-- sha: 29897f6175720735250e54504981d340f6303c01
-  role: implementation
-  actor: worker
-candidate: 29897f6175720735250e54504981d340f6303c01
-dependency_snapshot: sha256:34b69b0600c75d37db220bb91d3035c4f2729d3c5c4d24d3b2fd8b1b6779c17e

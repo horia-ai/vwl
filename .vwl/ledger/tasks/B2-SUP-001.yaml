@@ -1,5 +1,0 @@
-id: B2-SUP-001
-objective: Implement VWL Execution Supervisor and tamper-evident signed ExecutionReceipts recording passed and RESULT_FAILURE runs (#253)
-acceptance:
-- cargo test -p vwl-core --test supervisor_tests
-base: f4c60fcff2aa7d8c0d5ce92c053719af9f1fe121

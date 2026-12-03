@@ -1,6 +1,0 @@
-id: M1-SANDBOX-001
-objective: Wire SandboxProfile into spawn and make skills/prompts/MCPs project-scoped (#322)
-acceptance:
-- cargo test -p vwl-core --test m1_sandbox_spawn_tests
-- vwl verify precommit
-base: 8bf894ed432dfc3a15868dde9d44f439fa6305f0

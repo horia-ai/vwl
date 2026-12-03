@@ -1,6 +1,0 @@
-id: M1-CREDS-001
-objective: GitHub/provider/MCP credential lifecycle, headless secret sources, HSM/KMS adapters (#318, v6.7 342/346)
-acceptance:
-- cargo test -p vwl-core --test m1_credentials_tests
-- vwl verify precommit
-base: d46128bcdbfa8eb9e7b27872e01433fd747cfa6f

@@ -1,5 +1,0 @@
-id: B1-QUEUE-001
-objective: Implement typed provenance, segregated queues (Triage/Spec/Work/Validation/Repair/Human), and loop-prevention ingestion (#251)
-acceptance:
-- cargo test -p vwl-core --test queue_tests
-base: 3d83ed24de3b916dc25dfbd71b5ee27d5f2fa6b9

@@ -1,9 +1,0 @@
-task: B1-CLAIM-001
-commit: 564339404023c187e1aa061872a731c101a3bd09
-base: base_root
-commits:
-- sha: 564339404023c187e1aa061872a731c101a3bd09
-  role: implementation
-  actor: worker
-candidate: 564339404023c187e1aa061872a731c101a3bd09
-dependency_snapshot: sha256:07b9ab07d103d08237ed6e3770c5f4862d5289e66c6f2cb9733db08f6243b1e1

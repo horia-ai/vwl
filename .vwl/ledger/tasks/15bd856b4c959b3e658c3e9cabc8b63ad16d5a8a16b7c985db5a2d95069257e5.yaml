@@ -1,5 +1,0 @@
-id: B3-INDEP-001
-objective: Implement separate IndependentVerifier recomputation path and golden cross-test vectors (#258)
-acceptance:
-- cargo test -p vwl-core --test independent_verifier_tests
-base: d45348dc8f0f45989b91190433d147638991d2c4

@@ -1,9 +1,0 @@
-task: B4-CANON-001
-commit: d71796cb66efa97c0825bb4a2394451892594ec3
-base: base_root
-commits:
-- sha: d71796cb66efa97c0825bb4a2394451892594ec3
-  role: implementation
-  actor: worker
-candidate: d71796cb66efa97c0825bb4a2394451892594ec3
-dependency_snapshot: sha256:f58734deb50bceded83480b0b52c275e35e549ccf7f4f5400c84f5ad71c84f2d

@@ -1,5 +1,0 @@
-id: B1-TAX-001
-objective: Implement Canonical Node/Mode/Role/Execution taxonomy, multi-node resolution, and ExecutionIdentity binding in vwl-core and vwl-cli (#250)
-acceptance:
-- cargo test -p vwl-core --test taxonomy_tests
-base: 3d83ed24de3b916dc25dfbd71b5ee27d5f2fa6b9

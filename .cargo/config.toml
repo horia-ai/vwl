@@ -1,4 +1,0 @@
-# Keep tests and `cargo run` from writing node keys into the real ~/.vwl key home.
-# Set VWL_HOME explicitly (or install the binary) to use the permanent per-user key home.
-[env]
-VWL_HOME = { value = "target/vwl-dev-home", relative = true, force = false }

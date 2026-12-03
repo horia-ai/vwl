@@ -1,7 +1,0 @@
-id: M1-HARNESS-REFRESH-001
-objective: Implement idempotent non-destructive vwl harness refresh (skills, role prompts and slash commands, isolated SpecWriter/Developer/Validator subagents, merged .agents/hooks.json and .git/hooks/pre-commit hooks, and role-scoped secret-isolated MCP templates) across opencode, claude, gemini, antigravity, copilot, codex, and all (#271)
-acceptance:
-- cargo test -p vwl-core --test m1_harness_refresh_tests
-- cargo test -p vwl-cli test_cli_harness_refresh_idempotent_merge_and_isolation
-- vwl verify precommit
-base: a010b701648b8b41e903129b56d380a3371296df

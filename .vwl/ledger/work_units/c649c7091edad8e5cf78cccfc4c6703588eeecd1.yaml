@@ -1,9 +1,0 @@
-task: M0-DEMO-001
-commit: c649c7091edad8e5cf78cccfc4c6703588eeecd1
-base: c649c7091edad8e5cf78cccfc4c6703588eeecd1
-commits:
-- sha: c649c7091edad8e5cf78cccfc4c6703588eeecd1
-  role: implementation
-  actor: worker
-candidate: c649c7091edad8e5cf78cccfc4c6703588eeecd1
-dependency_snapshot: sha256:2af0a331b4979e044636824bf73b276050caa4a0baf853943c527144478039a2

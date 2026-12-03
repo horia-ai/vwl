@@ -1,5 +1,0 @@
-id: B4-CHAL-001
-objective: Implement isolated Challenger adversarial verification loop and grounded reproducer enforcement (#261)
-acceptance:
-- cargo test -p vwl-core --test challenger_tests
-base: aa977610159b68e703af3c0916f71c8324538165

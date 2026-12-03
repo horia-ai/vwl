@@ -1,5 +1,0 @@
-id: B2-SANDBOX-001
-objective: Implement SandboxProfile worktree boundary enforcement, GH_TOKEN scrubbing, and pre/post-gate tree digest verification (#255)
-acceptance:
-- cargo test -p vwl-core --test sandbox_tests
-base: f4c60fcff2aa7d8c0d5ce92c053719af9f1fe121

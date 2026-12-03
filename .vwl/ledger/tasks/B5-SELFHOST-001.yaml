@@ -1,6 +1,0 @@
-id: B5-SELFHOST-001
-objective: Sync docs, skills, mobile GH Pages, and execute non-toy end-to-end B5 self-hosting proof on horia-ai/vwl (#264)
-acceptance:
-- cargo test -p vwl-core --test b5_selfhost_e2e_tests
-- vwl verify precommit
-base: c7e1288092cac677718e1896f69b9d3fa2fef7c7

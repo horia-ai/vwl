@@ -1,5 +1,0 @@
-id: B4-CANON-001
-objective: Implement Canonicalizer strict expected-parent CAS on agent-main, STALE_PARENT, /promote, and /branch (#289)
-acceptance:
-- cargo test -p vwl-core --test canonicalizer_tests
-base: aa977610159b68e703af3c0916f71c8324538165

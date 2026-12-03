@@ -1,3 +1,0 @@
-from_task: B1-QUEUE-001
-to_task: B1-CLAIM-001
-kind: requires

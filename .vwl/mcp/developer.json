@@ -1,9 +1,0 @@
-{
-  "isolatedDisallowed": [
-    "vwl-stripe",
-    "held-out-tests",
-    "org-recovery-key"
-  ],
-  "mcpServers": {},
-  "role": "developer"
-}

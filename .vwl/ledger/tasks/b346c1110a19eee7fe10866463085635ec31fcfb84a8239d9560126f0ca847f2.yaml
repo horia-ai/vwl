@@ -1,6 +1,0 @@
-id: M0-PAGES-001
-objective: Implement additive /vwl/ Repo Pages template preserving customer Pages, vwl login principal-to-capability resolution, read-only bridge, and CLI/Pages parity (#295)
-acceptance:
-- cargo test -p vwl-core --test m0_pages_tests
-- cargo test -p vwl-cli test_cli_pages_and_login
-base: ead53323e0afe49729859edf6940c3a90892428e

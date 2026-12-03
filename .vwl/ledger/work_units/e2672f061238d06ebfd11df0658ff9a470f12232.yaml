@@ -1,9 +1,0 @@
-task: B2-SUP-001
-commit: e2672f061238d06ebfd11df0658ff9a470f12232
-base: base_root
-commits:
-- sha: e2672f061238d06ebfd11df0658ff9a470f12232
-  role: implementation
-  actor: worker
-candidate: e2672f061238d06ebfd11df0658ff9a470f12232
-dependency_snapshot: sha256:b75f09fab5f7fc258d90274d28a87de8f3854e195101f101ed6b3ff33e37c1f9

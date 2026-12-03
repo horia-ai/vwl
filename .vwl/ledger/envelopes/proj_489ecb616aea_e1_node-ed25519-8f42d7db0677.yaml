@@ -1,8 +1,0 @@
-project_id: proj:489ecb616aea
-epoch: 1
-recipient_id: node-ed25519-8f42d7db0677
-recipient_domain: node_encryption
-recipient_pubkey_hex: 21bff884a25016aed53c4884dfeccf6b9c62593be13889bffeb577a4a9dccb57
-ephemeral_pubkey_hex: 121a7ec8bd41405c8bb5ac2e89d04b3827ab6e6a357ffea6898eb10a08ca6d43
-nonce_hex: a2a7c19c8982b425f6f50be4
-ciphertext_hex: 6b45e344c83b6be1e55a050e31b5d0b188c7c36caf5374548436740f3710241647b02ef8cd1540208ca817b713906fd5

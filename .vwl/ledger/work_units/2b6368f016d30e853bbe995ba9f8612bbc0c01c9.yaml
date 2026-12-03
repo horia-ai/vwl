@@ -1,9 +1,0 @@
-task: B1-QUEUE-001
-commit: 2b6368f016d30e853bbe995ba9f8612bbc0c01c9
-base: base_root
-commits:
-- sha: 2b6368f016d30e853bbe995ba9f8612bbc0c01c9
-  role: implementation
-  actor: worker
-candidate: 2b6368f016d30e853bbe995ba9f8612bbc0c01c9
-dependency_snapshot: sha256:1f7a32a77f0693e8a79476c8c34c62d938e547d4ddbc677aaedee01ee52ad1ee

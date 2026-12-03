@@ -1,6 +1,0 @@
-id: M0-KEYSTORE-001
-objective: 'Per-Node secure-store namespace (#312, v6.7 341/342/349): SecureStore trait with OS keychain/secret-service adapters, explicit dev-only fallback, no private keys under .vwl/, signing/encryption key epochs'
-acceptance:
-- cargo test -p vwl-core --test m0_keystore_tests
-- vwl verify precommit
-base: d46128bcdbfa8eb9e7b27872e01433fd747cfa6f

@@ -1,6 +1,0 @@
-slot_id: B4-CHAL-001
-slot_kind: WORK_UNIT
-owner_node_id: dev-coordinator
-fencing_token: 1
-acquired_at: 1796204477
-released: false

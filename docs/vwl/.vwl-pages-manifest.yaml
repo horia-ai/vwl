@@ -1,9 +1,0 @@
-template_version: vwl-pages-m0-v1
-docs_dir: docs
-namespace: vwl
-generated_files:
-- docs/vwl/index.html
-- docs/vwl/data/projection.json
-projection_path: docs/vwl/data/projection.json
-workflow_generated: false
-updated_at: 1796295457

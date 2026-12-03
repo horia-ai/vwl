@@ -1,6 +1,0 @@
-id: M0-KEYUX-001
-objective: 'Key/credential UX (#314, v6.7 350): vwl node keys <id>, vwl credentials status, node list epochs, secret-free node init report, recovery status'
-acceptance:
-- cargo test -p vwl-cli test_cli_node_keys_ux_never_prints_secrets
-- vwl verify precommit
-base: d46128bcdbfa8eb9e7b27872e01433fd747cfa6f

@@ -1,9 +1,0 @@
-task: B0-AUTH-001
-commit: 373ff2e41408044811e83eaf0272fcb3d460a3e0
-base: base_root
-commits:
-- sha: 373ff2e41408044811e83eaf0272fcb3d460a3e0
-  role: implementation
-  actor: worker
-candidate: 373ff2e41408044811e83eaf0272fcb3d460a3e0
-dependency_snapshot: sha256:734c7731297b02ae036d587f618ffffd9929a8c47cd56d17608e1c69c7f2eb1a

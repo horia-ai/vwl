@@ -1,6 +1,0 @@
-id: M0-HANDOFF-001
-objective: 'Durable WorkUnit handoff (#308, spec 328-339): ExecutionCheckpoint with interruption classes, vwl wu checkpoint/handoff/resume creating a new Execution generation with new fence, old fence rejected, verified evidence reused only on unchanged base, partial state never satisfies predicates, UNKNOWN effects held, lineage in ledger'
-acceptance:
-- cargo test -p vwl-core --test m0_handoff_tests
-- cargo test -p vwl-cli test_cli_wu_checkpoint_and_handoff
-base: 8b63c63c4e4a6ab3ae28c1048f13f8c8d51b24f6

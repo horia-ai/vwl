@@ -1,9 +1,0 @@
-task: M0-PAGES-001
-commit: f0d3ab4cb4e601b6762f3557244d1d00e139bfd4
-base: f0d3ab4cb4e601b6762f3557244d1d00e139bfd4
-commits:
-- sha: f0d3ab4cb4e601b6762f3557244d1d00e139bfd4
-  role: implementation
-  actor: worker
-candidate: f0d3ab4cb4e601b6762f3557244d1d00e139bfd4
-dependency_snapshot: sha256:70256a9c80cd00e0bd6167f5cebd30cadb157c8db280890d1570c87e5491a70e

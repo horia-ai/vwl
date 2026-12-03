@@ -1,6 +1,0 @@
-id: B0-PROF-001
-objective: Implement ProtocolProfile bootstrap record, CryptoSuite pinning, and pre-claim compatibility evaluation (#248)
-acceptance:
-- cargo test -p vwl-core protocol_profile
-- cargo test -p vwl-cli test_cli_protocol_profile
-base: f1e7faa4b2f166c091ced1a0ae2371138627ab6f

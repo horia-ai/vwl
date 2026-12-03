@@ -1,7 +1,0 @@
-id: M1-HARNESS-CODEX-001
-objective: 'Implement OpenAI Codex harness adapter: HarnessCapabilityMatrix::for_harness(codex), .agents/skills/ plus fenced AGENTS.md role and command prompts, ~/.codex/config.toml role-scoped MCP entries, and codex exec / interactive worker spawning with subagent provenance in vwl-cli and packages/opencode-harness (#271)'
-acceptance:
-- cargo test -p vwl-core --test m1_codex_harness_tests
-- cargo test -p vwl-cli test_cli_codex_harness_preflight_and_spawn
-- npm test --prefix packages/opencode-harness
-base: a010b701648b8b41e903129b56d380a3371296df

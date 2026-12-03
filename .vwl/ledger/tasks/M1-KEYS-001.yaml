@@ -1,6 +1,0 @@
-id: M1-KEYS-001
-objective: 'Permanent node key custody (#309): per-user key home (VWL_HOME or ~/.vwl/keys/<project>/nodes/<node>/, 0600), lookup order key home -> local -> main checkout, vwl node keys status|backup|restore with passphrase-encrypted bundle, vwl doctor surfaces missing backup risk, keys never in repo or support bundles'
-acceptance:
-- cargo test -p vwl-core --test m1_key_custody_tests
-- cargo test -p vwl-cli test_cli_node_keys_backup_restore_roundtrip
-base: 8b63c63c4e4a6ab3ae28c1048f13f8c8d51b24f6

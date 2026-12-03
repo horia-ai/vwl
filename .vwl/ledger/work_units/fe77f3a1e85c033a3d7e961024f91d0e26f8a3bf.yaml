@@ -1,9 +1,0 @@
-task: B3-INDEP-001
-commit: fe77f3a1e85c033a3d7e961024f91d0e26f8a3bf
-base: base_root
-commits:
-- sha: fe77f3a1e85c033a3d7e961024f91d0e26f8a3bf
-  role: implementation
-  actor: worker
-candidate: fe77f3a1e85c033a3d7e961024f91d0e26f8a3bf
-dependency_snapshot: sha256:46d342bbd9ad1cb1de91d522fd4948b861442f6d68608a738ffd64f31abb953d

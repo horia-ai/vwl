@@ -1,5 +1,0 @@
-id: B0-SEG-001
-objective: Implement segmented AEAD encrypted runtime ledger, compression-before-encryption, checkpoints, and crash-safe tail replay (#284)
-acceptance:
-- cargo test -p vwl-core runtime_ledger
-base: f1e7faa4b2f166c091ced1a0ae2371138627ab6f

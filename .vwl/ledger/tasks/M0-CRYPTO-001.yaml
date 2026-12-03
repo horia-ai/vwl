@@ -1,6 +1,0 @@
-id: M0-CRYPTO-001
-objective: Implement Multi-Node Git KeyEnvelope distribution, PDK epoch rotation, Org recovery drill, and vwl github plan/apply IaC (#287)
-acceptance:
-- cargo test -p vwl-core --test m0_crypto_iac_tests
-- cargo test -p vwl-cli test_cli_github_iac_plan_and_apply
-base: 287a0acbf0d1a2805a8036217324ca33e792d69c

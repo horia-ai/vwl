@@ -1,6 +1,0 @@
-id: M1-INSTALL-001
-objective: One-command project onboarding and verified install docs (#324)
-acceptance:
-- cargo test -p vwl-cli test_cli_install_onboarding
-- vwl verify precommit
-base: 8bf894ed432dfc3a15868dde9d44f439fa6305f0

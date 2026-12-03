@@ -1,7 +1,0 @@
-id: M1-HARNESS-COPILOT-001
-objective: 'Complete GitHub Copilot CLI harness adapter: fenced .github/copilot-instructions.md and .github/instructions/ role prompts, .vscode/mcp.json role-scoped MCP wiring, HarnessCapabilityMatrix update, and autonomous worker execution in vwl-cli and packages/opencode-harness (#271)'
-acceptance:
-- cargo test -p vwl-core --test m1_copilot_harness_tests
-- cargo test -p vwl-cli test_cli_copilot_harness_preflight_and_spawn
-- npm test --prefix packages/opencode-harness
-base: a010b701648b8b41e903129b56d380a3371296df

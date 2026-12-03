@@ -1,9 +1,0 @@
-task: M0-DOGFOOD-001
-commit: d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547
-base: d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547
-commits:
-- sha: d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547
-  role: implementation
-  actor: worker
-candidate: d2a39c0eb9d7a56e9ee0c1bf5bab1dd6cee10547
-dependency_snapshot: sha256:bb71b3643fbfb84edb5ae09b86720dcbdf9faec1c01281453c2950c421b47b36

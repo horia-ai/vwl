@@ -1,6 +1,0 @@
-id: M0-SAMEHOST-001
-objective: 'Same-host provenance and independence policy (#316, v6.7 340/347): host/OS-account/trust-domain in ExecutionIdentity, INDEPENDENCE_UNAVAILABLE for same-host'
-acceptance:
-- cargo test -p vwl-core --test m0_samehost_tests
-- vwl verify precommit
-base: d46128bcdbfa8eb9e7b27872e01433fd747cfa6f

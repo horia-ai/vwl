@@ -1,6 +1,0 @@
-id: M1-MIGRATE-001
-objective: 'Node migration, clone safety, host generations (#317, v6.7 348): duplicate key-epoch use is a SECURITY_EVENT'
-acceptance:
-- cargo test -p vwl-core --test m1_migration_tests
-- vwl verify precommit
-base: d46128bcdbfa8eb9e7b27872e01433fd747cfa6f

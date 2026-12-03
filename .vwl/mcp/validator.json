@@ -1,9 +1,0 @@
-{
-  "isolatedDisallowed": [
-    "vwl-stripe",
-    "implementer-chat-memory",
-    "org-recovery-key"
-  ],
-  "mcpServers": {},
-  "role": "validator"
-}

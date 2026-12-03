@@ -1,6 +1,0 @@
-id: M0-OBS-001
-objective: Implement customer ledger projections (/ledger, /why, /audit), role-scoped visibility, cold RoleWorkLedger archival, and sanitized zero-backend /support causal-slice bundles (#291)
-acceptance:
-- cargo test -p vwl-core --test m0_obs_tests
-- cargo test -p vwl-cli test_cli_ledger_why_and_support
-base: c4dad56f310a1a34dcb8975ade09d6fe5d252a02

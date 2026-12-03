@@ -1,5 +1,0 @@
-id: B1-CLAIM-001
-objective: Implement atomic ClaimLease with CAS acquisition, monotonic fencing tokens, lease expiration, and stale-fence rejection (#252)
-acceptance:
-- cargo test -p vwl-core --test claim_lease_tests
-base: 3d83ed24de3b916dc25dfbd71b5ee27d5f2fa6b9

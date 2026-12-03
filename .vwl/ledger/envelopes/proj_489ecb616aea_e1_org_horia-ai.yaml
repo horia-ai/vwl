@@ -1,8 +1,0 @@
-project_id: proj:489ecb616aea
-epoch: 1
-recipient_id: org:horia-ai
-recipient_domain: org_recovery
-recipient_pubkey_hex: 5ac8352b275152a7f198cd9f12622c76ad7bfbe8767d57db591e7cb5a1e37421
-ephemeral_pubkey_hex: 25ab74436b9fc6a77786cd09bf771d38b01bdf905783466ca70a52c29357120e
-nonce_hex: 79fdf35eb4c7680fcbf8226b
-ciphertext_hex: c88b46d11f3ed31df8a497f25a66cf9fe664750c572ff9dbd67368dc2de10215e9326921ffac26793ce5d8d1fbd055ce

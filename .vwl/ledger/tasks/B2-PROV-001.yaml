@@ -1,5 +1,0 @@
-id: B2-PROV-001
-objective: Implement HarnessCapabilityMatrix, AIExecutionProvenance with UNKNOWN fallback, and OpenCode+Gemini adapter wiring (#254)
-acceptance:
-- cargo test -p vwl-core --test provenance_tests
-base: f4c60fcff2aa7d8c0d5ce92c053719af9f1fe121

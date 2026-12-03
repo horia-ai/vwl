@@ -1,5 +1,0 @@
-id: B0-CRYPTO-001
-objective: Implement domain-separated key hierarchy (signing/encryption/recovery), Project Data Keys (PDK), and KeyEnvelopes (#283)
-acceptance:
-- cargo test -p vwl-core runtime_crypto
-base: f1e7faa4b2f166c091ced1a0ae2371138627ab6f

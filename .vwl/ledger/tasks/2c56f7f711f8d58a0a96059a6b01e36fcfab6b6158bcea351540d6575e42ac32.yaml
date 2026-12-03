@@ -1,5 +1,0 @@
-id: B2-CTX-001
-objective: Implement ContextBuilder keeping PDK strictly in memory and emitting role-scoped projections omitting PDK and held-out cases (#285)
-acceptance:
-- cargo test -p vwl-core --test context_builder_tests
-base: f4c60fcff2aa7d8c0d5ce92c053719af9f1fe121

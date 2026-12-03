@@ -1,9 +1,0 @@
-task: B3-RCPT-001
-commit: 36f0da3ec5e5eacbfba14f895471b5be9253f4b1
-base: base_root
-commits:
-- sha: 36f0da3ec5e5eacbfba14f895471b5be9253f4b1
-  role: implementation
-  actor: worker
-candidate: 36f0da3ec5e5eacbfba14f895471b5be9253f4b1
-dependency_snapshot: sha256:ccc425d1a594ea044badeaa6abb4331fb7e0256b39c8ad5ee972e089986f8e3f

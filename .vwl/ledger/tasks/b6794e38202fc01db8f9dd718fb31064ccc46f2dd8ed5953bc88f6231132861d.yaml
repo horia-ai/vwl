@@ -1,6 +1,0 @@
-id: M0-DEMO-001
-objective: Execute complete M0 External WOW Live Proof (Issue -> Triage -> Escalation -> Parallel Devs -> Repair -> Regression -> /ledger & /vwl/ Pages -> Replay), sync docs & release M0 PR (#268)
-acceptance:
-- cargo test -p vwl-core --test m0_demo_tests
-- cargo test --workspace
-base: f89798a68ad708481aacaa0209d27d4e249af6d3
