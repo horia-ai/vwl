@@ -452,14 +452,42 @@ impl DoctorStatus {
 pub struct DoctorReport {
     pub status: DoctorStatus,
     pub predicates: Vec<ReadinessPredicate>,
+    #[serde(default)]
+    pub warnings: Vec<String>,
 }
 
 /// 12-predicate operational readiness diagnostic engine (`/doctor` / Wiki Section 225.1).
 pub struct DoctorEngine;
 
 impl DoctorEngine {
+    /// Checks GitHub token scopes for over-privileged grants (e.g. `admin:org`, `delete_repo`).
+    pub fn evaluate_token_scopes(scopes: &[String]) -> Vec<String> {
+        const OVERPRIVILEGED_SCOPES: &[&str] = &[
+            "admin:org",
+            "delete_repo",
+            "admin:enterprise",
+            "write:org",
+            "admin:public_key",
+        ];
+        scopes
+            .iter()
+            .filter_map(|s| {
+                let norm = s.trim().to_ascii_lowercase();
+                if OVERPRIVILEGED_SCOPES.iter().any(|bad| norm == *bad) {
+                    Some(format!(
+                        "TOKEN_SCOPE_WARNING: Over-privileged GitHub token scope '{}' detected (prefer least-privilege 'repo'/'read:org')",
+                        s.trim()
+                    ))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
     pub fn check(repo_root: &Path, now: u64) -> Result<DoctorReport> {
         let mut predicates = Vec::with_capacity(12);
+        let mut warnings = Vec::new();
         let vwl_dir = repo_root.join(".vwl");
 
         // 1. Identity/ProtocolProfile
@@ -642,6 +670,20 @@ impl DoctorEngine {
             detail: format!("valid_nodes={}, checked_at={}", valid_nodes, now),
         });
 
+        if vwl_dir.join("org").join("recovery_encryption.key").exists() {
+            warnings.push(
+                "CUSTODY_WARNING: Org recovery key '.vwl/org/recovery_encryption.key' stored locally in workspace (back up externally / KMS for production custody)".to_string(),
+            );
+        }
+        if let Ok(raw_scopes) = std::env::var("VWL_GITHUB_TOKEN_SCOPES") {
+            let scopes: Vec<String> = raw_scopes
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            warnings.extend(Self::evaluate_token_scopes(&scopes));
+        }
+
         let all_passed = predicates.iter().all(|p| p.passed);
         Ok(DoctorReport {
             status: if all_passed {
@@ -650,6 +692,7 @@ impl DoctorEngine {
                 DoctorStatus::NotReady
             },
             predicates,
+            warnings,
         })
     }
 }

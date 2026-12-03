@@ -1,0 +1,6 @@
+id: M0-EXT-001
+objective: Ship signed base RolePlan policy packages (spec/default, developer/default, validator/default), reject non-monotonic Project config weakening/shadowing, and add token least-privilege + custody checks to vwl doctor (#267)
+acceptance:
+- cargo test -p vwl-core --test m0_ext_tests
+- cargo test -p vwl-cli test_cli_init_pipeline_and_doctor_ready
+base: 5bddb25cc9c0b7b7024ef2fe1e03da76bd1dcb6e

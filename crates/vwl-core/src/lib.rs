@@ -126,8 +126,9 @@ pub use repometer::{
     OutcomeSeverity, OutcomeType, RepometerEngine, RepometerMetrics,
 };
 pub use role_plan::{
-    EvidenceClass, LedgerVerificationReport, LedgerVerifier, RolePlan, RolePlanExtension, RoleStep,
-    RoleStepEntry, RoleWorkLedger, RoleWorkLedgerStore, StepRequirement, WaiverRecord,
+    EvidenceClass, LedgerVerificationReport, LedgerVerifier, PolicyPackageRegistry,
+    ProjectPolicyExtensionConfig, RolePlan, RolePlanExtension, RoleStep, RoleStepEntry,
+    RoleWorkLedger, RoleWorkLedgerStore, SignedBasePolicyPackage, StepRequirement, WaiverRecord,
 };
 pub use runtime_crypto::{
     assert_signing_and_encryption_domain_separation, EncryptedPayload, EncryptionKeypair,

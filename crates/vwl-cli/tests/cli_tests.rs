@@ -2960,4 +2960,16 @@ fn test_cli_verifier_records_telemetry_and_canonical_status() {
     let metrics_json: serde_json::Value =
         serde_json::from_slice(&metrics_out.stdout).expect("parse metrics json");
     assert!(metrics_json["total_recipes"].as_u64().unwrap_or(0) >= 1);
+
+    // 3. Doctor least-privilege token scope & custody warnings surface via CLI
+    let doc_warn_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["doctor"])
+        .env("VWL_GITHUB_TOKEN_SCOPES", "repo,admin:org")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(doc_warn_out.status.success());
+    let doc_warn_str = String::from_utf8_lossy(&doc_warn_out.stdout);
+    assert!(doc_warn_str.contains("CUSTODY_WARNING"));
+    assert!(doc_warn_str.contains("TOKEN_SCOPE_WARNING"));
 }

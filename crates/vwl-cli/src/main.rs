@@ -1480,6 +1480,9 @@ fn main() -> Result<()> {
                         pred.detail
                     );
                 }
+                for w in &report.warnings {
+                    println!("  [WARN] {}", w);
+                }
                 println!("\n{}", report.status.label());
             }
             if report.status != DoctorStatus::ReadyForGovernedWork {
