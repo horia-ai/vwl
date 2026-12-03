@@ -133,3 +133,36 @@ jobs:
         run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  github-release:
+    name: Attach verified binaries to the GitHub Release
+    needs: build-binaries
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download native binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: vwl-bin-*
+          path: dist
+          merge-multiple: false
+      - name: Name assets vwl-<platform>-<arch> and write SHA-256 files
+        run: |
+          mkdir -p assets
+          for d in dist/vwl-bin-*; do
+            pa="${d#dist/vwl-bin-}"
+            f="$(ls "$d" | head -n1)"
+            ext=""; case "$f" in *.exe) ext=".exe";; esac
+            cp "$d/$f" "assets/vwl-$pa$ext"
+            (cd assets && sha256sum "vwl-$pa$ext" > "vwl-$pa$ext.sha256")
+          done
+          ls -l assets
+      - name: Create release if missing and upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" assets/* --repo "$GITHUB_REPOSITORY" --clobber
