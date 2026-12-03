@@ -6,6 +6,7 @@ pub mod challenger;
 pub mod claim_lease;
 pub mod composition;
 pub mod context_builder;
+pub mod credential_store;
 pub mod decision;
 pub mod economics;
 pub mod error;

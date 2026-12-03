@@ -1,0 +1,10 @@
+task: M0-SETUP-002
+commit: 61f254909369de577ef63f1fa3107e44afc9a7a6
+base: 629235e6a3a333983f6182b50f8775646172f1f1
+commits:
+- sha: 61f254909369de577ef63f1fa3107e44afc9a7a6
+  role: unit-test
+  actor: opencode
+candidate: 61f254909369de577ef63f1fa3107e44afc9a7a6
+spec_digest: ad1a5f5a723d526548f62cd51366b33f9f80b5f1d22b64f5cf64c444fec510b7
+dependency_snapshot: sha256:7f9a3695e3caab1fd354bed943276f0f6bd39d1340518975eda47cf032290abe

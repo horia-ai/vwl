@@ -1,0 +1,9 @@
+task: M0-VERIFY-002
+commit: 28899d50636ad521c8725601ce6374de9e719bee
+base: 629235e
+commits:
+- sha: 28899d50636ad521c8725601ce6374de9e719bee
+  role: implementation
+  actor: worker
+candidate: 28899d50636ad521c8725601ce6374de9e719bee
+dependency_snapshot: sha256:b7c7f0316d0d1fcd3f6f4f638d807628851c14ef9c207cfc2481b46f840177b6

@@ -13,7 +13,7 @@ use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -104,8 +104,14 @@ pub fn find_key(repo_root: &Path, rel: &str) -> Option<PathBuf> {
     (shared.is_file()).then_some(shared)
 }
 
-/// Copy a key file into the key home (no-op when disabled or already identical).
+/// Store key material with the selected credential store (secure store when available, else the
+/// dev-only key-home file). Returns the file path only for the file fallback.
 pub fn mirror_to_key_home(repo_root: &Path, rel: &str, contents: &[u8]) -> Result<Option<PathBuf>> {
+    let store = crate::credential_store::select_store(repo_root);
+    if store.is_secure() {
+        store.put(rel, contents)?;
+        return Ok(None);
+    }
     let Some(dir) = project_keys_dir(repo_root) else {
         return Ok(None);
     };
@@ -115,6 +121,22 @@ pub fn mirror_to_key_home(repo_root: &Path, rel: &str, contents: &[u8]) -> Resul
     }
     write_secret_file(&dest, contents)?;
     Ok(Some(dest))
+}
+
+/// True when private keys go to an OS secure store (no plaintext key files are written in the repo).
+pub fn secure_store_active(repo_root: &Path) -> bool {
+    crate::credential_store::select_store(repo_root).is_secure()
+}
+
+/// Read key material: secure store first, then the file chain (key home, repo, main checkout).
+pub fn read_key_bytes(repo_root: &Path, rel: &str) -> Option<Vec<u8>> {
+    let store = crate::credential_store::select_store(repo_root);
+    if store.is_secure() {
+        if let Ok(Some(bytes)) = store.get(rel) {
+            return Some(bytes);
+        }
+    }
+    find_key(repo_root, rel).and_then(|p| fs::read(p).ok())
 }
 
 fn is_key_rel(rel: &str) -> bool {
@@ -157,43 +179,131 @@ pub fn collect_key_files(repo_root: &Path) -> BTreeMap<String, PathBuf> {
     out
 }
 
+fn candidate_rels(repo_root: &Path) -> Vec<String> {
+    let mut rels = vec![
+        "identity/node.key".to_string(),
+        "org/recovery_encryption.key".to_string(),
+    ];
+    let mut dirs = vec![repo_root.join(".vwl").join("nodes")];
+    if let Ok(main) = GitInspector::main_checkout_root(repo_root) {
+        dirs.push(main.join(".vwl").join("nodes"));
+    }
+    if let Some(home) = project_keys_dir(repo_root) {
+        dirs.push(home.join("nodes"));
+    }
+    let mut ids = BTreeSet::new();
+    for d in dirs {
+        if let Ok(rd) = fs::read_dir(d) {
+            for e in rd.flatten() {
+                ids.insert(e.file_name().to_string_lossy().to_string());
+            }
+        }
+    }
+    for id in ids {
+        rels.push(format!("nodes/{id}/signing.key"));
+        rels.push(format!("nodes/{id}/encryption.key"));
+    }
+    rels
+}
+
+/// One key and where it was found.
+pub struct FoundKey {
+    pub bytes: Vec<u8>,
+    /// `secure-store`, `key-home` or `repo-only`.
+    pub location: &'static str,
+}
+
+/// Every key reachable from this checkout: secure store first, then files.
+pub fn collect_keys(repo_root: &Path) -> BTreeMap<String, FoundKey> {
+    let store = crate::credential_store::select_store(repo_root);
+    let mut out = BTreeMap::new();
+    for rel in candidate_rels(repo_root) {
+        if store.is_secure() {
+            if let Ok(Some(bytes)) = store.get(&rel) {
+                out.insert(
+                    rel,
+                    FoundKey {
+                        bytes,
+                        location: "secure-store",
+                    },
+                );
+                continue;
+            }
+        }
+        if let Some(p) = find_key(repo_root, &rel) {
+            if let Ok(bytes) = fs::read(&p) {
+                let in_home = project_keys_dir(repo_root).is_some_and(|d| p.starts_with(d));
+                out.insert(
+                    rel,
+                    FoundKey {
+                        bytes,
+                        location: if in_home { "key-home" } else { "repo-only" },
+                    },
+                );
+            }
+        }
+    }
+    out
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct KeyStatusEntry {
     pub rel_path: String,
+    /// In the active credential store (secure store or the key-home file fallback).
     pub in_key_home: bool,
     pub in_repo_only: bool,
+    pub location: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KeyStatusReport {
     pub key_home: Option<String>,
     pub project_id: String,
+    pub backend: String,
     pub entries: Vec<KeyStatusEntry>,
     pub warnings: Vec<String>,
 }
 
 pub fn key_status(repo_root: &Path) -> KeyStatusReport {
+    let store = crate::credential_store::select_store(repo_root);
+    let secure = store.is_secure();
     let home = project_keys_dir(repo_root);
-    let mut entries = Vec::new();
-    for rel in collect_key_files(repo_root).keys() {
-        let in_key_home = home.as_ref().is_some_and(|d| d.join(rel).is_file());
-        entries.push(KeyStatusEntry {
-            rel_path: rel.clone(),
-            in_key_home,
-            in_repo_only: !in_key_home,
-        });
-    }
+    let entries: Vec<KeyStatusEntry> = collect_keys(repo_root)
+        .into_iter()
+        .map(|(rel, k)| KeyStatusEntry {
+            rel_path: rel,
+            in_key_home: k.location != "repo-only" && (secure == (k.location == "secure-store")),
+            in_repo_only: k.location == "repo-only" || (secure && k.location == "key-home"),
+            location: k.location.to_string(),
+        })
+        .collect();
     let mut warnings = Vec::new();
-    if home.is_none() {
+    if !secure {
         warnings.push(
-            "Key home disabled (VWL_HOME=off): keys exist only inside the repository".to_string(),
+            "Private keys are kept in files (dev-only fallback). Use an OS secure store: macOS Keychain or Linux Secret Service (VWL_CREDENTIAL_STORE=keychain|secret-service), then run 'vwl node keys migrate'"
+                .to_string(),
         );
+        if home.is_none() {
+            warnings.push(
+                "Key home disabled (VWL_HOME=off): keys exist only inside the repository"
+                    .to_string(),
+            );
+        }
     }
-    let repo_only: Vec<_> = entries.iter().filter(|e| e.in_repo_only).collect();
-    if home.is_some() && !repo_only.is_empty() {
+    let loose: Vec<_> = entries
+        .iter()
+        .filter(|e| e.location != "secure-store" && !e.rel_path.starts_with("org/"))
+        .collect();
+    if secure && !loose.is_empty() {
+        warnings.push(format!(
+            "{} key file(s) are not in the secure store yet; run 'vwl node keys migrate --purge'",
+            loose.len()
+        ));
+    }
+    if !secure && home.is_some() && entries.iter().any(|e| e.in_repo_only) {
         warnings.push(format!(
             "{} key file(s) exist only in the repository checkout; run 'vwl node keys migrate'",
-            repo_only.len()
+            entries.iter().filter(|e| e.in_repo_only).count()
         ));
     }
     if entries.is_empty() {
@@ -207,12 +317,17 @@ pub fn key_status(repo_root: &Path) -> KeyStatusReport {
     KeyStatusReport {
         key_home: home.map(|d| d.display().to_string()),
         project_id: project_key_id(repo_root),
+        backend: if secure {
+            format!("secure-store ({})", store.label())
+        } else {
+            "file (dev-only fallback)".to_string()
+        },
         entries,
         warnings,
     }
 }
 
-/// Copy all repo-local key files into the permanent key home. Returns migrated relative paths.
+/// Copy all repo-local key files into the permanent key home (file fallback only).
 pub fn migrate_to_key_home(repo_root: &Path) -> Result<Vec<String>> {
     let Some(dir) = project_keys_dir(repo_root) else {
         return Err(VwlError::InvalidTask(
@@ -220,15 +335,52 @@ pub fn migrate_to_key_home(repo_root: &Path) -> Result<Vec<String>> {
         ));
     };
     let mut migrated = Vec::new();
-    for (rel, src) in collect_key_files(repo_root) {
+    for (rel, key) in collect_keys(repo_root) {
         let dest = dir.join(&rel);
-        if dest.is_file() {
+        if dest.is_file() || key.location == "secure-store" {
             continue;
         }
-        write_secret_file(&dest, &fs::read(&src)?)?;
+        write_secret_file(&dest, &key.bytes)?;
         migrated.push(rel);
     }
     Ok(migrated)
+}
+
+/// Move key material into the OS secure store; with `purge`, delete the plaintext copies
+/// (repo-local, main checkout, key home). The Org recovery key stays a file (doctor custody warning).
+pub fn migrate_to_secure_store(repo_root: &Path, purge: bool) -> Result<Vec<String>> {
+    let store = crate::credential_store::select_store(repo_root);
+    if !store.is_secure() {
+        return Err(VwlError::InvalidTask(
+            "No secure store selected: set VWL_CREDENTIAL_STORE=keychain|secret-service (or install one) first"
+                .to_string(),
+        ));
+    }
+    let mut moved = Vec::new();
+    for (rel, key) in collect_keys(repo_root) {
+        if rel.starts_with("org/") {
+            continue;
+        }
+        if key.location != "secure-store" {
+            store.put(&rel, &key.bytes)?;
+            if store.get(&rel)?.as_deref() != Some(key.bytes.as_slice()) {
+                return Err(VwlError::InvalidTask(format!(
+                    "Secure store did not return '{rel}' after writing it; plaintext copy kept"
+                )));
+            }
+            moved.push(rel.clone());
+        }
+        if purge {
+            let _ = fs::remove_file(local_path(repo_root, &rel));
+            if let Ok(main) = GitInspector::main_checkout_root(repo_root) {
+                let _ = fs::remove_file(local_path(&main, &rel));
+            }
+            if let Some(dir) = project_keys_dir(repo_root) {
+                let _ = fs::remove_file(dir.join(&rel));
+            }
+        }
+    }
+    Ok(moved)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -255,15 +407,19 @@ pub fn backup_keys(repo_root: &Path, passphrase: &str, out: &Path) -> Result<usi
             "Backup passphrase must be at least 8 characters".to_string(),
         ));
     }
-    let files = collect_key_files(repo_root);
+    let files = collect_keys(repo_root);
     if files.is_empty() {
         return Err(VwlError::InvalidTask(
             "No node keys found to back up".to_string(),
         ));
     }
     let mut plain: BTreeMap<String, String> = BTreeMap::new();
-    for (rel, path) in &files {
-        plain.insert(rel.clone(), fs::read_to_string(path)?);
+    for (rel, key) in &files {
+        plain.insert(
+            rel.clone(),
+            String::from_utf8(key.bytes.clone())
+                .map_err(|_| VwlError::InvalidTask(format!("Key '{rel}' is not text")))?,
+        );
     }
     let plaintext =
         serde_json::to_vec(&plain).map_err(|e| VwlError::SerializationError(e.to_string()))?;
@@ -291,11 +447,12 @@ pub fn backup_keys(repo_root: &Path, passphrase: &str, out: &Path) -> Result<usi
 
 /// Decrypt a backup bundle into the key home. Existing key files are never overwritten.
 pub fn restore_keys(repo_root: &Path, passphrase: &str, bundle_path: &Path) -> Result<Vec<String>> {
-    let Some(dir) = project_keys_dir(repo_root) else {
+    let store = crate::credential_store::select_store(repo_root);
+    if !store.is_secure() && project_keys_dir(repo_root).is_none() {
         return Err(VwlError::InvalidTask(
-            "Key home is disabled (VWL_HOME=off)".to_string(),
+            "Key home is disabled (VWL_HOME=off) and no secure store is selected".to_string(),
         ));
-    };
+    }
     let bundle: BackupBundle = serde_json::from_slice(&fs::read(bundle_path)?)
         .map_err(|e| VwlError::SerializationError(e.to_string()))?;
     if bundle.format != BACKUP_FORMAT {
@@ -325,11 +482,10 @@ pub fn restore_keys(repo_root: &Path, passphrase: &str, bundle_path: &Path) -> R
                 "Refusing to restore unexpected path '{rel}'"
             )));
         }
-        let dest = dir.join(&rel);
-        if dest.is_file() {
+        if store.get(&rel)?.is_some() {
             continue;
         }
-        write_secret_file(&dest, contents.as_bytes())?;
+        store.put(&rel, contents.as_bytes())?;
         restored.push(rel);
     }
     Ok(restored)
@@ -345,6 +501,7 @@ const GITIGNORE_RULES: &[&str] = &[
     ".vwl/org/",
     ".vwl/worktrees/",
     ".vwl/spawn/",
+    ".vwl/active_node",
 ];
 
 /// Make sure private key material and transient worktrees can never be committed by accident

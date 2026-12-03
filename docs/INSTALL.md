@@ -1,5 +1,14 @@
 # Installing VWL in a project (verified on a fresh repo)
 
+**Daily use is harness-first (no terminals to juggle).** Register your Nodes once (`vwl setup --yes` does it), start each harness session as one Node, and use the slash commands:
+```bash
+VWL_NODE=N001 opencode     # spec writer session    -> /spec   (admit tasks with runnable acceptance commands)
+VWL_NODE=N101 opencode     # developer session      -> /dev    (vwl take ... work in the worktree ... vwl finish)
+VWL_NODE=N201 opencode     # validator session      -> /validate (vwl validate: real acceptance, never your own work)
+```
+In any session `/next` (= `vwl next`, `vwl whoami`) tells you which loop you are in and the one thing to do. The Node decides the role: a developer Node gets the `/dev` loop, a validator Node the `/validate` loop. Identity resolution: `--node`, then `VWL_NODE`, then `vwl node use <alias>`, then the only registered Node. The same Node cannot validate its own work (`INDEPENDENCE_UNAVAILABLE`). If a harness runs out of quota, start another session as the same Node (or another developer Node) and `/dev` again: the ledger hands the work over with notes.
+
+
 **See it work first (60 seconds, no LLM, no network, no account):**
 ```bash
 vwl demo wow          # 10 asserted steps; transcript in docs/demo/WOW.md; non-zero exit if anything regresses
@@ -32,7 +41,15 @@ Zero-backend: ExecutionRecipes and secret-free CapabilityUse events are written 
 `vwl feedback prepare --category bug --command "<what you ran>" --error-code <CODE> --harness opencode --summary "<what happened>"` builds a `vwl.report/v1` envelope from local state (version/build digest, OS/arch, harness, `/doctor` findings), sanitizes it, prints a preview (included/excluded/redacted counts) and writes `.vwl/reports/<ReportID>.{md,json}`. Nothing is uploaded. Source code, raw ledger, prompts, private issues, tokens and keys are never included; `security` reports are marked private (never post them publicly). `vwl feedback verify <file>` detects edits after preview. Submitting to the trusted tracker, ReportID de-duplication and the harness `/report` suggestion are #327; for now attach the exported markdown to an issue at the project repository yourself.
 
 ## Keys
-Private keys never go in git. Today they are kept in `~/.vwl/keys/<project-id>` (`VWL_HOME` to move; interim file store, see #312 for the OS keychain target). `vwl node keys status|migrate|backup|restore`.
+Private keys never go in git and, with an OS secure store, never touch disk in plaintext. `VWL_CREDENTIAL_STORE=auto` (default) uses the macOS Keychain (`security`) or Linux Secret Service (`secret-tool`) when present; otherwise it falls back to files under `~/.vwl/keys/<project-id>` (0600) and says so (`file (dev-only fallback)`). Force one with `VWL_CREDENTIAL_STORE=keychain|secret-service|file|dir:<path>`. Each Node has its own account (`nodes/<node-id>/signing.key`, `.../encryption.key`) under service `vwl/<project-id>`.
+```bash
+vwl node keys status                  # backend + where each key is (secure-store / key-home / repo-only)
+vwl node keys migrate                 # copy keys into the active store (non-destructive)
+vwl node keys migrate --purge         # after a verified copy, delete the plaintext files (back up first!)
+VWL_BACKUP_PASSPHRASE=... vwl node keys backup --out keys.vwlbackup   # encrypted, reads from the store
+VWL_BACKUP_PASSPHRASE=... vwl node keys restore keys.vwlbackup        # writes into the active store
+```
+The Org recovery key (`.vwl/org/recovery_encryption.key`) is still a file; `vwl doctor` warns about it. Tests and `cargo run` force the file store via `.cargo/config.toml` so they never touch your Keychain.
 
 ## Your own skills and MCPs (project-scoped, role-allowlisted)
 ```bash

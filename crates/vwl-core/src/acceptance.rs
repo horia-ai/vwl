@@ -204,6 +204,16 @@ impl AcceptanceRunner {
         for var in SCRUBBED_SENSITIVE_ENV_VARS {
             cmd.env_remove(var);
         }
+        // VWL control-plane settings of the validator session must not leak into the candidate's
+        // commands (nested `vwl` runs in tests would otherwise inherit e.g. the validator's setup).
+        for var in [
+            "VWL_VERIFY_SETUP",
+            "VWL_VERIFY_TIMEOUT_SECS",
+            "VWL_NODE",
+            "VWL_STRICT_ISOLATION",
+        ] {
+            cmd.env_remove(var);
+        }
         for var in [
             "GIT_DIR",
             "GIT_INDEX_FILE",

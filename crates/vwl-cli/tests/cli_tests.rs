@@ -5235,3 +5235,354 @@ fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
         "{out}{err}"
     );
 }
+
+#[test]
+fn test_cli_node_keys_use_secure_store_and_migrate_purges_plaintext() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path().join("p");
+    let store = temp.path().join("secure");
+    fs::create_dir_all(&repo).unwrap();
+    let g = |args: &[&str]| {
+        assert!(Command::new("git")
+            .args(args)
+            .current_dir(&repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .status()
+            .unwrap()
+            .success());
+    };
+    g(&["init", "-q", "-b", "main"]);
+    g(&["config", "user.email", "t@example.com"]);
+    g(&["config", "user.name", "t"]);
+    fs::write(repo.join("a"), "x").unwrap();
+    g(&["add", "."]);
+    g(&["commit", "-q", "-m", "i"]);
+    let home = temp.path().join("home");
+    let run = |store_env: &str, args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(&repo)
+            .env("VWL_HOME", &home)
+            .env("VWL_CREDENTIAL_STORE", store_env)
+            .output()
+            .unwrap();
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    let keys_in = |dir: &std::path::Path| {
+        let mut n = 0;
+        fn walk(p: &std::path::Path, n: &mut usize) {
+            if let Ok(rd) = fs::read_dir(p) {
+                for e in rd.flatten() {
+                    let q = e.path();
+                    if q.is_dir() {
+                        walk(&q, n)
+                    } else if q.extension().is_some_and(|x| x == "key") {
+                        *n += 1
+                    }
+                }
+            }
+        }
+        walk(dir, &mut n);
+        n
+    };
+
+    // File fallback: keys are files, status says dev-only.
+    assert!(
+        run(
+            "file",
+            &[
+                "node",
+                "init",
+                "--role",
+                "developer",
+                "--name",
+                "D",
+                "--alias",
+                "N7"
+            ]
+        )
+        .0
+    );
+    let (_, out, _) = run("file", &["node", "keys", "status"]);
+    assert!(out.contains("file (dev-only fallback)"), "{out}");
+    assert!(keys_in(&repo.join(".vwl")) > 0 || keys_in(&home) > 0);
+
+    // Switch to a secure store and migrate with purge: plaintext gone, signing still works.
+    let sec = format!("dir:{}", store.display());
+    let (ok, out, err) = run(&sec, &["node", "keys", "migrate", "--purge"]);
+    assert!(ok, "{out}{err}");
+    assert_eq!(
+        keys_in(&repo.join(".vwl").join("nodes")),
+        0,
+        "plaintext node keys must be purged"
+    );
+    assert_eq!(keys_in(&home), 0, "key-home files must be purged");
+    assert!(keys_in(&store) >= 2);
+    let (ok, sig, err) = run(&sec, &["node", "sign", "payload"]);
+    assert!(ok && sig.trim().len() == 128, "{sig}{err}");
+    let (_, out, _) = run(&sec, &["node", "keys", "status"]);
+    assert!(
+        out.contains("secure-store") && out.contains("[secure-store]"),
+        "{out}"
+    );
+
+    // A node created while the secure store is active never writes private key files.
+    assert!(
+        run(
+            &sec,
+            &[
+                "node",
+                "init",
+                "--role",
+                "validator",
+                "--name",
+                "V",
+                "--alias",
+                "N8"
+            ]
+        )
+        .0
+    );
+    assert_eq!(keys_in(&repo.join(".vwl").join("nodes")), 0);
+}
+
+#[test]
+fn test_cli_harness_first_role_loop() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path().join("proj");
+    fs::create_dir_all(&repo).unwrap();
+    let g = |args: &[&str], dir: &std::path::Path| -> String {
+        let o = Command::new("git")
+            .args(args)
+            .current_dir(dir)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .unwrap();
+        assert!(
+            o.status.success(),
+            "{:?}: {}",
+            args,
+            String::from_utf8_lossy(&o.stderr)
+        );
+        String::from_utf8_lossy(&o.stdout).trim().to_string()
+    };
+    g(&["init", "-q", "-b", "main"], &repo);
+    g(&["config", "user.email", "t@example.com"], &repo);
+    g(&["config", "user.name", "t"], &repo);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    g(&["add", "."], &repo);
+    g(&["commit", "-q", "-m", "i"], &repo);
+
+    let vwl = |dir: &std::path::Path, args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(dir)
+            .env("VWL_HOME", temp.path().join("home"))
+            .env("VWL_VERIFY_SETUP", "")
+            .output()
+            .unwrap();
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    assert!(vwl(&repo, &["init", "--no-hooks", "--harness", "opencode"]).0);
+    assert!(
+        vwl(
+            &repo,
+            &[
+                "spec",
+                "new",
+                "--id",
+                "T-1",
+                "--objective",
+                "create feature.txt",
+                "-a",
+                "test -f feature.txt"
+            ]
+        )
+        .0
+    );
+
+    // /next as the developer: tells the one thing to do.
+    let (ok, out, err) = vwl(&repo, &["next", "--node", "N101"]);
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("T-1") && out.contains("vwl take"), "{out}");
+
+    // /dev: take claims it as the Node, creates the isolated worktree and prints where to work.
+    let (ok, out, err) = vwl(&repo, &["take", "--node", "N101"]);
+    assert!(ok, "{out}{err}");
+    assert!(
+        out.contains("Task: T-1") && out.contains("Worktree:") && out.contains("vwl finish"),
+        "{out}"
+    );
+    let wt = repo.join(".vwl/worktrees/T-1");
+    assert!(wt.join("TASK.md").exists());
+    let (_, lin, _) = vwl(&repo, &["wu", "lineage", "T-1"]);
+    assert!(lin.contains("node=N101") && lin.contains("ACTIVE"), "{lin}");
+
+    // Finishing without a commit is refused (no fabricated candidate).
+    let (ok, out, err) = vwl(&wt, &["finish"]);
+    assert!(
+        !ok && format!("{out}{err}").contains("NO_CANDIDATE"),
+        "{out}{err}"
+    );
+
+    // The agent works in the worktree and commits; /dev finish submits the candidate.
+    fs::write(wt.join("feature.txt"), "done\n").unwrap();
+    g(&["add", "feature.txt"], &wt);
+    g(
+        &[
+            "-c",
+            "user.email=a@b",
+            "-c",
+            "user.name=n",
+            "commit",
+            "-qm",
+            "feature",
+        ],
+        &wt,
+    );
+    let sha = g(&["rev-parse", "HEAD"], &wt);
+    let (ok, out, err) = vwl(&wt, &["finish"]);
+    assert!(ok, "{out}{err}");
+    assert!(
+        out.contains("Submitted candidate") && out.contains(&sha[..12]),
+        "{out}"
+    );
+
+    // /next as the validator points at the candidate; /validate by the SAME node is refused.
+    let (_, out, _) = vwl(&repo, &["next", "--node", "N201"]);
+    assert!(out.contains("vwl validate") && out.contains("T-1"), "{out}");
+    let (ok, out, err) = vwl(&repo, &["validate", "--node", "N101"]);
+    assert!(
+        !ok && format!("{out}{err}").contains("different node"),
+        "{out}{err}"
+    );
+
+    // /validate with the validator Node runs the real acceptance and records the decision.
+    let (ok, out, err) = vwl(&repo, &["validate", "--node", "N201"]);
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("Confirmed"), "{out}");
+    let (_, out, _) = vwl(&repo, &["next", "--node", "N101"]);
+    assert!(!out.contains("vwl take"), "nothing left to take: {out}");
+
+    // The harness commands exist for every role.
+    assert!(vwl(&repo, &["harness", "refresh", "--harness", "opencode"]).0);
+    for (f, needle) in [
+        ("next", "vwl next"),
+        ("dev", "vwl take"),
+        ("validate", "vwl validate"),
+    ] {
+        let c = fs::read_to_string(repo.join(format!(".opencode/command/{f}.md"))).unwrap();
+        assert!(c.contains(needle), "{f}: {c}");
+    }
+    let dev = fs::read_to_string(repo.join(".opencode/command/dev.md")).unwrap();
+    assert!(dev.contains("vwl finish"), "{dev}");
+}
+
+#[test]
+fn test_cli_session_node_decides_the_role_without_arguments() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path();
+    assert!(Command::new("git")
+        .args(["init", "-q", "-b", "main"])
+        .current_dir(repo)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .status()
+        .unwrap()
+        .success());
+    for a in [
+        ["config", "user.email", "t@e"],
+        ["config", "user.name", "t"],
+    ] {
+        assert!(Command::new("git")
+            .args(a)
+            .current_dir(repo)
+            .status()
+            .unwrap()
+            .success());
+    }
+    fs::write(repo.join("a"), "x").unwrap();
+    for a in [vec!["add", "."], vec!["commit", "-q", "-m", "i"]] {
+        assert!(Command::new("git")
+            .args(a)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .status()
+            .unwrap()
+            .success());
+    }
+    let vwl = |envs: &[(&str, &str)], args: &[&str]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_vwl"));
+        c.args(args)
+            .current_dir(repo)
+            .env("VWL_HOME", repo.join(".h"))
+            .env_remove("VWL_NODE");
+        for (k, v) in envs {
+            c.env(k, v);
+        }
+        let o = c.output().unwrap();
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    assert!(vwl(&[], &["init", "--no-hooks", "--harness", "opencode"]).0);
+    assert!(
+        vwl(
+            &[],
+            &[
+                "spec",
+                "new",
+                "--id",
+                "T-1",
+                "--objective",
+                "o",
+                "-a",
+                "true"
+            ]
+        )
+        .0
+    );
+
+    // No node, several registered: shows how to choose.
+    let (_, out, _) = vwl(&[], &["whoami"]);
+    assert!(
+        out.contains("No active node") && out.contains("VWL_NODE"),
+        "{out}"
+    );
+
+    // The session's Node (env) decides the loop; no flags needed.
+    let (_, out, _) = vwl(&[("VWL_NODE", "N201")], &["whoami"]);
+    assert!(out.contains("N201") && out.contains("/validate"), "{out}");
+    let (_, out, _) = vwl(&[("VWL_NODE", "N101")], &["whoami"]);
+    assert!(out.contains("N101") && out.contains("/dev"), "{out}");
+    let (_, out, _) = vwl(&[("VWL_NODE", "N101")], &["next"]);
+    assert!(
+        out.contains("Developer") && out.contains("vwl take") && !out.contains("Validator:"),
+        "{out}"
+    );
+    let (_, out, _) = vwl(&[("VWL_NODE", "N201")], &["next"]);
+    assert!(
+        out.contains("Validator:") && !out.contains("Developer ("),
+        "{out}"
+    );
+
+    // `vwl node use` persists the identity for this checkout; explicit env still wins.
+    assert!(vwl(&[], &["use", "N201"]).0);
+    let (_, out, _) = vwl(&[], &["whoami"]);
+    assert!(out.contains("N201"), "{out}");
+    let (_, out, _) = vwl(&[("VWL_NODE", "N101")], &["whoami"]);
+    assert!(out.contains("N101"), "{out}");
+    assert!(!vwl(&[], &["use", "N999"]).0);
+}

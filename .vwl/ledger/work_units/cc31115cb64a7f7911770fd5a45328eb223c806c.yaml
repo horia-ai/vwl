@@ -1,0 +1,9 @@
+task: M0-KEYSTORE-001
+commit: cc31115cb64a7f7911770fd5a45328eb223c806c
+base: 0ed533d
+commits:
+- sha: cc31115cb64a7f7911770fd5a45328eb223c806c
+  role: implementation
+  actor: worker
+candidate: cc31115cb64a7f7911770fd5a45328eb223c806c
+dependency_snapshot: sha256:c67e5186b946b40077f29044e544ac188110d1ff6b071ed3870aee8a2b719257

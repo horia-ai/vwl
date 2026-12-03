@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 mod demo;
 mod dev_session;
 mod friendly;
+mod loop_cmds;
 mod setup;
 use vwl_core::{
     canonicalizer::{
@@ -155,6 +156,53 @@ enum Commands {
     Feedback {
         #[command(subcommand)]
         cmd: FeedbackCommands,
+    },
+
+    /// What should I do next? Role-aware next action (developer / validator / spec)
+    Next {
+        /// Node alias (decides the role); omit to see every role
+        #[arg(long)]
+        node: Option<String>,
+        /// developer | validator | spec
+        #[arg(long)]
+        role: Option<String>,
+    },
+
+    /// Which Node (and therefore which loop: /dev, /validate or /spec) is this session?
+    Whoami {
+        #[arg(long)]
+        node: Option<String>,
+    },
+
+    /// Make this checkout act as a Node (per session prefer VWL_NODE=<alias>)
+    Use { alias: String },
+
+    /// Developer: claim the next ready task as a Node, create its isolated worktree, print where to work
+    Take {
+        #[arg(long)]
+        task: Option<String>,
+        #[arg(long)]
+        node: Option<String>,
+        #[arg(long, default_value = "opencode")]
+        harness: String,
+    },
+
+    /// Developer: submit the commits made in the task worktree as the candidate WorkUnit
+    Finish {
+        #[arg(long)]
+        task: Option<String>,
+    },
+
+    /// Validator: independently run the acceptance of the next unverified candidate and record the decision
+    Validate {
+        /// Task id or candidate sha (default: the next waiting candidate)
+        #[arg(long)]
+        task: Option<String>,
+        #[arg(long)]
+        node: Option<String>,
+        /// Independence required between developer and validator: node | account | domain
+        #[arg(long, default_value = "node")]
+        require_independence: String,
     },
 
     /// Narrated, self-asserting demos of the VWL promise (no network, no LLM)
@@ -1280,8 +1328,12 @@ enum FeedbackCommands {
 enum KeysCommands {
     /// Show where node keys live (key home vs repository) and backup/recovery risks
     Status,
-    /// Copy repository-local node keys into the permanent per-user key home
-    Migrate,
+    /// Move node keys into the OS secure store (or, with the file fallback, the per-user key home)
+    Migrate {
+        /// After a verified copy into the secure store, delete the plaintext key files
+        #[arg(long)]
+        purge: bool,
+    },
     /// Write a passphrase-encrypted key backup (passphrase from VWL_BACKUP_PASSPHRASE)
     Backup {
         #[arg(long)]
@@ -2075,6 +2127,44 @@ fn try_main() -> Result<()> {
             }
         }
 
+        Commands::Next { node, role } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            loop_cmds::next(&repo_root, node, role)?;
+        }
+        Commands::Whoami { node } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            loop_cmds::whoami(&repo_root, node)?;
+        }
+        Commands::Use { alias } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            loop_cmds::use_node(&repo_root, &alias)?;
+        }
+        Commands::Take {
+            task,
+            node,
+            harness,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            loop_cmds::take(&repo_root, task, node, &harness)?;
+        }
+        Commands::Finish { task } => {
+            loop_cmds::finish(&current_dir, task)?;
+        }
+        Commands::Validate {
+            task,
+            node,
+            require_independence,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            let d = loop_cmds::validate(&repo_root, task, node, &require_independence)?;
+            println!("Decision: {:?} - {}", d.outcome, d.reason);
+        }
+
         Commands::Demo { cmd } => match cmd {
             DemoCommands::Wow { dir, keep } => demo::run_wow(dir, keep)?,
         },
@@ -2658,7 +2748,9 @@ fn try_main() -> Result<()> {
                     let identity_dir = repo_root.join(".vwl").join("identity");
                     fs::create_dir_all(&identity_dir)?;
                     let keypair = NodeKeypair::generate();
-                    fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+                    if !vwl_core::key_custody::secure_store_active(&repo_root) {
+                        fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+                    }
                     let _ = vwl_core::key_custody::mirror_to_key_home(
                         &repo_root,
                         "identity/node.key",
@@ -4472,7 +4564,9 @@ fn try_main() -> Result<()> {
                 if !legacy_cred_path.exists() {
                     fs::create_dir_all(&identity_dir)?;
                     let kp = registry.load_keypair(&profile.node_id)?;
-                    fs::write(identity_dir.join("node.key"), kp.to_hex())?;
+                    if !vwl_core::key_custody::secure_store_active(&repo_root) {
+                        fs::write(identity_dir.join("node.key"), kp.to_hex())?;
+                    }
                     let _ = vwl_core::key_custody::mirror_to_key_home(
                         &repo_root,
                         "identity/node.key",
@@ -4649,13 +4743,11 @@ fn try_main() -> Result<()> {
 
             NodeCommands::Sign { message } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
-                let key_path = resolve_node_key_path(&repo_root);
-                if !key_path.exists() {
+                let Some(hex_str) = read_node_key_hex(&repo_root) else {
                     return Err(VwlError::InvalidTask(
                         "Node key not found. Run 'vwl node init' first.".to_string(),
                     ));
-                }
-                let hex_str = fs::read_to_string(&key_path)?.trim().to_string();
+                };
                 let keypair = NodeKeypair::from_hex(&hex_str)?;
                 let sig = keypair.sign_message(message.as_bytes());
                 println!("{}", sig);
@@ -5237,9 +5329,7 @@ fn try_main() -> Result<()> {
                     amount_work,
                     vesting_secs,
                 } => {
-                    let key_path = resolve_node_key_path(&repo_root);
-                    let proj_key = if key_path.exists() {
-                        let hex_str = fs::read_to_string(&key_path)?.trim().to_string();
+                    let proj_key = if let Some(hex_str) = read_node_key_hex(&repo_root) {
                         NodeKeypair::from_hex(&hex_str)?
                     } else {
                         NodeKeypair::generate()
@@ -5411,18 +5501,16 @@ fn try_main() -> Result<()> {
                     ))
                 })?;
 
-                let key_path = resolve_node_key_path(&repo_root);
+                let key_hex = read_node_key_hex(&repo_root);
                 let cred_path = repo_root
                     .join(".vwl")
                     .join("identity")
                     .join("credential.yaml");
-                if !key_path.exists() || !cred_path.exists() {
+                let Some(hex_str) = key_hex.filter(|_| cred_path.exists()) else {
                     return Err(VwlError::InvalidTask(
                         "Node identity not found. Run 'vwl node init' first.".to_string(),
                     ));
-                }
-
-                let hex_str = fs::read_to_string(&key_path)?.trim().to_string();
+                };
                 let keypair = NodeKeypair::from_hex(&hex_str)?;
                 let cred_str = fs::read_to_string(&cred_path)?;
                 let cred: NodeCredential = serde_yaml::from_str(&cred_str)
@@ -5911,12 +5999,14 @@ fn handle_bootstrap(
     let identity_dir = vwl_dir.join("identity");
     let cred_path = identity_dir.join("credential.yaml");
     let key_path = identity_dir.join("node.key");
-    if cred_path.exists() && key_path.exists() {
+    if cred_path.exists() && read_node_key_hex(repo_root).is_some() {
         println!("      Active node identity already initialized at .vwl/identity/credential.yaml");
     } else {
         fs::create_dir_all(&identity_dir)?;
         let keypair = NodeKeypair::generate();
-        fs::write(&key_path, keypair.to_hex())?;
+        if !vwl_core::key_custody::secure_store_active(repo_root) {
+            fs::write(&key_path, keypair.to_hex())?;
+        }
         let _ = vwl_core::key_custody::mirror_to_key_home(
             repo_root,
             "identity/node.key",
@@ -6287,7 +6377,6 @@ fn execute_bounded_developer(
     extra_args: &[String],
     dep_snapshot: Option<String>,
 ) -> Result<WorkUnit> {
-    let ledger = LocalLedger::new(repo_root)?;
     println!("=== [Developer Worker Node: Bounded Execution] ===");
     println!("  Node Invariant: ZERO CONVERSATIONAL HISTORY (0 tokens)");
     println!("  Task ID:        {}", task.id);
@@ -6300,68 +6389,7 @@ fn execute_bounded_developer(
     }
 
     // Step 1: Create isolated worktree directory
-    let worktree_dir = repo_root.join(".vwl").join("worktrees").join(&task.id);
-    if !worktree_dir.exists() {
-        fs::create_dir_all(&worktree_dir)?;
-        let _ = std::process::Command::new("git")
-            .args([
-                "worktree",
-                "add",
-                "-B",
-                &format!("task/{}", task.id),
-                worktree_dir.to_str().unwrap(),
-                &task.base,
-            ])
-            .current_dir(repo_root)
-            .output();
-    }
-    println!(
-        "  Isolated worktree initialized at {}",
-        worktree_dir.display()
-    );
-
-    // Write bounded TASK.md via ContextBuilder (PDK-free, held-out-free Developer projection)
-    let dev_exec = ExecutionIdentity {
-        execution_id: format!("exec-dev-{}", task.id),
-        parent_execution_id: None,
-        node_id: "local-dev".to_string(),
-        mode: Mode::Developer,
-        validator_role: None,
-        project_id: None,
-        started_at: get_now_secs(),
-        signature: "local-projection".to_string(),
-    };
-    let dev_input = ProjectionInput {
-        task_id: task.id.clone(),
-        objective: task.objective.clone(),
-        acceptance: task.acceptance.clone(),
-        worktree_path: worktree_dir.to_string_lossy().into_owned(),
-        allowed_doc_paths: Vec::new(),
-        relevant_files: Vec::new(),
-        ledger_entries: Vec::new(),
-        held_out_cases: Vec::new(),
-        implementer_chat_log: None,
-        candidate_sha: None,
-        receipt_digests: Vec::new(),
-        org_recovery_key_ref: None,
-        other_node_key_refs: Vec::new(),
-    };
-    let dev_projection = ContextBuilder::build_projection(
-        None,
-        &dev_exec,
-        &dev_input,
-        &ContextVisibilityPolicy::default(),
-    )?;
-    let task_md = format!(
-        "{}\n## Canonical Base\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
-        dev_projection.render_markdown(),
-        task.base
-    );
-    let task_md = match dev_session::handoff_context_markdown(repo_root, &task.id) {
-        Some(ctx) => format!("{task_md}{ctx}"),
-        None => task_md,
-    };
-    let _ = fs::write(worktree_dir.join("TASK.md"), task_md);
+    let worktree_dir = prepare_task_worktree(repo_root, task)?;
 
     // Step 2: Developer Phase (Bounded context)
     println!(
@@ -6458,10 +6486,88 @@ fn execute_bounded_developer(
         }
     }
 
+    let wu = finalize_candidate(repo_root, task, &worktree_dir, harness, dep_snapshot)?;
+    Ok(wu)
+}
+
+fn prepare_task_worktree(repo_root: &std::path::Path, task: &Task) -> Result<PathBuf> {
+    let worktree_dir = repo_root.join(".vwl").join("worktrees").join(&task.id);
+    if !worktree_dir.exists() {
+        fs::create_dir_all(&worktree_dir)?;
+        let _ = std::process::Command::new("git")
+            .args([
+                "worktree",
+                "add",
+                "-B",
+                &format!("task/{}", task.id),
+                worktree_dir.to_str().unwrap(),
+                &task.base,
+            ])
+            .current_dir(repo_root)
+            .output();
+    }
+    println!(
+        "  Isolated worktree initialized at {}",
+        worktree_dir.display()
+    );
+
+    // Write bounded TASK.md via ContextBuilder (PDK-free, held-out-free Developer projection)
+    let dev_exec = ExecutionIdentity {
+        execution_id: format!("exec-dev-{}", task.id),
+        parent_execution_id: None,
+        node_id: "local-dev".to_string(),
+        mode: Mode::Developer,
+        validator_role: None,
+        project_id: None,
+        started_at: get_now_secs(),
+        signature: "local-projection".to_string(),
+    };
+    let dev_input = ProjectionInput {
+        task_id: task.id.clone(),
+        objective: task.objective.clone(),
+        acceptance: task.acceptance.clone(),
+        worktree_path: worktree_dir.to_string_lossy().into_owned(),
+        allowed_doc_paths: Vec::new(),
+        relevant_files: Vec::new(),
+        ledger_entries: Vec::new(),
+        held_out_cases: Vec::new(),
+        implementer_chat_log: None,
+        candidate_sha: None,
+        receipt_digests: Vec::new(),
+        org_recovery_key_ref: None,
+        other_node_key_refs: Vec::new(),
+    };
+    let dev_projection = ContextBuilder::build_projection(
+        None,
+        &dev_exec,
+        &dev_input,
+        &ContextVisibilityPolicy::default(),
+    )?;
+    let task_md = format!(
+        "{}\n## Canonical Base\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
+        dev_projection.render_markdown(),
+        task.base
+    );
+    let task_md = match dev_session::handoff_context_markdown(repo_root, &task.id) {
+        Some(ctx) => format!("{task_md}{ctx}"),
+        None => task_md,
+    };
+    let _ = fs::write(worktree_dir.join("TASK.md"), task_md);
+    Ok(worktree_dir)
+}
+
+fn finalize_candidate(
+    repo_root: &std::path::Path,
+    task: &Task,
+    worktree_dir: &std::path::Path,
+    actor: &str,
+    dep_snapshot: Option<String>,
+) -> Result<WorkUnit> {
+    let ledger = LocalLedger::new(repo_root)?;
     // Inspect real git commits in worktree
     let head_output = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
-        .current_dir(&worktree_dir)
+        .current_dir(worktree_dir)
         .output();
 
     let candidate_commit = match head_output {
@@ -6487,7 +6593,7 @@ fn execute_bounded_developer(
     let mut commits = Vec::new();
     let log_output = std::process::Command::new("git")
         .args(["log", "--format=%H", &format!("{}..HEAD", task.base)])
-        .current_dir(&worktree_dir)
+        .current_dir(worktree_dir)
         .output();
 
     if let Ok(out) = log_output {
@@ -6506,7 +6612,7 @@ fn execute_bounded_developer(
                 commits.push(CommitEntry {
                     sha,
                     role: role.to_string(),
-                    actor: harness.to_string(),
+                    actor: actor.to_string(),
                 });
             }
         }
@@ -6517,12 +6623,12 @@ fn execute_bounded_developer(
             CommitEntry {
                 sha: format!("test_{}", candidate_commit),
                 role: "unit-test".to_string(),
-                actor: harness.to_string(),
+                actor: actor.to_string(),
             },
             CommitEntry {
                 sha: candidate_commit.clone(),
                 role: "implementation".to_string(),
-                actor: harness.to_string(),
+                actor: actor.to_string(),
             },
         ];
     }
@@ -7169,7 +7275,9 @@ fn handle_verifier_mode(
         let identity_dir = repo_root.join(".vwl").join("identity");
         fs::create_dir_all(&identity_dir)?;
         let keypair = NodeKeypair::generate();
-        fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+        if !vwl_core::key_custody::secure_store_active(repo_root) {
+            fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+        }
         let _ = vwl_core::key_custody::mirror_to_key_home(
             repo_root,
             "identity/node.key",
@@ -8813,11 +8921,11 @@ fn latest_developer_for_task(repo_root: &Path, task_id: &str) -> Result<Option<N
     registry.node_host_info_for_actor(&latest.node_id).map(Some)
 }
 
-/// Legacy node key: permanent key home first, then the repository, then the main checkout
-/// (private keys are gitignored and therefore absent from linked worktrees and fresh clones).
-fn resolve_node_key_path(repo_root: &Path) -> PathBuf {
-    vwl_core::key_custody::find_key(repo_root, "identity/node.key")
-        .unwrap_or_else(|| repo_root.join(".vwl").join("identity").join("node.key"))
+/// Legacy node key (hex): secure store first, then key home, repository and main checkout.
+fn read_node_key_hex(repo_root: &Path) -> Option<String> {
+    vwl_core::key_custody::read_key_bytes(repo_root, "identity/node.key")
+        .map(|b| String::from_utf8_lossy(&b).trim().to_string())
+        .filter(|s| !s.is_empty())
 }
 
 fn handle_node_keys(repo_root: &Path, cmd: KeysCommands) -> Result<()> {
@@ -8835,25 +8943,28 @@ fn handle_node_keys(repo_root: &Path, cmd: KeysCommands) -> Result<()> {
             let report = kc::key_status(repo_root);
             println!("=== [VWL NODE KEY CUSTODY] ===");
             println!("  Project key id: {}", report.project_id);
+            println!("  Backend:        {}", report.backend);
             println!(
                 "  Key home:       {}",
                 report.key_home.as_deref().unwrap_or("(disabled)")
             );
             for e in &report.entries {
-                let loc = if e.in_key_home {
-                    "key-home"
-                } else {
-                    "repo-only"
-                };
-                println!("  [{}] {}", loc, e.rel_path);
+                println!("  [{}] {}", e.location, e.rel_path);
             }
             for w in &report.warnings {
                 println!("  ! {}", w);
             }
         }
-        KeysCommands::Migrate => {
-            let migrated = kc::migrate_to_key_home(repo_root)?;
-            println!("Migrated {} key file(s) into the key home", migrated.len());
+        KeysCommands::Migrate { purge } => {
+            let migrated = if kc::secure_store_active(repo_root) {
+                kc::migrate_to_secure_store(repo_root, purge)?
+            } else {
+                kc::migrate_to_key_home(repo_root)?
+            };
+            println!(
+                "Migrated {} key(s) into the active credential store",
+                migrated.len()
+            );
             for m in migrated {
                 println!("  {}", m);
             }

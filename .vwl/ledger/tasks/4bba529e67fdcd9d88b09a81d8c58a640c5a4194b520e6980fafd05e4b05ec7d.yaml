@@ -1,0 +1,6 @@
+id: M0-VERIFY-002
+objective: Verifier worker must verify the candidate by running the task acceptance in a clean worktree and never fabricate Pass (#358)
+acceptance:
+- cargo test -p vwl-cli test_cli_worker_verifier_runs_real_acceptance_on_candidate
+- vwl verify precommit
+base: 629235e6a3a333983f6182b50f8775646172f1f1
