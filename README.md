@@ -66,9 +66,18 @@
 
 ---
 
-## 🚦 Gate Sequence & Milestones
+## 🚦 Canonical Build & Product Sequence (v6.5)
 
-VWL strictly adheres to a sequential 11-gate implementation sequence:
+VWL follows two aligned tracks: the **B0–B5 Hardened Runtime Bootstrap** (self-hosting foundation) and the **M0–M7 Product Milestones** (alongside Gates 0–10):
+
+- **B0–B5 (Hardened Runtime & Self-Hosting Exit)**:
+  - **B0**: `ProtocolProfile`, X25519 + ChaCha20Poly1305 `ProjectDataKey` envelopes, compressed authenticated `RuntimeLedger`.
+  - **B1**: Multi-node taxonomy (`Mode`, `ValidatorRole`), segregated typed queues, atomic `ClaimLease` CAS fencing tokens.
+  - **B2**: `ExecutionSupervisor`, signed `ExecutionReceipt`s, honest `AIExecutionProvenance`, `SandboxProfile`, in-memory `PdkSession` & `ContextBuilder`.
+  - **B3**: `ReceiptVerifier` (`Valid`/`ResultFailure`/`EvidenceFailure`/`IntegrityFailure`), 8 shipped v1 `RolePlan`s (`RED -> GREEN -> REFACTOR`), `LedgerVerifier`, standalone `IndependentVerifier`.
+  - **B4**: `/triage` (`IssueIntakeProof`), structured grounded `SemanticProof`, blind `ChallengerEngine`, 10-code `HumanEscalation`, `CompositionEngine`, linear expected-parent `Canonicalizer` (`agent-main`, `STALE_PARENT`, `/promote`, `/branch`), `/init`, and 12-predicate `/doctor` (`READY_FOR_GOVERNED_WORK`).
+  - **B5**: VWL self-hosts its own feature lifecycle via `OpenCode + Gemini` with bare-clone `vwl replay`.
+- **M0–M7 Canonical Milestones**: `M0` (Real Repo WOW Demo, Capability Telemetry, Repo Pages) → `M1` (Org Genesis & ACL) → `M2` (10–50 Node Fleet) → `M3` (10x–100x Scale) → `M4` (Predictive REP) → `M5` (Marketplace) → `M6` (Licensing & Production WORK/USDC) → `M7` (1000x Industrial).
 
 1. [**Gate 0 — Minimum Falsifiable VWL**](https://github.com/horia-ai/vwl/milestone/1): Pure local CLI, Git inspection, DTOs, append-only ledger, replay, worktree isolation.
 2. [**Gate 1 — Node & Project Identity**](https://github.com/horia-ai/vwl/milestone/2): Ed25519 decentralized signing keys, credentials, signed objects.
@@ -97,7 +106,20 @@ npx @horia-ai/vwl report
 # List available protocol skills
 npx @horia-ai/vwl skill list
 
-# Inject TDD & mutation testing skills into current repo (Claude, Copilot, OpenCode)
+# Initialize repo bindings, PDK envelopes, queues, gates & check 12-predicate readiness
+vwl init --org horia-ai
+vwl doctor
+
+# Grounded intake -> Claim CAS -> Supervised execution -> Independent check -> Linear canonicalization
+vwl triage GH-123 --node N201 --file crates/vwl-core/src/lib.rs
+vwl claim TASK-001 --actor N101
+vwl exec --task TASK-001 -- cargo test
+vwl verify independent HEAD
+vwl compose TASK-001
+vwl branch
+vwl promote --yes --actor human:operator
+
+# Inject TDD & governance skills into current repo (Claude, Copilot, OpenCode, Gemini)
 npx @horia-ai/vwl skill install tdd-mutation-testing --harness all
 ```
 

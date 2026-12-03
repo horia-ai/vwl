@@ -11,7 +11,7 @@
   <style>
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
       gap: 16px;
       margin-bottom: 32px;
     }
@@ -20,6 +20,7 @@
       border: 1px solid var(--border-color);
       border-radius: 12px;
       padding: 20px;
+      min-width: 0;
     }
     .kpi-label {
       font-size: 0.8rem;
@@ -30,9 +31,10 @@
     }
     .kpi-val {
       font-family: var(--font-mono);
-      font-size: 1.5rem;
+      font-size: clamp(1.15rem, 3vw, 1.5rem);
       font-weight: 700;
       color: var(--text-primary);
+      overflow-wrap: anywhere;
     }
     .kpi-sub {
       font-size: 0.8rem;
@@ -62,6 +64,7 @@
       border: 1px solid var(--border-color);
       border-radius: 12px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       margin-bottom: 32px;
     }
     table {
@@ -84,6 +87,30 @@
       padding: 16px 18px;
       border-bottom: 1px solid var(--border-color);
       color: var(--text-primary);
+      overflow-wrap: anywhere;
+    }
+    .analytics-title {
+      text-align: left;
+      font-size: clamp(1.5rem, 4.5vw, 2.4rem);
+      margin-bottom: 8px;
+    }
+    @media (max-width: 768px) {
+      .kpi-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .kpi-card {
+        padding: 14px;
+      }
+      th, td {
+        padding: 10px 12px;
+        font-size: 0.85rem;
+      }
+    }
+    @media (max-width: 480px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
     }
     tr:last-child td {
       border-bottom: none;
@@ -123,7 +150,7 @@
     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
       <div>
         <div class="badge-pill">Cryptographic Replay Analytics</div>
-        <h1 class="hero-title" style="text-align: left; font-size: 2.4rem; margin-bottom: 8px;">
+        <h1 class="hero-title analytics-title">
           Project Effectiveness & Cost Allocation
         </h1>
         <p style="color: var(--text-secondary); font-size: 1rem;">

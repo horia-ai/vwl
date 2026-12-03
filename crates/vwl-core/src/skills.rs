@@ -64,6 +64,26 @@ pub const SKILLS: &[SkillDef] = &[
         description: "Adversarial spec writer that grills user with rigorous questions or auto-reviews reproducible issues into verifiable tasks",
         content: "# Adversarial Spec Writer & Skeptic Protocol (Gate 0)\n\n## 1. Dual-Path Specification Protocol\n- **Path A (New Features & Ambiguous Specs)**: Grilling Interview. The agent refuses subjective or conversational drift ('clean code', 'as discussed') and grills the user until falsifiable commands and system invariants are defined.\n- **Path B (Reproducible Bugs & GitHub Issues)**: Ingest via `vwl spec from-issue <id>`. If reproducible with clear test commands (`cargo test`, `npm test`), auto-admit via Skeptic self-review with zero human interrogation.\n- **Path C (Roll-Forward Regressions)**: Ingest via `vwl spec repair <incident-id>`. Self-reviews the reproducer test and admits to the Work Frontier.\n\n## 2. Invariant Checklist\n1. Falsifiability: Deterministic command assertion.\n2. Invariants: Explicit data constraints that must not break.\n3. Base SHA: Canonical Git base SHA (HEAD).\n4. Self-Containment: Zero conversational dependencies.\n\n## 3. Spec Ingestion\nWrite `.vwl/ledger/tasks/<task_id>.yaml` and admit via `vwl task add <file> --skeptic` or `vwl spec new`.",
     },
+    SkillDef {
+        name: "triage-intake",
+        description: "Validator:Triage front-door protocol (/triage) for grounded IssueIntakeProof classification and segregated queue routing",
+        content: "# Validator:Triage Front-Door (/triage)\n\n1. Never route external issues straight to Development.\n2. Claim a `TriageSlot` via `vwl triage <issue> [--file ...] [--repro ...]`.\n3. Ground classification against existing repository files or reproducer commands and emit `IssueIntakeProof` + `vwl.triage/v1` `RoleWorkLedger`.\n4. Route `READY_FOR_SPEC` strictly to `SPEC_QUEUE` and ambiguous intent to `HUMAN_QUEUE` (`HumanEscalation`).",
+    },
+    SkillDef {
+        name: "init-readiness",
+        description: "Harness-first /init initialization pipeline (Discover -> Plan -> Approve -> Apply -> Verify) with zero financial side effects",
+        content: "# Harness-First /init Readiness Pipeline (/init)\n\n1. Run `vwl init [--org <org>]` to execute idempotent `Discover -> Plan -> Apply`.\n2. Prepare hierarchical `Org -> Repo -> Project` bindings, `GitHubPrincipal`, `AutonomyMode`, `GitPublicationPolicy` (`agent-main`), in-memory PDK + `KeyEnvelope`s, and non-destructive `GitHubIacPlan`.\n3. Verify zero plaintext PDK files and zero financial fund movement during initialization.",
+    },
+    SkillDef {
+        name: "doctor-check",
+        description: "12-predicate VWL operational readiness diagnostic gate (/doctor -> READY_FOR_GOVERNED_WORK)",
+        content: "# VWL /doctor Readiness Gate (/doctor)\n\nRun `vwl doctor` before autonomous execution to verify all 12 readiness predicates (ProtocolProfile, CryptoSuite/PDK, OrgRecovery unwrap, encrypted RuntimeLedger, Checkpoint replay, Queues/FSM, Claims/CAS, 8 Base RolePlans, GitHub IaC projection-is-not-authority, Escalations, Harness adapters, Node eligibility) report `READY_FOR_GOVERNED_WORK`.",
+    },
+    SkillDef {
+        name: "promote-release",
+        description: "Human-governed promotion protocol (/promote, /branch) advancing main linearly from agent-main",
+        content: "# Human-Governed Promotion & Linear Git (/promote & /branch)\n\n1. Canonicalizer advances `agent-main` exclusively via atomic expected-parent linear CAS (`STALE_PARENT` triggers `RE_EXECUTE`, never rebase or merge commit).\n2. Inspect policy with `vwl branch` and promote confirmed work (`agent-main -> main`) only with explicit human approval (`vwl promote --yes --actor human:<login>`).",
+    },
 ];
 
 pub fn list_skills() -> Vec<(&'static str, &'static str)> {
@@ -173,7 +193,7 @@ mod tests {
     #[test]
     fn test_list_skills() {
         let skills = list_skills();
-        assert_eq!(skills.len(), 11);
+        assert_eq!(skills.len(), 15);
         assert!(skills
             .iter()
             .any(|(name, _)| *name == "tdd-mutation-testing"));
@@ -259,6 +279,6 @@ mod tests {
         assert!(custom_paths[0].ends_with(".vwl/custom-skills/dex-liquidity-rules/SKILL.md"));
 
         let all_skills = install_all_skills(temp.path(), "gemini").unwrap();
-        assert_eq!(all_skills.len(), 11);
+        assert_eq!(all_skills.len(), 15);
     }
 }

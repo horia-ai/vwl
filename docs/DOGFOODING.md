@@ -216,3 +216,28 @@ For non-custodial manual disbursement:
      - Total WorkUnits verified and accepted.
      - Contributor effectiveness and token distribution.
      - Active project escrows and team treasury accrual.
+
+---
+
+## Part 4: Hardened B0–B5 / v6.5 Operational Flow (`/init`, `/doctor`, `/triage`, `/compose`, `/promote`)
+
+1. **Idempotent Readiness Initialization (`/init` & `/doctor`)**:
+   ```bash
+   vwl init --org horia-ai
+   vwl doctor
+   # Output: READY_FOR_GOVERNED_WORK (verifies 12 readiness predicates, PDK envelopes, zero plaintext leak, zero funds moved)
+   ```
+2. **Front-Door Intake (`/triage`), Spec, Claim CAS & Supervised Work**:
+   ```bash
+   vwl triage GH-264 --node N201 --file crates/vwl-core/src/lib.rs --repro "cargo test --workspace"
+   vwl claim B5-SELFHOST-001 --actor N101
+   vwl exec --task B5-SELFHOST-001 -- cargo test --workspace
+   ```
+3. **Independent Verification, Composition & Strict Linear `agent-main` Promotion**:
+   ```bash
+   vwl verify independent HEAD --task B5-SELFHOST-001
+   vwl compose B5-SELFHOST-001
+   vwl canonicalize <CANDIDATE_SHA> --expected-parent <AGENT_MAIN_SHA> --task B5-SELFHOST-001
+   vwl branch
+   vwl promote --yes --actor human:<github_login>
+   ```

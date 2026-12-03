@@ -19,6 +19,7 @@ This wiki is specifically curated and indexed for **Large Language Models (LLMs)
 | **[07-economics-and-rep-incident-alignment-v1.2.md](07-economics-and-rep-incident-alignment-v1.2.md)** | **VWL Economics & REP Incident Alignment v1.2** | Governs REP consequences during incidents. Upholds that ripple staleness != negative REP, decouples node REP from service SLA/SLO, bounds validator misses to declared verification obligations, and isolates skill/config attribution. |
 | **[08-incident-simulation-report-v2.3.md](08-incident-simulation-report-v2.3.md)** | **VWL v2.3 One-Year Incident Simulation Report** | Empirical stress testing report across 2,487 Work Units, 12 services, 18 nodes, and 30 incidents validating SRT/ERT separation, repair barriers, and zero ripple blame. |
 | **[09-bootstrap-work-ledger-incident-extension-v1.2.md](09-bootstrap-work-ledger-incident-extension-v1.2.md)** | **VWL Bootstrap Work Ledger v1.2 — Gate 0.8** | Gate 0.8 Work Units (WU-G0.8-001 through WU-G0.8-012) for falsifying the incident ripple and evidence restoration protocol. |
+| **[10-hardened-runtime-ledger-v6.5.md](10-hardened-runtime-ledger-v6.5.md)** | **VWL v6.5 Hardened Runtime Ledger & Capability Telemetry** | Canonical `B0–B5` / `M0–M7` boundaries, `B2–B4` hardened runtime modules (`ExecutionSupervisor`, `ContextBuilder`, `ReceiptVerifier`, `RolePlan`, `IndependentVerifier`, `TriageEngine`, `SemanticProof`, `ChallengerEngine`, `HumanQueue`, `CompositionEngine`, `Canonicalizer`, `DoctorEngine`), and `M0` `ExecutionRecipe` & `/metrics`. |
 
 ---
 

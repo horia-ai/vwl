@@ -128,3 +128,33 @@ Validate candidate in containerized smoke/deployment and mirrored traffic withou
 
 ## 3. Spec Ingestion
 Write `.vwl/ledger/tasks/<task_id>.yaml` and admit via `vwl task add <file> --skeptic` or `vwl spec new`.
+
+
+## Skill: triage-intake
+# Validator:Triage Front-Door (/triage)
+
+1. Never route external issues straight to Development.
+2. Claim a `TriageSlot` via `vwl triage <issue> [--file ...] [--repro ...]`.
+3. Ground classification against existing repository files or reproducer commands and emit `IssueIntakeProof` + `vwl.triage/v1` `RoleWorkLedger`.
+4. Route `READY_FOR_SPEC` strictly to `SPEC_QUEUE` and ambiguous intent to `HUMAN_QUEUE` (`HumanEscalation`).
+
+
+## Skill: init-readiness
+# Harness-First /init Readiness Pipeline (/init)
+
+1. Run `vwl init [--org <org>]` to execute idempotent `Discover -> Plan -> Apply`.
+2. Prepare hierarchical `Org -> Repo -> Project` bindings, `GitHubPrincipal`, `AutonomyMode`, `GitPublicationPolicy` (`agent-main`), in-memory PDK + `KeyEnvelope`s, and non-destructive `GitHubIacPlan`.
+3. Verify zero plaintext PDK files and zero financial fund movement during initialization.
+
+
+## Skill: doctor-check
+# VWL /doctor Readiness Gate (/doctor)
+
+Run `vwl doctor` before autonomous execution to verify all 12 readiness predicates (ProtocolProfile, CryptoSuite/PDK, OrgRecovery unwrap, encrypted RuntimeLedger, Checkpoint replay, Queues/FSM, Claims/CAS, 8 Base RolePlans, GitHub IaC projection-is-not-authority, Escalations, Harness adapters, Node eligibility) report `READY_FOR_GOVERNED_WORK`.
+
+
+## Skill: promote-release
+# Human-Governed Promotion & Linear Git (/promote & /branch)
+
+1. Canonicalizer advances `agent-main` exclusively via atomic expected-parent linear CAS (`STALE_PARENT` triggers `RE_EXECUTE`, never rebase or merge commit).
+2. Inspect policy with `vwl branch` and promote confirmed work (`agent-main -> main`) only with explicit human approval (`vwl promote --yes --actor human:<login>`).

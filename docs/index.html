@@ -217,10 +217,14 @@
             <span class="terminal-title">Terminal</span>
           </div>
           <div class="terminal-body">
-            <p><span class="prompt">$</span> cargo run -p vwl-cli -- status</p>
-            <p class="output">Virtual Work Ledger (VWL) Status:<br>  Repository Root: /path/to/repo<br>  HEAD SHA:        3a8f9b...<br>  Canonical Base:  3a8f9b...</p>
-            <p><span class="prompt">$</span> cargo run -p vwl-cli -- replay</p>
-            <p class="output">Replay derived state:<br>  Total Ingested Tasks: 1<br>  Confirmed Work Units: ["commit_sha..."]<br>  Canonical Head:       3a8f9b...</p>
+            <p><span class="prompt">$</span> npx @horia-ai/vwl init --non-interactive --autonomy balanced</p>
+            <p class="output">Initialized .vwl/config.yaml, .vwl/gates.yaml, Ed25519 keys, and RolePlans (no funds moved).</p>
+            <p><span class="prompt">$</span> npx @horia-ai/vwl doctor</p>
+            <p class="output">Doctor checks: 12/12 predicates PASSED -&gt; READY_FOR_GOVERNED_WORK</p>
+            <p><span class="prompt">$</span> cargo run -p vwl-cli -- verify independent HEAD</p>
+            <p class="output">IndependentVerifier: recomputed ls-tree, Ed25519 receipts, RolePlan, SemanticProof -&gt; Confirmed</p>
+            <p><span class="prompt">$</span> cargo run -p vwl-cli -- promote main --target-sha HEAD</p>
+            <p class="output">PromotionEvent recorded: branch=main causal_link=verified target=HEAD</p>
           </div>
         </div>
       </div>

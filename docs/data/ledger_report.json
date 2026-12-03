@@ -1,7 +1,7 @@
 {
   "repo_name": "horia-ai/vwl",
-  "canonical_head": "a3e890ffc50abc04762ecb9aa979cbda5e47d312",
-  "total_tasks": 23,
+  "canonical_head": "c7e1288092cac677718e1896f69b9d3fa2fef7c7",
+  "total_tasks": 24,
   "total_work_units": 23,
   "contributors": [
     {
@@ -24,11 +24,11 @@
     "total_reserved_escrow": 25000,
     "unallocated_balance": 900000,
     "milestone_budgets": {
-      "Gate 5 — Local Economic State Machine": 200000,
+      "Gate 10 — DEX Liquidity": 400000,
       "Gate 1 — Node and Project Identity": 100000,
       "Gate 0 — Minimum Falsifiable VWL": 100000,
-      "Gate 10 — DEX Liquidity": 400000,
-      "Gate 7 — Testnet Contracts": 200000
+      "Gate 7 — Testnet Contracts": 200000,
+      "Gate 5 — Local Economic State Machine": 200000
     }
   },
   "contracts": [
