@@ -376,11 +376,21 @@ pub struct NodeRegistryStore {
     nodes_dir: PathBuf,
     executions_dir: PathBuf,
     legacy_identity_dir: PathBuf,
+    key_fallback_root: Option<PathBuf>,
 }
 
 impl NodeRegistryStore {
     pub fn new(repo_root: &Path) -> Self {
+        let key_fallback_root = crate::git::GitInspector::main_checkout_root(repo_root)
+            .ok()
+            .filter(
+                |main| match (main.canonicalize(), repo_root.canonicalize()) {
+                    (Ok(a), Ok(b)) => a != b,
+                    _ => false,
+                },
+            );
         Self {
+            key_fallback_root,
             nodes_dir: repo_root.join(".vwl").join("nodes"),
             executions_dir: repo_root.join(".vwl").join("ledger").join("executions"),
             legacy_identity_dir: repo_root.join(".vwl").join("identity"),
@@ -456,6 +466,18 @@ impl NodeRegistryStore {
         if key_path.exists() {
             let hex_key = fs::read_to_string(&key_path)?;
             return NodeKeypair::from_hex(hex_key.trim());
+        }
+        // Linked worktrees do not contain gitignored private keys; reuse the main checkout's.
+        if let Some(main) = &self.key_fallback_root {
+            let main_key = main
+                .join(".vwl")
+                .join("nodes")
+                .join(node_id)
+                .join("signing.key");
+            if main_key.exists() {
+                let hex_key = fs::read_to_string(&main_key)?;
+                return NodeKeypair::from_hex(hex_key.trim());
+            }
         }
         let legacy_key = self.legacy_identity_dir.join("node.key");
         let legacy_cred = self.legacy_identity_dir.join("credential.yaml");
