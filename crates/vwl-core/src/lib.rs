@@ -1,5 +1,6 @@
 pub mod acceptance;
 pub mod analytics;
+pub mod assurance;
 pub mod autonomy;
 pub mod canonicalizer;
 pub mod challenger;
@@ -61,6 +62,10 @@ pub mod work_unit;
 pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,
+};
+pub use assurance::{
+    capture_git_provenance, AssuranceObserver, AssuranceProfile, AssuranceRecord, AssuranceStore,
+    ClassAssurance, EffectClass, Enforcement, GitProvenance, Observation, UntrackedManifestEntry,
 };
 pub use autonomy::{
     AutonomyStore, GithubEventIngress, GithubIntakeEvent, GithubIntakeOutcome, LocalAutonomyMode,
