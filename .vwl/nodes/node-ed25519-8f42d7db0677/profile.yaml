@@ -1,0 +1,15 @@
+node_id: node-ed25519-8f42d7db0677
+alias: N201
+mode: validator
+allowed_roles:
+- triage
+- regression
+- integration
+- spec_drift
+- security
+- challenger
+display_name: Bootstrap Validator
+signing_public_key: 8f42d7db0677b2038832ccd88c0bdc1cf97b04d40b3658a5b23b1bf8accbd124
+encryption_public_key: 21bff884a25016aed53c4884dfeccf6b9c62593be13889bffeb577a4a9dccb57
+created_at: 1796285199
+signature: ebe6fa4603e835c0291617a0e927d286ff02cfa2aba794b707d5475fe59789202f45a468401248f2d67d9f5258aa86dd34f702744eddd62aa06547dbfb780b08

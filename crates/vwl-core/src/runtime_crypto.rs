@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fmt;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -466,5 +466,223 @@ impl KeyEnvelope {
                 .then(a.recipient_id.cmp(&b.recipient_id))
         });
         Ok(results)
+    }
+}
+
+/// Authorized recipient entry for multi-Node `KeyEnvelope` distribution (M0 Crypto).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KeyEnvelopeRecipient {
+    pub recipient_id: String,
+    pub domain: KeyDomain,
+    pub pubkey_hex: String,
+}
+
+/// Auditable ledger record of a PDK epoch rotation (`PDK-N -> PDK-(N+1)`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EpochRotationRecord {
+    pub project_id: String,
+    pub previous_epoch: u64,
+    pub new_epoch: u64,
+    pub authorized_recipients: Vec<String>,
+    pub revoked_recipients: Vec<String>,
+    pub org_recovery_wrapped: bool,
+    pub rotated_at: u64,
+    pub issuer_node_id: String,
+    pub signature: String,
+}
+
+/// Verifies signing vs encryption keypair domain separation across Node runs.
+pub fn assert_signing_and_encryption_domain_separation(
+    signing_kp: &NodeKeypair,
+    enc_kp: &EncryptionKeypair,
+) -> Result<()> {
+    if enc_kp.domain() != KeyDomain::NodeEncryption {
+        return Err(VwlError::CryptoError(format!(
+            "DOMAIN_SEPARATION_ERROR: expected NodeEncryption domain, got {:?}",
+            enc_kp.domain()
+        )));
+    }
+    if signing_kp.public_key_hex() == enc_kp.public_key_hex() {
+        return Err(VwlError::CryptoError(
+            "DOMAIN_SEPARATION_ERROR: signing and encryption keys must not reuse key material"
+                .to_string(),
+        ));
+    }
+    Ok(())
+}
+
+/// Multi-Node Git `KeyEnvelope` manager for epoch distribution, revocation, and Org recovery drills.
+pub struct PdkEpochManager;
+
+impl PdkEpochManager {
+    pub fn epochs_dir(repo_root: &Path) -> PathBuf {
+        repo_root.join(".vwl").join("ledger").join("epochs")
+    }
+
+    pub fn distribute_envelopes(
+        repo_root: &Path,
+        pdk: &ProjectDataKey,
+        recipients: &[KeyEnvelopeRecipient],
+        org_recovery_pubkey_hex: &str,
+        signer_kp: &NodeKeypair,
+    ) -> Result<Vec<KeyEnvelope>> {
+        if recipients.is_empty() {
+            return Err(VwlError::InvalidTask(
+                "At least one recipient is required to distribute KeyEnvelopes".to_string(),
+            ));
+        }
+        let mut written = Vec::new();
+        for rec in recipients {
+            if rec.domain != KeyDomain::NodeEncryption {
+                return Err(VwlError::CryptoError(format!(
+                    "Recipient '{}' must use KeyDomain::NodeEncryption",
+                    rec.recipient_id
+                )));
+            }
+            if rec.pubkey_hex == signer_kp.public_key_hex() {
+                return Err(VwlError::CryptoError(
+                    "DOMAIN_SEPARATION_ERROR: recipient encryption key matches signing key"
+                        .to_string(),
+                ));
+            }
+            let mut env =
+                KeyEnvelope::wrap_pdk(pdk, &rec.recipient_id, rec.domain, &rec.pubkey_hex)?;
+            env.sign_with(signer_kp)?;
+            env.save_to_ledger(repo_root)?;
+            written.push(env);
+        }
+
+        let mut org_env = KeyEnvelope::wrap_pdk(
+            pdk,
+            "org-recovery",
+            KeyDomain::OrgRecovery,
+            org_recovery_pubkey_hex,
+        )?;
+        org_env.sign_with(signer_kp)?;
+        org_env.save_to_ledger(repo_root)?;
+        written.push(org_env);
+
+        Ok(written)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn rotate_epoch(
+        repo_root: &Path,
+        project_id: &str,
+        prev_pdk: &ProjectDataKey,
+        active_recipients: &[KeyEnvelopeRecipient],
+        revoked_node_ids: &[String],
+        org_recovery_pubkey_hex: &str,
+        issuer_node_id: &str,
+        signer_kp: &NodeKeypair,
+        now: u64,
+    ) -> Result<(ProjectDataKey, EpochRotationRecord)> {
+        let filtered_active: Vec<KeyEnvelopeRecipient> = active_recipients
+            .iter()
+            .filter(|r| !revoked_node_ids.iter().any(|rev| rev == &r.recipient_id))
+            .cloned()
+            .collect();
+        if filtered_active.is_empty() {
+            return Err(VwlError::InvalidTask(
+                "Cannot rotate epoch with zero active authorized recipients".to_string(),
+            ));
+        }
+
+        let new_epoch = prev_pdk.epoch() + 1;
+        let next_pdk = ProjectDataKey::generate(project_id, new_epoch);
+        Self::distribute_envelopes(
+            repo_root,
+            &next_pdk,
+            &filtered_active,
+            org_recovery_pubkey_hex,
+            signer_kp,
+        )?;
+
+        let authorized_ids: Vec<String> = filtered_active
+            .iter()
+            .map(|r| r.recipient_id.clone())
+            .collect();
+        let digest_input = format!(
+            "{}:{}:{}:{}:{}",
+            project_id,
+            prev_pdk.epoch(),
+            new_epoch,
+            authorized_ids.join(","),
+            revoked_node_ids.join(",")
+        );
+        let signature = signer_kp.sign_message(digest_input.as_bytes());
+        let record = EpochRotationRecord {
+            project_id: project_id.to_string(),
+            previous_epoch: prev_pdk.epoch(),
+            new_epoch,
+            authorized_recipients: authorized_ids,
+            revoked_recipients: revoked_node_ids.to_vec(),
+            org_recovery_wrapped: true,
+            rotated_at: now,
+            issuer_node_id: issuer_node_id.to_string(),
+            signature,
+        };
+
+        let dir = Self::epochs_dir(repo_root);
+        fs::create_dir_all(&dir)?;
+        let safe_proj = project_id.replace(['/', '\\', ':'], "_");
+        let path = dir.join(format!("{}_e{}.yaml", safe_proj, new_epoch));
+        let yaml = serde_yaml::to_string(&record)
+            .map_err(|e| VwlError::SerializationError(e.to_string()))?;
+        fs::write(path, yaml)?;
+
+        Ok((next_pdk, record))
+    }
+
+    pub fn unwrap_for_node(
+        repo_root: &Path,
+        project_id: &str,
+        epoch: u64,
+        recipient_id: &str,
+        node_kp: &EncryptionKeypair,
+    ) -> Result<ProjectDataKey> {
+        let envelopes = KeyEnvelope::load_for_project(repo_root, project_id)?;
+        let env = envelopes
+            .into_iter()
+            .find(|e| e.epoch == epoch && e.recipient_id == recipient_id)
+            .ok_or_else(|| {
+                VwlError::CryptoError(format!(
+                    "No KeyEnvelope found for recipient '{}' at project '{}' epoch {}",
+                    recipient_id, project_id, epoch
+                ))
+            })?;
+        env.unwrap_pdk(node_kp)
+    }
+
+    pub fn recover_with_org_key(
+        repo_root: &Path,
+        project_id: &str,
+        epoch: u64,
+        lost_node_id: &str,
+        replacement_node_pubkey_hex: &str,
+        org_recovery_kp: &EncryptionKeypair,
+        signer_kp: &NodeKeypair,
+    ) -> Result<KeyEnvelope> {
+        if org_recovery_kp.domain() != KeyDomain::OrgRecovery {
+            return Err(VwlError::CryptoError(
+                "Key recovery requires EncryptionKeypair in KeyDomain::OrgRecovery".to_string(),
+            ));
+        }
+        let org_pdk = Self::unwrap_for_node(
+            repo_root,
+            project_id,
+            epoch,
+            "org-recovery",
+            org_recovery_kp,
+        )?;
+        let mut recovered_env = KeyEnvelope::wrap_pdk(
+            &org_pdk,
+            lost_node_id,
+            KeyDomain::NodeEncryption,
+            replacement_node_pubkey_hex,
+        )?;
+        recovered_env.sign_with(signer_kp)?;
+        recovered_env.save_to_ledger(repo_root)?;
+        Ok(recovered_env)
     }
 }

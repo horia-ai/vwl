@@ -1,0 +1,6 @@
+id: M0-TELEM-001
+objective: Implement ExecutionRecipe, secret-safe CapabilityUse events, zero-backend TelemetryProjector, vwl metrics CLI views, and npx binary digest verification (#299)
+acceptance:
+- cargo test -p vwl-core --test telemetry_tests
+- cargo test -p vwl-cli test_cli_metrics_and_telemetry
+base: f1e3f0306cd7024c2f2c8f41b6e44be3fc792106

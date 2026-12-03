@@ -91,6 +91,9 @@ pub fn list_skills() -> Vec<(&'static str, &'static str)> {
 }
 
 pub fn install_skill(repo_root: &Path, skill_name: &str, harness: &str) -> Result<Vec<PathBuf>> {
+    if skill_name == "all" {
+        return install_all_skills(repo_root, harness);
+    }
     let skill = SKILLS
         .iter()
         .find(|s| s.name == skill_name)
@@ -98,53 +101,52 @@ pub fn install_skill(repo_root: &Path, skill_name: &str, harness: &str) -> Resul
 
     let mut installed = Vec::new();
     let harnesses: Vec<&str> = if harness == "all" {
-        vec!["opencode", "claude", "copilot", "gemini"]
+        vec!["opencode", "claude", "copilot", "gemini", "antigravity"]
     } else {
         vec![harness]
+    };
+    let doc = format!(
+        "---\nname: {}\ndescription: {}\n---\n\n{}\n",
+        skill.name, skill.description, skill.content
+    );
+    let write_skill_md = |dir: PathBuf| -> Result<PathBuf> {
+        fs::create_dir_all(&dir)?;
+        let file = dir.join("SKILL.md");
+        fs::write(&file, &doc)?;
+        Ok(file)
     };
 
     for h in harnesses {
         match h {
             "opencode" => {
-                let doc = format!(
-                    "---\nname: {}\ndescription: {}\n---\n\n{}\n",
-                    skill.name, skill.description, skill.content
-                );
-                // Install into .vwl/skills/<name>/SKILL.md
-                let vwl_dir = repo_root.join(".vwl").join("skills").join(skill.name);
-                fs::create_dir_all(&vwl_dir)?;
-                let file = vwl_dir.join("SKILL.md");
-                fs::write(&file, &doc)?;
-                installed.push(file);
-
-                // Also install into .opencode/skills/<name>/SKILL.md for OpenCode auto-discovery
-                let opencode_dir = repo_root.join(".opencode").join("skills").join(skill.name);
-                fs::create_dir_all(&opencode_dir)?;
-                let oc_file = opencode_dir.join("SKILL.md");
-                fs::write(&oc_file, &doc)?;
-                installed.push(oc_file);
+                // Install into .vwl/skills/<name>/SKILL.md & .opencode/skills/<name>/SKILL.md
+                installed.push(write_skill_md(
+                    repo_root.join(".vwl").join("skills").join(skill.name),
+                )?);
+                installed.push(write_skill_md(
+                    repo_root.join(".opencode").join("skills").join(skill.name),
+                )?);
             }
             "claude" => {
-                let target_dir = repo_root.join(".claude").join("skills").join(skill.name);
-                fs::create_dir_all(&target_dir)?;
-                let file = target_dir.join("SKILL.md");
-                let doc = format!(
-                    "---\nname: {}\ndescription: {}\n---\n\n{}\n",
-                    skill.name, skill.description, skill.content
-                );
-                fs::write(&file, doc)?;
-                installed.push(file);
+                installed.push(write_skill_md(
+                    repo_root.join(".claude").join("skills").join(skill.name),
+                )?);
             }
             "gemini" => {
-                let target_dir = repo_root.join(".gemini").join("skills").join(skill.name);
-                fs::create_dir_all(&target_dir)?;
-                let file = target_dir.join("SKILL.md");
-                let doc = format!(
-                    "---\nname: {}\ndescription: {}\n---\n\n{}\n",
-                    skill.name, skill.description, skill.content
-                );
-                fs::write(&file, doc)?;
-                installed.push(file);
+                installed.push(write_skill_md(
+                    repo_root.join(".gemini").join("skills").join(skill.name),
+                )?);
+                if harness != "all" {
+                    // When targeting Gemini/Antigravity explicitly, also populate .agents/skills/
+                    installed.push(write_skill_md(
+                        repo_root.join(".agents").join("skills").join(skill.name),
+                    )?);
+                }
+            }
+            "antigravity" => {
+                installed.push(write_skill_md(
+                    repo_root.join(".agents").join("skills").join(skill.name),
+                )?);
             }
             "copilot" => {
                 let target_dir = repo_root.join(".github");
@@ -252,10 +254,24 @@ mod tests {
     fn test_install_gemini_skill() {
         let temp = tempdir().unwrap();
         let paths = install_skill(temp.path(), "economic-conservation", "gemini").unwrap();
-        assert_eq!(paths.len(), 1);
+        assert_eq!(paths.len(), 2);
         let content = fs::read_to_string(&paths[0]).unwrap();
         assert!(content.contains("name: economic-conservation"));
         assert!(content.contains("Total WORK = Liquid"));
+        assert!(temp
+            .path()
+            .join(".agents/skills/economic-conservation/SKILL.md")
+            .exists());
+    }
+
+    #[test]
+    fn test_install_antigravity_skill() {
+        let temp = tempdir().unwrap();
+        let paths = install_skill(temp.path(), "doctor-check", "antigravity").unwrap();
+        assert_eq!(paths.len(), 1);
+        assert!(paths[0].ends_with(".agents/skills/doctor-check/SKILL.md"));
+        let content = fs::read_to_string(&paths[0]).unwrap();
+        assert!(content.contains("READY_FOR_GOVERNED_WORK"));
     }
 
     #[test]
@@ -272,13 +288,16 @@ mod tests {
     fn test_install_all_and_custom_skill() {
         let temp = tempdir().unwrap();
         let paths = install_skill(temp.path(), "dex-liquidity-rules", "all").unwrap();
-        assert_eq!(paths.len(), 5);
+        assert_eq!(paths.len(), 6);
 
         let custom_paths = install_skill(temp.path(), "dex-liquidity-rules", "my-custom").unwrap();
         assert_eq!(custom_paths.len(), 1);
         assert!(custom_paths[0].ends_with(".vwl/custom-skills/dex-liquidity-rules/SKILL.md"));
 
         let all_skills = install_all_skills(temp.path(), "gemini").unwrap();
-        assert_eq!(all_skills.len(), 15);
+        assert_eq!(all_skills.len(), 30);
+
+        let all_via_name = install_skill(temp.path(), "all", "antigravity").unwrap();
+        assert_eq!(all_via_name.len(), 15);
     }
 }

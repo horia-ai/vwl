@@ -69,14 +69,25 @@ impl GitInspector {
             "empty".to_string()
         };
 
-        // Read canonical base if stored in .vwl/canonical_base
+        // Read canonical base from .vwl/canonical_base or resolve canonical_line branch (agent-main)
         let canonical_file = root.join(".vwl").join("canonical_base");
         let canonical_base = if canonical_file.exists() {
             std::fs::read_to_string(canonical_file)
                 .ok()
                 .map(|s| s.trim().to_string())
         } else {
-            None
+            let line = crate::canonicalizer::GitPublicationPolicy::load_or_default(&root)
+                .map(|p| p.canonical_line)
+                .unwrap_or_else(|_| "agent-main".to_string());
+            let branch_out = Command::new("git")
+                .args(["rev-parse", "--verify", &line])
+                .current_dir(&root)
+                .output()
+                .ok();
+            branch_out
+                .filter(|o| o.status.success())
+                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+                .filter(|s| !s.is_empty())
         };
 
         Ok(GitRepoInfo {

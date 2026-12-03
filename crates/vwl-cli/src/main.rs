@@ -87,7 +87,8 @@ enum Commands {
         summary: bool,
     },
 
-    /// GitHub API integration for issue tracking, identity check, and ledger sync
+    /// GitHub API integration and declarative GitHub IaC (`vwl github plan|apply`)
+    #[command(visible_alias = "github")]
     Gh {
         #[command(subcommand)]
         cmd: GhCommands,
@@ -113,6 +114,12 @@ enum Commands {
         /// Optional GitHub organization slug
         #[arg(long)]
         org: Option<String>,
+        /// Target harness for skills: all, opencode, antigravity, gemini, claude, copilot (default: all)
+        #[arg(long, default_value = "all")]
+        harness: String,
+        /// Primary GitHub login bound during init (default: operator)
+        #[arg(long)]
+        login: Option<String>,
     },
 
     /// Run all 12 operational readiness predicates and report READY_FOR_GOVERNED_WORK
@@ -166,6 +173,20 @@ enum Commands {
         output: Option<PathBuf>,
 
         /// Print report in JSON format
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Query zero-backend ledger-derived capability & provenance metrics (/metrics)
+    Metrics {
+        /// Dimension scope: all, node, wu, skill, mcp, tool, model, roleplan
+        #[arg(default_value = "all")]
+        scope: String,
+
+        /// Optional target key filter within the chosen scope
+        id: Option<String>,
+
+        /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
     },
@@ -367,6 +388,100 @@ enum Commands {
     Node {
         #[command(subcommand)]
         cmd: NodeCommands,
+    },
+
+    /// Hierarchical causal-tree Regression Validator search & RegressionAttributionProof
+    Regression {
+        #[command(subcommand)]
+        cmd: RegressionCommands,
+    },
+
+    /// Query customer ledger projections (overview, wu, ex, issue, commit, regression, project, timeline, tree)
+    Ledger {
+        /// Target view or object ID (e.g. WU-918, EX-1201, GH-81, project, timeline, tree, or wu/commit + id)
+        #[arg(default_value = "overview")]
+        target: String,
+        /// Optional second ID argument (e.g. `vwl ledger wu WU-918`, `vwl ledger commit HEAD`)
+        id: Option<String>,
+        /// Customer role (org-owner|org-admin|project-admin|project-auditor|node-operator|node|vendor-support)
+        #[arg(long, default_value = "project-admin")]
+        role: String,
+        /// Acting principal ID
+        #[arg(long, default_value = "local-maintainer")]
+        actor: String,
+        /// Assigned Node ID(s) when inspecting as node or node-operator
+        #[arg(long = "node-id")]
+        assigned_nodes: Vec<String>,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Read-only audit projection of repository WorkUnits, Decisions, Receipts, and Cold RoleWorkLedgers
+    Audit {
+        #[arg(long, default_value = "project-auditor")]
+        role: String,
+        #[arg(long, default_value = "local-auditor")]
+        actor: String,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Explain WHY a commit became canonical from the authenticated causal graph
+    Why {
+        commit: String,
+        #[arg(long, default_value = "project-admin")]
+        role: String,
+        #[arg(long, default_value = "local-maintainer")]
+        actor: String,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Generate sanitized, customer-approved zero-backend causal-slice support bundle
+    Support {
+        /// Target object ID (WU-*, EX-*, R-*, GH-*, commit SHA, or project)
+        object: String,
+        /// Disclosure level: diagnostic | evidence | source
+        #[arg(long, default_value = "evidence")]
+        level: String,
+        /// Explicit source files to include (only honored with --level source)
+        #[arg(long = "source")]
+        sources: Vec<String>,
+        /// Customer role (must carry SupportExport)
+        #[arg(long, default_value = "project-admin")]
+        role: String,
+        /// Explicit customer approval required before writing the bundle file
+        #[arg(long)]
+        approve: bool,
+        /// Custom output file path for approved export
+        #[arg(long)]
+        output: Option<String>,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Authenticate human GitHub principal and map VWL capabilities (zero long-lived secret storage)
+    Login {
+        /// Explicit GitHub login (uses `gh api user` when omitted)
+        #[arg(long)]
+        login: Option<String>,
+        /// Explicit GitHub numeric user ID (when --login is passed offline)
+        #[arg(long, default_value_t = 0)]
+        github_id: u64,
+        /// Requested role label (ADMIN, AUDITOR, READ)
+        #[arg(long, default_value = "ADMIN")]
+        role: String,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Install, sync, inspect, and serve additive read-only Repo Pages under configurable namespace (/vwl/)
+    Pages {
+        #[command(subcommand)]
+        cmd: PagesCommands,
     },
 
     /// Manage local economic state machine, WORK balances, and budget reservation (Gate 5)
@@ -700,6 +815,30 @@ enum GhCommands {
         /// GitHub issue label (default: vwl-task)
         #[arg(long, default_value = "vwl-task")]
         label: String,
+    },
+    /// Generate non-destructive declarative GitHub IaC plan (KEEP/ADOPT/EXTEND/CONFLICT/CREATE)
+    Plan {
+        /// Repository in owner/repo format (default: horia-ai/vwl)
+        #[arg(long, default_value = "horia-ai/vwl")]
+        repo: String,
+        /// Fetch live repository state via GitHub REST API instead of offline snapshot
+        #[arg(long)]
+        live: bool,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Apply non-destructive GitHub IaC plan against snapshot or live GitHub API (skips CONFLICT cleanly)
+    Apply {
+        /// Repository in owner/repo format (default: horia-ai/vwl)
+        #[arg(long, default_value = "horia-ai/vwl")]
+        repo: String,
+        /// Apply Create/Extend label changes via live GitHub REST API
+        #[arg(long)]
+        live: bool,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -1095,6 +1234,116 @@ enum NodeCommands {
         message: String,
         signature: String,
     },
+    /// Set local node autonomy mode (manual | autonomous | paused) decoupled from eligibility
+    Autonomy {
+        /// Registered node alias or ID (e.g. N101, N201)
+        node: String,
+        /// Target autonomy mode: manual, autonomous, paused
+        mode: String,
+    },
+    /// Execute a bounded single-host tick for a registered node on canonical queues & ClaimLeases
+    Run {
+        /// Registered node alias or ID (e.g. N101, N201)
+        node: String,
+        /// Optionally update node autonomy mode before running
+        #[arg(long)]
+        mode: Option<String>,
+        /// Force a single step even when node autonomy is manual
+        #[arg(long)]
+        force: bool,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum RegressionCommands {
+    /// Run isolated hierarchical causal-tree regression analysis between known-good and known-bad commits
+    Analyze {
+        /// Regression report ID (e.g. R-91)
+        #[arg(long)]
+        id: String,
+        /// Known-good canonical commit SHA
+        #[arg(long)]
+        known_good: String,
+        /// Known-bad canonical commit SHA
+        #[arg(long)]
+        known_bad: String,
+        /// Reproducible test command run inside isolated temporary worktrees
+        #[arg(long)]
+        test_cmd: String,
+        /// Optional path to hierarchical CausalNode JSON file
+        #[arg(long)]
+        tree: Option<String>,
+        /// Maximum dependency-prioritized interaction probes within budget
+        #[arg(long, default_value_t = 16)]
+        max_interaction_probes: usize,
+        /// Number of deterministic stability runs per probe
+        #[arg(long, default_value_t = 2)]
+        stability_runs: u32,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// List recorded RegressionAttributionProof entries
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show a specific RegressionAttributionProof
+    Show {
+        id: String,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum PagesCommands {
+    /// Install additive VWL Repo Pages template under docs/<namespace>/ (preserving existing customer Pages)
+    Install {
+        /// Docs root directory (default: docs)
+        #[arg(long, default_value = "docs")]
+        docs_dir: String,
+        /// Configurable VWL sub-namespace (default: vwl -> docs/vwl/)
+        #[arg(long, default_value = "vwl")]
+        namespace: String,
+        /// Also generate minimal .github/workflows/vwl-pages.yml deployment workflow
+        #[arg(long)]
+        with_workflow: bool,
+        /// Allow installing into an already-occupied directory
+        #[arg(long)]
+        force: bool,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Synchronize installed Repo Pages projection.json directly from authoritative ledger state
+    Sync {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Query installed Repo Pages parity & status
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Validate or execute a single read-only bridge request cleanly (zero canonical mutation)
+    BridgeQuery {
+        /// HTTP method (must be GET; POST/PUT/DELETE rejected cleanly)
+        #[arg(long, default_value = "GET")]
+        method: String,
+        /// API path (e.g. /api/projection, /api/ledger/WU-1, /api/why/<sha>, /api/metrics)
+        #[arg(long)]
+        path: String,
+        /// Request Origin header (localhost or *.github.io)
+        #[arg(long, default_value = "http://localhost:8787")]
+        origin: String,
+        /// Acting customer role (default: project-admin)
+        #[arg(long, default_value = "project-admin")]
+        role: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1180,6 +1429,73 @@ fn main() -> Result<()> {
             } => {
                 handle_gh_create(&title, &repo, body.as_deref(), &label)?;
             }
+            GhCommands::Plan { repo, live, json } => {
+                let (org, r) = repo.split_once('/').unwrap_or(("horia-ai", repo.as_str()));
+                let snapshot = if live {
+                    let client = vwl_core::github::GithubClient::from_env_or_gh_cli()?;
+                    let state = client.fetch_live_iac_state(org, r)?;
+                    state.save(&repo_root)?;
+                    state
+                } else {
+                    vwl_core::ExistingGithubState::load_or_default(&repo_root)?
+                };
+                let plan = vwl_core::GithubIacPlanner::plan(&repo_root, org, r, &snapshot)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&plan).unwrap());
+                } else {
+                    println!(
+                        "=== [VWL GITHUB IAC PLAN ({}/{}){}] ===",
+                        plan.org_id,
+                        plan.repo_id,
+                        if live { " [LIVE API]" } else { "" }
+                    );
+                    println!("  projection_is_authority: false");
+                    for a in &plan.actions {
+                        println!(
+                            "  • {:?} {}:{} — {}",
+                            a.disposition, a.resource_kind, a.name, a.description
+                        );
+                    }
+                }
+            }
+            GhCommands::Apply { repo, live, json } => {
+                let (org, r) = repo.split_once('/').unwrap_or(("horia-ai", repo.as_str()));
+                let mut snapshot = if live {
+                    let client = vwl_core::github::GithubClient::from_env_or_gh_cli()?;
+                    client.fetch_live_iac_state(org, r)?
+                } else {
+                    vwl_core::ExistingGithubState::load_or_default(&repo_root)?
+                };
+                let plan = vwl_core::GithubIacPlanner::plan(&repo_root, org, r, &snapshot)?;
+                let report = if live {
+                    let client = vwl_core::github::GithubClient::from_env_or_gh_cli()?;
+                    let live_report = client.apply_live_iac_plan(org, r, &plan)?;
+                    let _ = vwl_core::GithubIacPlanner::apply(&repo_root, &plan, &mut snapshot)?;
+                    live_report
+                } else {
+                    vwl_core::GithubIacPlanner::apply(&repo_root, &plan, &mut snapshot)?
+                };
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                } else {
+                    println!(
+                        "=== [VWL GITHUB IAC APPLY ({}/{}){}] ===",
+                        org,
+                        r,
+                        if live { " [LIVE API]" } else { "" }
+                    );
+                    println!("  Applied:                 {}", report.applied.len());
+                    println!("  Kept:                    {}", report.kept.len());
+                    println!(
+                        "  Skipped Conflicts:       {}",
+                        report.skipped_conflicts.len()
+                    );
+                    println!(
+                        "  projection_is_authority: {}",
+                        report.projection_is_authority
+                    );
+                }
+            }
         },
 
         Commands::Harness { cmd } => match cmd {
@@ -1238,6 +1554,8 @@ fn main() -> Result<()> {
             commit,
             ci,
             org,
+            harness,
+            login,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
             let vwl_dir = repo_root.join(".vwl");
@@ -1274,7 +1592,7 @@ fn main() -> Result<()> {
                     repo_name: Some(manifest.project.clone()),
                     principal: GitHubPrincipal {
                         github_user_id: 1,
-                        login: "operator".to_string(),
+                        login: login.unwrap_or_else(|| "operator".to_string()),
                         role: "owner".to_string(),
                         recorded_at: get_now_secs(),
                     },
@@ -1301,6 +1619,12 @@ fn main() -> Result<()> {
                 );
             }
             println!("  Git Pre-Commit:    {}", hook_status);
+            let installed_skills = vwl_core::skills::install_all_skills(&repo_root, &harness)?;
+            println!(
+                "  Skills ({}):     {} files installed",
+                harness,
+                installed_skills.len()
+            );
 
             if ci {
                 handle_init_ci(&repo_root)?;
@@ -1364,6 +1688,9 @@ fn main() -> Result<()> {
                         pred.detail
                     );
                 }
+                for w in &report.warnings {
+                    println!("  [WARN] {}", w);
+                }
                 println!("\n{}", report.status.label());
             }
             if report.status != DoctorStatus::ReadyForGovernedWork {
@@ -1417,6 +1744,73 @@ fn main() -> Result<()> {
                 );
             }
         },
+
+        Commands::Metrics { scope, id, json } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let parsed_scope = vwl_core::TelemetryScope::parse(&scope)?;
+            let summary = vwl_core::TelemetryProjector::project(&repo_root)?;
+            if parsed_scope == vwl_core::TelemetryScope::All && id.is_none() {
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&summary).unwrap());
+                } else {
+                    println!("=== [VWL ZERO-BACKEND METRICS (/metrics)] ===");
+                    println!(
+                        "  Note:                    {}",
+                        vwl_core::ASSOCIATION_DISCLAIMER
+                    );
+                    println!("  ExecutionRecipes:        {}", summary.total_recipes);
+                    println!(
+                        "  CapabilityUses:          {}",
+                        summary.total_capability_uses
+                    );
+                    println!("  Known Cost (USD micros): {}", summary.known_cost_micros);
+                    println!(
+                        "  Unknown Cost Recipes:    {}",
+                        summary.unknown_cost_recipes
+                    );
+                    println!(
+                        "  Unknown Token Recipes:   {}",
+                        summary.unknown_token_recipes
+                    );
+                    println!(
+                        "  Dimensions:              nodes={} wus={} skills={} mcps={} tools={} models={} roleplans={}",
+                        summary.by_node.len(),
+                        summary.by_wu.len(),
+                        summary.by_skill.len(),
+                        summary.by_mcp.len(),
+                        summary.by_tool.len(),
+                        summary.by_model.len(),
+                        summary.by_roleplan.len()
+                    );
+                }
+            } else {
+                let metrics =
+                    vwl_core::TelemetryProjector::filter(&repo_root, parsed_scope, id.as_deref())?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&metrics).unwrap());
+                } else {
+                    println!("=== [VWL METRICS: {:?}] ===", parsed_scope);
+                    if metrics.is_empty() {
+                        println!("  (no recorded telemetry entries for scope)");
+                    }
+                    for m in &metrics {
+                        println!(
+                            "  • {} [{:?}] recipes={} inv={} confirmed={} failed={} cost_micros={} unknown_cost={} unknown_tokens={} ({})",
+                            m.key,
+                            m.relation,
+                            m.recipes_count,
+                            m.invocations,
+                            m.confirmed_count,
+                            m.failed_count,
+                            m.known_cost_micros,
+                            m.unknown_cost_count,
+                            m.unknown_token_count,
+                            m.disclaimer
+                        );
+                    }
+                }
+            }
+        }
 
         Commands::Report {
             gh_pages,
@@ -3639,6 +4033,513 @@ fn main() -> Result<()> {
                     println!("Signature INVALID for public key {}", pubkey);
                 }
             }
+            NodeCommands::Autonomy { node, mode } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let parsed = vwl_core::LocalAutonomyMode::parse(&mode)?;
+                let registry = vwl_core::NodeRegistryStore::new(&repo_root);
+                let found = registry
+                    .list_nodes()?
+                    .into_iter()
+                    .find(|n| n.node_id == node || n.alias == node)
+                    .ok_or_else(|| {
+                        VwlError::InvalidTask(format!("Registered Node '{}' not found", node))
+                    })?;
+                let rec = vwl_core::AutonomyStore::set_mode(
+                    &repo_root,
+                    &found.node_id,
+                    parsed,
+                    get_now_secs(),
+                )?;
+                println!(
+                    "Node '{}' ({}) autonomy mode set to {:?}",
+                    found.alias, rec.node_id, rec.mode
+                );
+            }
+            NodeCommands::Run {
+                node,
+                mode,
+                force,
+                json,
+            } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let now = get_now_secs();
+                if let Some(m) = mode {
+                    let parsed = vwl_core::LocalAutonomyMode::parse(&m)?;
+                    let registry = vwl_core::NodeRegistryStore::new(&repo_root);
+                    let found = registry
+                        .list_nodes()?
+                        .into_iter()
+                        .find(|n| n.node_id == node || n.alias == node)
+                        .ok_or_else(|| {
+                            VwlError::InvalidTask(format!("Registered Node '{}' not found", node))
+                        })?;
+                    vwl_core::AutonomyStore::set_mode(&repo_root, &found.node_id, parsed, now)?;
+                }
+                let res = vwl_core::NodeRunner::run_tick(&repo_root, &node, force, now)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                } else {
+                    println!("=== [VWL NODE RUN: {}] ===", res.node_id);
+                    println!("  Autonomy Mode: {:?}", res.autonomy_mode);
+                    println!("  Executed:      {} ({})", res.executed, res.reason);
+                    if let Some(slot) = &res.claimed_slot {
+                        println!(
+                            "  Claimed Slot:  {} (fence={}, exec={})",
+                            slot,
+                            res.fencing_token.unwrap_or(0),
+                            res.execution_id.as_deref().unwrap_or("-")
+                        );
+                    }
+                }
+            }
+        },
+
+        Commands::Regression { cmd } => match cmd {
+            RegressionCommands::Analyze {
+                id,
+                known_good,
+                known_bad,
+                test_cmd,
+                tree,
+                max_interaction_probes,
+                stability_runs,
+                json,
+            } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let causal_tree = if let Some(tree_path) = tree {
+                    let raw = std::fs::read_to_string(&tree_path)?;
+                    serde_json::from_str::<vwl_core::CausalNode>(&raw)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                } else {
+                    let links =
+                        vwl_core::CanonicalizerStore::new(&repo_root).list_causal_links()?;
+                    if !links.is_empty() {
+                        vwl_core::CausalNode::from_causal_links(&links, "CanonicalCausalLinks")
+                    } else {
+                        let rev_out = std::process::Command::new("git")
+                            .args([
+                                "rev-list",
+                                "--reverse",
+                                &format!("{}..{}", known_good, known_bad),
+                            ])
+                            .env_remove("GIT_DIR")
+                            .env_remove("GIT_INDEX_FILE")
+                            .env_remove("GIT_WORK_TREE")
+                            .env_remove("GIT_COMMON_DIR")
+                            .current_dir(&repo_root)
+                            .output()?;
+                        let commits: Vec<String> = String::from_utf8_lossy(&rev_out.stdout)
+                            .lines()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_string)
+                            .collect();
+                        let children = commits
+                            .into_iter()
+                            .map(|sha| {
+                                vwl_core::CausalNode::leaf(
+                                    format!("COMMIT-{}", &sha[..7.min(sha.len())]),
+                                    sha,
+                                    Vec::new(),
+                                    Vec::new(),
+                                )
+                            })
+                            .collect();
+                        vwl_core::CausalNode {
+                            node_id: "ROOT".to_string(),
+                            label: "LinearWindow".to_string(),
+                            work_unit_id: None,
+                            commit_sha: None,
+                            dependencies: Vec::new(),
+                            touched_files: Vec::new(),
+                            children,
+                        }
+                    }
+                };
+                let test = vwl_core::RegressionTest::new(&id, test_cmd, stability_runs);
+                let evaluator = vwl_core::GitWorktreeProbeEvaluator::new(&repo_root);
+                let proof = vwl_core::RegressionValidator::analyze(
+                    &repo_root,
+                    &id,
+                    known_good,
+                    known_bad,
+                    &causal_tree,
+                    &test,
+                    &evaluator,
+                    &vwl_core::RegressionSearchConfig {
+                        max_interaction_probes,
+                        stability_runs,
+                        now: get_now_secs(),
+                    },
+                )?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&proof).unwrap());
+                } else {
+                    println!(
+                        "=== [VWL REGRESSION ATTRIBUTION: {}] ===",
+                        proof.regression_id
+                    );
+                    println!("  Class:      {:?}", proof.attribution.class);
+                    println!("  WorkUnits:  {:?}", proof.attribution.work_units);
+                    println!(
+                        "  Probes:     {} isolated, {} interaction",
+                        proof.probes.len(),
+                        proof.interaction_probes.len()
+                    );
+                    println!("  Digest:     {}", proof.proof_digest);
+                }
+            }
+            RegressionCommands::List { json } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let list = vwl_core::RegressionStore::new(&repo_root).list()?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&list).unwrap());
+                } else {
+                    for p in list {
+                        println!(
+                            "{}: {:?} {:?}",
+                            p.regression_id, p.attribution.class, p.attribution.work_units
+                        );
+                    }
+                }
+            }
+            RegressionCommands::Show { id, json } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let proof = vwl_core::RegressionStore::new(&repo_root)
+                    .load(&id)?
+                    .ok_or_else(|| {
+                        VwlError::InvalidTask(format!("Regression proof '{}' not found", id))
+                    })?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&proof).unwrap());
+                } else {
+                    println!(
+                        "{} -> {:?} ({:?})",
+                        proof.regression_id, proof.attribution.class, proof.attribution.work_units
+                    );
+                }
+            }
+        },
+
+        Commands::Ledger {
+            target,
+            id,
+            role,
+            actor,
+            assigned_nodes,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let parsed_role = vwl_core::CustomerRole::parse(&role)?;
+            let principal = vwl_core::CustomerPrincipal {
+                actor_id: actor,
+                role: parsed_role,
+                assigned_node_ids: assigned_nodes,
+            };
+            let ledger_target = match (target.to_ascii_lowercase().as_str(), id) {
+                ("overview" | "all", _) => vwl_core::LedgerTarget::Overview,
+                ("project", _) => vwl_core::LedgerTarget::Project,
+                ("timeline", _) => vwl_core::LedgerTarget::Timeline,
+                ("tree", _) => vwl_core::LedgerTarget::Tree,
+                ("audit", _) => vwl_core::LedgerTarget::Audit,
+                ("wu", Some(v)) => vwl_core::LedgerTarget::WorkUnit(v),
+                ("ex", Some(v)) => vwl_core::LedgerTarget::Execution(v),
+                ("issue", Some(v)) => vwl_core::LedgerTarget::Issue(v),
+                ("commit", Some(v)) => vwl_core::LedgerTarget::Commit(v),
+                ("regression", Some(v)) => vwl_core::LedgerTarget::Regression(v),
+                (_, None) => {
+                    let upper = target.to_ascii_uppercase();
+                    if upper.starts_with("EX-") {
+                        vwl_core::LedgerTarget::Execution(target)
+                    } else if upper.starts_with("R-") {
+                        vwl_core::LedgerTarget::Regression(target)
+                    } else if upper.starts_with("GH-") {
+                        vwl_core::LedgerTarget::Issue(target)
+                    } else if target.len() >= 7 && target.chars().all(|c| c.is_ascii_hexdigit()) {
+                        vwl_core::LedgerTarget::Commit(target)
+                    } else {
+                        vwl_core::LedgerTarget::WorkUnit(target)
+                    }
+                }
+                (_, Some(v)) => vwl_core::LedgerTarget::WorkUnit(v),
+            };
+            let proj = vwl_core::LedgerProjector::project(&repo_root, &principal, &ledger_target)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&proj).unwrap());
+            } else {
+                println!("=== [VWL CUSTOMER LEDGER VIEW: {}] ===", proj.target);
+                println!("  Canonical Head: {}", proj.canonical_head);
+                println!("  WorkUnits:      {}", proj.work_units.len());
+                println!("  Executions:     {}", proj.executions.len());
+                println!("  Regressions:    {}", proj.regressions.len());
+                println!("  Parity Digest:  {}", proj.parity_digest);
+                for w in &proj.work_units {
+                    println!(
+                        "  - {} [{}] cand={} (pass={}, fail={})",
+                        w.work_unit_id,
+                        w.decision_outcome,
+                        &w.candidate_commit[..8.min(w.candidate_commit.len())],
+                        w.passing_proofs,
+                        w.failing_proofs
+                    );
+                }
+            }
+        }
+
+        Commands::Audit { role, actor, json } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let principal = vwl_core::CustomerPrincipal {
+                actor_id: actor,
+                role: vwl_core::CustomerRole::parse(&role)?,
+                assigned_node_ids: Vec::new(),
+            };
+            let proj = vwl_core::LedgerProjector::project(
+                &repo_root,
+                &principal,
+                &vwl_core::LedgerTarget::Audit,
+            )?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&proj).unwrap());
+            } else if let Some(a) = &proj.audit_summary {
+                println!("=== [VWL AUDIT PROJECTION] ===");
+                println!(
+                    "  Tasks={} WorkUnits={} Confirmed={} Rejected={} Proofs={} Execs={}",
+                    a.total_tasks,
+                    a.total_work_units,
+                    a.confirmed_decisions,
+                    a.rejected_decisions,
+                    a.proof_count,
+                    a.execution_count
+                );
+                println!(
+                    "  ColdRoleLedgers={} ActiveRoleLedgers={} CausalLinks={} Segments={} Recipes={}",
+                    a.archived_role_ledgers,
+                    a.active_role_ledgers,
+                    a.causal_links,
+                    a.runtime_segments,
+                    a.telemetry_recipes
+                );
+                println!("  Parity Digest: {}", proj.parity_digest);
+            }
+        }
+
+        Commands::Why {
+            commit,
+            role,
+            actor,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let principal = vwl_core::CustomerPrincipal {
+                actor_id: actor,
+                role: vwl_core::CustomerRole::parse(&role)?,
+                assigned_node_ids: Vec::new(),
+            };
+            let proj = vwl_core::LedgerProjector::project(
+                &repo_root,
+                &principal,
+                &vwl_core::LedgerTarget::Commit(commit),
+            )?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&proj).unwrap());
+            } else if let Some(w) = &proj.why {
+                println!("=== [VWL /why: {}] ===", w.commit_sha);
+                println!("  {}", w.summary);
+                println!("  Parent: {}", w.parent_commit);
+                for d in &w.decisions {
+                    println!("  - Decision: {}", d);
+                }
+                for p in &w.proof_summaries {
+                    println!("  - Proofs:   {}", p);
+                }
+                println!("  Parity Digest: {}", proj.parity_digest);
+            }
+        }
+
+        Commands::Support {
+            object,
+            level,
+            sources,
+            role,
+            approve,
+            output,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let principal = vwl_core::CustomerPrincipal {
+                actor_id: "customer-support-requester".to_string(),
+                role: vwl_core::CustomerRole::parse(&role)?,
+                assigned_node_ids: Vec::new(),
+            };
+            let parsed_level = vwl_core::SupportLevel::parse(&level)?;
+            let scope = vwl_core::SupportScope::parse(&object);
+            let preview = vwl_core::SupportBundler::preview(
+                &repo_root,
+                &principal,
+                scope,
+                parsed_level,
+                &sources,
+                get_now_secs(),
+            )?;
+            let exported_path = if approve {
+                Some(vwl_core::SupportBundler::export(
+                    &repo_root,
+                    &preview,
+                    true,
+                    output.as_deref().map(std::path::Path::new),
+                )?)
+            } else {
+                None
+            };
+            if json {
+                let payload = serde_json::json!({
+                    "preview": preview,
+                    "exported_path": exported_path,
+                });
+                println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+            } else {
+                println!(
+                    "=== [VWL SUPPORT BUNDLE PREVIEW: {}] ===",
+                    preview.bundle_id
+                );
+                println!("  Scope:          {}", preview.scope_label);
+                println!("  Level:          {:?}", preview.level);
+                println!("  Sections:       {:?}", preview.included_sections);
+                println!("  Causal Objects: {:?}", preview.causal_object_ids);
+                println!("  Secrets Redacted: {}", preview.redacted_secret_count);
+                if let Some(p) = exported_path {
+                    println!("  Exported Bundle: {}", p.display());
+                } else {
+                    println!("  Preview Only: pass --approve to export sanitized bundle");
+                }
+            }
+        }
+
+        Commands::Login {
+            login,
+            github_id,
+            role,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let now = get_now_secs();
+            let session = if let Some(user) = login {
+                vwl_core::GithubAuthResolver::login_with_principal(
+                    &repo_root,
+                    vwl_core::GitHubPrincipal {
+                        github_user_id: github_id,
+                        login: user,
+                        role,
+                        recorded_at: now,
+                    },
+                    false,
+                    now,
+                )?
+            } else {
+                vwl_core::GithubAuthResolver::resolve_from_gh_cli(&repo_root, now)?
+            };
+            if json {
+                println!("{}", serde_json::to_string_pretty(&session).unwrap());
+            } else {
+                println!(
+                    "=== [VWL LOGIN SESSION: @{} (id={})] ===",
+                    session.login, session.github_user_id
+                );
+                println!("  Customer Role: {:?}", session.customer_role);
+                println!("  Capabilities:  {:?}", session.capabilities);
+            }
+        }
+
+        Commands::Pages { cmd } => match cmd {
+            PagesCommands::Install {
+                docs_dir,
+                namespace,
+                with_workflow,
+                force,
+                json,
+            } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let res = vwl_core::PagesInstaller::install(
+                    &repo_root,
+                    &vwl_core::PagesInstallOptions {
+                        docs_dir,
+                        namespace,
+                        with_workflow,
+                        force,
+                        now: get_now_secs(),
+                    },
+                )?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                } else {
+                    println!(
+                        "=== [VWL ADDITIVE REPO PAGES INSTALLED: /{}/] ===",
+                        res.namespace
+                    );
+                    println!("  Pages Dir:      {}", res.pages_dir.display());
+                    println!("  Projection:     {}", res.projection_path.display());
+                    println!("  Parity Digest:  {}", res.parity_digest);
+                }
+            }
+            PagesCommands::Sync { json } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let cfg =
+                    vwl_core::PagesInstaller::sync_projection(&repo_root)?.ok_or_else(|| {
+                        VwlError::InvalidTask(
+                            "Repo Pages not installed (run `vwl pages install`)".to_string(),
+                        )
+                    })?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&cfg).unwrap());
+                } else {
+                    println!(
+                        "Synced Repo Pages /{}/ -> parity={}",
+                        cfg.namespace, cfg.parity_digest
+                    );
+                }
+            }
+            PagesCommands::Status { json } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let cfg = vwl_core::PagesConfig::load(&repo_root)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&cfg).unwrap());
+                } else if let Some(c) = cfg {
+                    println!(
+                        "Installed Namespace: /{}/ (parity={})",
+                        c.namespace, c.parity_digest
+                    );
+                } else {
+                    println!("Repo Pages not installed yet");
+                }
+            }
+            PagesCommands::BridgeQuery {
+                method,
+                path,
+                origin,
+                role,
+            } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let principal = vwl_core::CustomerPrincipal {
+                    actor_id: "bridge-user".to_string(),
+                    role: vwl_core::CustomerRole::parse(&role)?,
+                    assigned_node_ids: Vec::new(),
+                };
+                let resp = vwl_core::PagesBridge::handle_request(
+                    &repo_root,
+                    "cli-bridge-nonce",
+                    &principal,
+                    &vwl_core::BridgeRequest {
+                        method,
+                        path,
+                        origin,
+                        bridge_nonce: "cli-bridge-nonce".to_string(),
+                    },
+                )?;
+                println!("{}", resp.body_json);
+                if resp.status_code >= 400 {
+                    std::process::exit(1);
+                }
+            }
         },
 
         Commands::Economics { cmd } => {
@@ -5219,6 +6120,16 @@ fn execute_bounded_verifier(
         decision.outcome, decision.reason
     );
 
+    record_verifier_telemetry(
+        repo_root,
+        wu,
+        &val_exec,
+        harness,
+        specialist,
+        &gate_results,
+        decision.outcome,
+    );
+
     if decision.outcome == DecisionOutcome::Confirmed {
         let _ = ledger.release_claim(&wu.task);
         if let Ok(mut econ) = EconomicLedger::load_or_create(repo_root) {
@@ -5277,6 +6188,118 @@ fn execute_bounded_verifier(
     }
 
     Ok(decision)
+}
+
+fn record_verifier_telemetry(
+    repo_root: &std::path::Path,
+    wu: &WorkUnit,
+    val_exec: &ExecutionIdentity,
+    harness: &str,
+    specialist: &str,
+    gate_results: &[vwl_core::factory::GateRunResult],
+    outcome: DecisionOutcome,
+) {
+    let role_plan = vwl_core::RolePlan::base_by_id("vwl.validator/v1");
+    let plan_id = role_plan
+        .as_ref()
+        .map(|p| p.id.clone())
+        .unwrap_or_else(|| "vwl.validator/v1".to_string());
+    let plan_digest = role_plan
+        .as_ref()
+        .map(|p| p.plan_digest())
+        .unwrap_or_else(|| "unknown".to_string());
+
+    let tools: Vec<vwl_core::ToolUseRecord> = if gate_results.is_empty() {
+        vec![vwl_core::ToolUseRecord {
+            tool_id: format!("verifier:{}", specialist),
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            command_class: "verification".to_string(),
+            invocations: 1,
+        }]
+    } else {
+        gate_results
+            .iter()
+            .map(|r| vwl_core::ToolUseRecord {
+                tool_id: r.name.clone(),
+                version: env!("CARGO_PKG_VERSION").to_string(),
+                command_class: format!("{:?}", r.plane).to_lowercase(),
+                invocations: 1,
+            })
+            .collect()
+    };
+
+    let total_ms: u64 = gate_results.iter().map(|r| r.duration_ms).sum();
+    let short_cand = &wu.candidate[..wu.candidate.len().min(12)];
+    let recipe_id = format!("RCPT-VAL-{}", short_cand);
+    let now = get_now_secs();
+    let confirmed = match outcome {
+        DecisionOutcome::Confirmed => Some(true),
+        DecisionOutcome::Rejected => Some(false),
+        DecisionOutcome::Pending => None,
+    };
+
+    if let Ok(recipe) = vwl_core::ExecutionRecipe::new(
+        &recipe_id,
+        &val_exec.execution_id,
+        &wu.task,
+        &val_exec.node_id,
+        &plan_id,
+        &plan_digest,
+        harness,
+        vwl_core::ProviderProvenance::new(harness, None),
+        vwl_core::ModelProvenance::new(vwl_core::provenance::UNKNOWN_PROVENANCE, None, None),
+        vwl_core::ReasoningProvenance::new(None, None, None),
+        vec![vwl_core::SkillUseRecord {
+            skill_id: "bounded-verifier".to_string(),
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            content_digest: plan_digest.clone(),
+            invocations: 1,
+        }],
+        vec![],
+        tools,
+        total_ms,
+        vwl_core::TelemetryValue::Unknown,
+        vwl_core::TelemetryValue::Unknown,
+        vwl_core::CostValue::Unknown,
+        confirmed,
+        now,
+    ) {
+        let store = vwl_core::TelemetryStore::new(repo_root);
+        if store.save_recipe(&recipe).is_ok() {
+            let mut recorded_uses = 0usize;
+            for (idx, r) in gate_results.iter().enumerate() {
+                let cap_id = format!("CAP-VAL-{}-{}", short_cand, idx);
+                let cap_outcome = if r.passed {
+                    vwl_core::CapabilityOutcome::Succeeded
+                } else {
+                    vwl_core::CapabilityOutcome::Failed
+                };
+                if let Ok(cap) = vwl_core::CapabilityUse::new_redacted(
+                    cap_id,
+                    &val_exec.execution_id,
+                    &wu.task,
+                    &val_exec.node_id,
+                    &plan_id,
+                    vwl_core::CapabilityKind::Tool,
+                    &r.name,
+                    env!("CARGO_PKG_VERSION"),
+                    &recipe.recipe_digest,
+                    Some(format!("{:?}", r.plane).to_lowercase()),
+                    std::slice::from_ref(&r.command),
+                    r.duration_ms,
+                    cap_outcome,
+                    now,
+                ) {
+                    let _ = store.record_use(&cap);
+                    recorded_uses += 1;
+                }
+            }
+            println!(
+                "  [Telemetry] ExecutionRecipe recorded: {} ({} CapabilityUse events)",
+                recipe.recipe_id, recorded_uses
+            );
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]

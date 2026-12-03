@@ -1,0 +1,22 @@
+org_id: org:horia-ai
+repo_id: repo:horia-ai/vwl
+project_id: proj:489ecb616aea
+principal:
+  github_user_id: 1
+  login: operator
+  role: owner
+  recorded_at: 1796285199
+autonomy_mode: ASSISTED
+node_eligible: true
+capability_scopes:
+- ORG_ADMIN
+- REPO_CONFIGURE
+- PROJECT_WORK
+- CANONICAL_PUBLISH
+- HUMAN_PROMOTE
+economic_profile:
+  org_treasury_mode: org_prepared_unfunded
+  repo_allocation_mode: accounting_allocation
+  project_allocation_mode: accounting_allocation
+  funds_moved: 0
+github_projection_is_authority: false

@@ -1,38 +1,122 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync, readFileSync, chmodSync, statSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  chmodSync,
+  statSync,
+  readdirSync,
+  realpathSync,
+  openSync,
+  readSync,
+  closeSync,
+} from "node:fs";
+import { homedir } from "node:os";
 import { resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+const SELF_REALPATH = (() => {
+  try {
+    return realpathSync(__filename);
+  } catch {
+    return __filename;
+  }
+})();
+
+export function isNativeVwlBinary(candidatePath) {
+  if (!candidatePath || !existsSync(candidatePath)) {
+    return false;
+  }
+  try {
+    const resolved = realpathSync(candidatePath);
+    if (resolved === SELF_REALPATH || resolved.endsWith(".js")) {
+      return false;
+    }
+    const stat = statSync(resolved);
+    if (!stat.isFile() || stat.size < 4) {
+      return false;
+    }
+    const buf = Buffer.alloc(2);
+    const fd = openSync(resolved, "r");
+    try {
+      readSync(fd, buf, 0, 2, 0);
+    } finally {
+      closeSync(fd);
+    }
+    // Skip shebang script wrappers (#!) so we never recurse onto npm/shell shims
+    if (buf[0] === 0x23 && buf[1] === 0x21) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getBundledBinaryPath(
+  platform = process.platform,
+  arch = process.arch,
+  binDir = __dirname
+) {
+  const binName = platform === "win32" ? "vwl.exe" : "vwl";
+  const candidate = resolve(binDir, "native", `${platform}-${arch}`, binName);
+  return isNativeVwlBinary(candidate) ? candidate : null;
+}
+
+export function loadBundledManifest(binDir = __dirname) {
+  const manifestPath = resolve(binDir, "native", "manifest.json");
+  if (!existsSync(manifestPath)) {
+    return null;
+  }
+  try {
+    return JSON.parse(readFileSync(manifestPath, "utf-8"));
+  } catch {
+    return null;
+  }
+}
 
 export function findVwlBinary() {
-  // 1. Check if vwl is available in PATH
-  const whichResult = spawnSync("which", ["vwl"], { encoding: "utf-8" });
-  if (whichResult.status === 0 && whichResult.stdout.trim()) {
-    return whichResult.stdout.trim();
+  const candidates = [];
+
+  // 1. Collect all `vwl` hits on PATH (skipping self/npm symlinks via isNativeVwlBinary)
+  const whichAll = spawnSync("which", ["-a", "vwl"], { encoding: "utf-8" });
+  if (whichAll.status === 0 && whichAll.stdout.trim()) {
+    for (const line of whichAll.stdout.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed) candidates.push(trimmed);
+    }
   }
 
-  // 2. Check workspace target/release or target/debug, preferring the newest
+  // 2. Include cargo install bin, workspace release/debug targets, and bundled multi-OS binary
   const workspaceRoot = resolve(__dirname, "../../..");
-  const candidatePaths = [
+  const bundled = getBundledBinaryPath();
+  if (bundled) {
+    candidates.push(bundled);
+  }
+  candidates.push(
+    resolve(homedir(), ".cargo/bin/vwl"),
     resolve(workspaceRoot, "target/release/vwl"),
-    resolve(workspaceRoot, "target/debug/vwl"),
-  ];
+    resolve(workspaceRoot, "target/debug/vwl")
+  );
 
   let newestPath = null;
-  let newestMtime = 0;
-  for (const path of candidatePaths) {
-    if (existsSync(path)) {
-      try {
-        const stat = statSync(path);
-        if (stat.mtimeMs > newestMtime) {
-          newestMtime = stat.mtimeMs;
-          newestPath = path;
-        }
-      } catch { }
+  let newestMtime = -1;
+  for (const candidate of candidates) {
+    if (!isNativeVwlBinary(candidate)) {
+      continue;
     }
+    try {
+      const stat = statSync(realpathSync(candidate));
+      if (stat.mtimeMs > newestMtime) {
+        newestMtime = stat.mtimeMs;
+        newestPath = candidate;
+      }
+    } catch { }
   }
 
   return newestPath;
@@ -655,6 +739,57 @@ jobs:
   return 1;
 }
 
+export function inspectVwlBinary(binaryPath) {
+  if (!binaryPath || !existsSync(binaryPath)) {
+    return null;
+  }
+  const bytes = readFileSync(binaryPath);
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const verRes = spawnSync(binaryPath, ["--version"], { encoding: "utf-8" });
+  const version = verRes.status === 0 ? verRes.stdout.trim() : "unknown";
+  return {
+    binaryPath,
+    sha256: `sha256:${sha256}`,
+    sizeBytes: bytes.length,
+    version,
+    authority: "rust-vwl-core",
+  };
+}
+
+export function verifyBinaryContract(binaryPath, expected = {}) {
+  const info = inspectVwlBinary(binaryPath);
+  if (!info) {
+    return { valid: false, reason: "MISSING_BINARY", info: null };
+  }
+  const bundled = getBundledBinaryPath();
+  if (bundled && realpathSync(binaryPath) === realpathSync(bundled) && !expected.sha256) {
+    const manifest = loadBundledManifest();
+    const entry = manifest?.binaries?.[`${process.platform}-${process.arch}`];
+    if (entry?.sha256 && info.sha256 !== entry.sha256) {
+      return {
+        valid: false,
+        reason: `MANIFEST_DIGEST_MISMATCH: expected ${entry.sha256}, got ${info.sha256}`,
+        info,
+      };
+    }
+  }
+  if (expected.sha256 && info.sha256 !== expected.sha256) {
+    return {
+      valid: false,
+      reason: `DIGEST_MISMATCH: expected ${expected.sha256}, got ${info.sha256}`,
+      info,
+    };
+  }
+  if (expected.versionPrefix && !info.version.includes(expected.versionPrefix)) {
+    return {
+      valid: false,
+      reason: `VERSION_MISMATCH: expected '${expected.versionPrefix}' in '${info.version}'`,
+      info,
+    };
+  }
+  return { valid: true, reason: "OK", info };
+}
+
 export function runCli(args = process.argv.slice(2)) {
   const cmd = args[0];
   if (cmd === "postinstall") {
@@ -662,8 +797,20 @@ export function runCli(args = process.argv.slice(2)) {
   }
 
   const binary = findVwlBinary();
+  if (cmd === "--npx-info") {
+    const verification = binary
+      ? verifyBinaryContract(binary)
+      : { valid: false, reason: "FALLBACK_NO_NATIVE_BINARY", info: null };
+    console.log(JSON.stringify({ launcher: "@horia-ai/vwl", ...verification }, null, 2));
+    return 0;
+  }
 
   if (binary) {
+    const check = verifyBinaryContract(binary);
+    if (!check.valid) {
+      console.error(`VWL Launcher Error: ${check.reason}`);
+      return 1;
+    }
     const res = spawnSync(binary, args, { stdio: "inherit" });
     return res.status ?? 0;
   }
@@ -681,7 +828,16 @@ export function runCli(args = process.argv.slice(2)) {
   return runNodeFallback(args);
 }
 
-if (process.argv[1] === __filename) {
+const invokedRealpath = (() => {
+  if (!process.argv[1]) return null;
+  try {
+    return realpathSync(process.argv[1]);
+  } catch {
+    return process.argv[1];
+  }
+})();
+
+if (invokedRealpath === SELF_REALPATH) {
   const exitCode = runCli();
   process.exit(exitCode);
 }

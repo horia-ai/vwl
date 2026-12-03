@@ -1,19 +1,20 @@
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, symlinkSync, mkdirSync, writeFileSync, copyFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findVwlBinary, runCli, runNodeFallback } from "../bin/vwl.js";
 
 describe("@horia-ai/vwl NPX CLI Runner", () => {
+  it("executes vwl --help successfully returning status code 0", () => {
+    const status = runCli(["--help"]);
+    expect(status).toBe(0);
+  });
+
   it("locates the compiled vwl binary in workspace target/debug", () => {
     const binary = findVwlBinary();
     expect(binary).not.toBeNull();
     expect(binary).toContain("vwl");
-  });
-
-  it("executes vwl --help successfully returning status code 0", () => {
-    const status = runCli(["--help"]);
-    expect(status).toBe(0);
   });
 
   it("executes vwl bootstrap --help successfully returning status code 0", () => {
@@ -143,6 +144,66 @@ describe("@horia-ai/vwl NPX CLI Runner", () => {
       expect(existsSync(join(tempDir, ".vwl/ledger/tasks/FEAT-10-3.yaml"))).toBe(true);
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("verifies compiled Rust vwl binary SHA-256 digest and version contract", async () => {
+    const { findVwlBinary, inspectVwlBinary, isNativeVwlBinary, verifyBinaryContract, runCli } = await import("../bin/vwl.js");
+    const bin = findVwlBinary();
+    if (bin) {
+      expect(isNativeVwlBinary(bin)).toBe(true);
+      expect(bin.endsWith(".js")).toBe(false);
+      const info = inspectVwlBinary(bin);
+      expect(info).not.toBeNull();
+      expect(info.sha256).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(info.version).toContain("vwl");
+      expect(info.authority).toBe("rust-vwl-core");
+      expect(verifyBinaryContract(bin, { sha256: info.sha256 }).valid).toBe(true);
+      expect(verifyBinaryContract(bin, { sha256: "sha256:deadbeef" }).valid).toBe(false);
+      expect(runCli(["--npx-info"])).toBe(0);
+    }
+  });
+
+  it("never recurses on symlinked npm bin/vwl wrapper", () => {
+    const tempDir = mkdtempSync(join(tmpdir(), "vwl-symlink-test-"));
+    try {
+      const linkPath = join(tempDir, "vwl");
+      const targetScript = join(process.cwd(), "bin/vwl.js");
+      symlinkSync(targetScript, linkPath);
+      const res = spawnSync(linkPath, ["--npx-info"], { encoding: "utf-8" });
+      expect(res.status).toBe(0);
+      const parsed = JSON.parse(res.stdout);
+      expect(parsed.launcher).toBe("@horia-ai/vwl");
+      if (parsed.info) {
+        expect(parsed.info.binaryPath).not.toBe(linkPath);
+        expect(parsed.info.binaryPath.endsWith(".js")).toBe(false);
+      }
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("discovers bundled multi-OS native binary layout cleanly", async () => {
+    const { findVwlBinary, getBundledBinaryPath, loadBundledManifest } = await import("../bin/vwl.js");
+    const realBin = findVwlBinary();
+    const fakeBinDir = mkdtempSync(join(tmpdir(), "vwl-native-bin-"));
+    try {
+      const platArch = `${process.platform}-${process.arch}`;
+      const archDir = join(fakeBinDir, "native", platArch);
+      mkdirSync(archDir, { recursive: true });
+      const binName = process.platform === "win32" ? "vwl.exe" : "vwl";
+      const staged = join(archDir, binName);
+      if (realBin) {
+        copyFileSync(realBin, staged);
+        expect(getBundledBinaryPath(process.platform, process.arch, fakeBinDir)).toBe(staged);
+      }
+      writeFileSync(
+        join(fakeBinDir, "native", "manifest.json"),
+        JSON.stringify({ binaries: { [platArch]: { file: binName, sha256: "sha256:00" } } })
+      );
+      expect(loadBundledManifest(fakeBinDir)?.binaries?.[platArch]?.file).toBe(binName);
+    } finally {
+      rmSync(fakeBinDir, { recursive: true, force: true });
     }
   });
 });

@@ -1,0 +1,16 @@
+event_id: CAP-VAL-fa222946be01-5
+execution_id: exec-val-M0-EXT-001
+work_unit_id: M0-EXT-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: skeptic-review
+version: 0.1.0
+target_digest: sha256:76b569bf6fea8d109c799bd9d52ada9ff33a0e0d73268b29061d556b33ebd153
+command_class: judgment
+sanitized_args:
+- vwl task review --json .vwl/ledger/tasks/*.yaml 2>/dev/null || true
+args_digest: sha256:5ba315d4264e9c3e753b7351a01b9bcd5d894711504bdb484765d901a77c45c2
+duration_ms: 128
+outcome: SUCCEEDED
+recorded_at: 1796288261

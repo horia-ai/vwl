@@ -1,0 +1,9 @@
+task: M0-FIX-001
+commit: efc046ee2736392d4d630c76f1ae88d1bea5af50
+base: base_root
+commits:
+- sha: efc046ee2736392d4d630c76f1ae88d1bea5af50
+  role: implementation
+  actor: worker
+candidate: efc046ee2736392d4d630c76f1ae88d1bea5af50
+dependency_snapshot: sha256:cda05e921edb1ce1ef54922db1b8d82607ea38aa3f9d28e1906da96e2431cab3

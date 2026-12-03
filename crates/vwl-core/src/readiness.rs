@@ -218,6 +218,27 @@ impl InitPipeline {
         if !GitPublicationPolicy::policy_path(repo_root).exists() {
             git_policy.save(repo_root)?;
         }
+        // Seed canonical_line branch (e.g. agent-main) at HEAD if HEAD exists and branch is missing
+        if let Ok(head_out) = std::process::Command::new("git")
+            .args(["rev-parse", "--verify", "HEAD"])
+            .current_dir(repo_root)
+            .output()
+        {
+            if head_out.status.success() {
+                let canonical_ref = format!("refs/heads/{}", git_policy.canonical_line);
+                let exists = std::process::Command::new("git")
+                    .args(["rev-parse", "--verify", &canonical_ref])
+                    .current_dir(repo_root)
+                    .output()
+                    .is_ok_and(|o| o.status.success());
+                if !exists {
+                    let _ = std::process::Command::new("git")
+                        .args(["branch", &git_policy.canonical_line, "HEAD"])
+                        .current_dir(repo_root)
+                        .output();
+                }
+            }
+        }
 
         let org_slug = opts
             .org_name
@@ -374,6 +395,27 @@ impl InitPipeline {
             iac_plan.save(repo_root)?;
         }
 
+        // Phase 5: Wire Antigravity IDE hooks (.agents/hooks.json) & skills (.agents/skills/) cleanly
+        let agents_dir = repo_root.join(".agents");
+        let hooks_path = agents_dir.join("hooks.json");
+        if !hooks_path.exists() {
+            fs::create_dir_all(&agents_dir)?;
+            let hooks_json = r#"{
+  "vwl-readiness-check": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "cd .. && command -v vwl >/dev/null 2>&1 && vwl doctor || echo 'VWL: run cargo install --path crates/vwl-cli --force && vwl init'",
+        "timeout": 15
+      }
+    ]
+  }
+}
+"#;
+            fs::write(hooks_path, hooks_json)?;
+        }
+        let _ = crate::skills::install_all_skills(repo_root, "antigravity");
+
         Ok(InitResult {
             bindings,
             iac_plan,
@@ -410,14 +452,42 @@ impl DoctorStatus {
 pub struct DoctorReport {
     pub status: DoctorStatus,
     pub predicates: Vec<ReadinessPredicate>,
+    #[serde(default)]
+    pub warnings: Vec<String>,
 }
 
 /// 12-predicate operational readiness diagnostic engine (`/doctor` / Wiki Section 225.1).
 pub struct DoctorEngine;
 
 impl DoctorEngine {
+    /// Checks GitHub token scopes for over-privileged grants (e.g. `admin:org`, `delete_repo`).
+    pub fn evaluate_token_scopes(scopes: &[String]) -> Vec<String> {
+        const OVERPRIVILEGED_SCOPES: &[&str] = &[
+            "admin:org",
+            "delete_repo",
+            "admin:enterprise",
+            "write:org",
+            "admin:public_key",
+        ];
+        scopes
+            .iter()
+            .filter_map(|s| {
+                let norm = s.trim().to_ascii_lowercase();
+                if OVERPRIVILEGED_SCOPES.iter().any(|bad| norm == *bad) {
+                    Some(format!(
+                        "TOKEN_SCOPE_WARNING: Over-privileged GitHub token scope '{}' detected (prefer least-privilege 'repo'/'read:org')",
+                        s.trim()
+                    ))
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
     pub fn check(repo_root: &Path, now: u64) -> Result<DoctorReport> {
         let mut predicates = Vec::with_capacity(12);
+        let mut warnings = Vec::new();
         let vwl_dir = repo_root.join(".vwl");
 
         // 1. Identity/ProtocolProfile
@@ -600,6 +670,42 @@ impl DoctorEngine {
             detail: format!("valid_nodes={}, checked_at={}", valid_nodes, now),
         });
 
+        if vwl_dir.join("org").join("recovery_encryption.key").exists() {
+            warnings.push(
+                "CUSTODY_WARNING: Org recovery key '.vwl/org/recovery_encryption.key' stored locally in workspace (back up externally / KMS for production custody)".to_string(),
+            );
+        }
+        if let Ok(raw_scopes) = std::env::var("VWL_GITHUB_TOKEN_SCOPES") {
+            let scopes: Vec<String> = raw_scopes
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            warnings.extend(Self::evaluate_token_scopes(&scopes));
+        }
+        if ExistingGithubState::snapshot_path(repo_root).exists() {
+            if let Ok(snap) = ExistingGithubState::load_or_default(repo_root) {
+                if let Ok(drift) = GithubIacPlanner::detect_drift(repo_root, &snap) {
+                    if !drift.is_empty() {
+                        warnings.push(format!(
+                            "PROJECTION_DRIFT_WARNING: {} GitHub projection resource(s) differ from .vwl/github_iac_plan.yaml (run `vwl github plan`)",
+                            drift.len()
+                        ));
+                    }
+                }
+            }
+        }
+        if let Ok(Some(pages_cfg)) = crate::pages::PagesConfig::load(repo_root) {
+            if let Ok(live) = crate::pages::PagesInstaller::build_projection(repo_root) {
+                if live.parity_digest != pages_cfg.parity_digest {
+                    warnings.push(format!(
+                        "PAGES_PROJECTION_DRIFT: '{}/data/projection.json' differs from live ledger parity digest (run `vwl pages sync`)",
+                        pages_cfg.namespace
+                    ));
+                }
+            }
+        }
+
         let all_passed = predicates.iter().all(|p| p.passed);
         Ok(DoctorReport {
             status: if all_passed {
@@ -608,6 +714,240 @@ impl DoctorEngine {
                 DoctorStatus::NotReady
             },
             predicates,
+            warnings,
         })
+    }
+}
+
+const DESIRED_GITHUB_RESOURCES: &[(&str, &str, &str)] = &[
+    ("label", "vwl:triaged", "color=0e8a16"),
+    ("label", "vwl:needs-human", "color=d93f0b"),
+    ("label", "vwl:spec-ready", "color=1d76db"),
+    ("label", "vwl:repair", "color=b60205"),
+    (
+        "project_field",
+        "VWL Status",
+        "options=READY,IMPLEMENTING,VALIDATING,CONFIRMED",
+    ),
+    (
+        "ruleset",
+        "VWL Verification Gates",
+        "gates=precommit,independent",
+    ),
+];
+
+/// Snapshot entry representing an existing GitHub repository resource.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExistingGithubResource {
+    pub resource_kind: String,
+    pub name: String,
+    pub spec: String,
+    pub managed_by_vwl: bool,
+    pub compatible: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExistingGithubState {
+    #[serde(default)]
+    pub resources: Vec<ExistingGithubResource>,
+}
+
+impl ExistingGithubState {
+    pub fn snapshot_path(repo_root: &Path) -> PathBuf {
+        repo_root.join(".vwl").join("github_state_snapshot.yaml")
+    }
+
+    pub fn load_or_default(repo_root: &Path) -> Result<Self> {
+        let p = Self::snapshot_path(repo_root);
+        if !p.exists() {
+            return Ok(Self::default());
+        }
+        let raw = fs::read_to_string(p)?;
+        serde_yaml::from_str(&raw).map_err(|e| VwlError::SerializationError(e.to_string()))
+    }
+
+    pub fn save(&self, repo_root: &Path) -> Result<()> {
+        let p = Self::snapshot_path(repo_root);
+        if let Some(parent) = p.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let yaml =
+            serde_yaml::to_string(self).map_err(|e| VwlError::SerializationError(e.to_string()))?;
+        fs::write(p, yaml)?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IacApplyReport {
+    pub applied: Vec<String>,
+    pub kept: Vec<String>,
+    pub skipped_conflicts: Vec<String>,
+    pub projection_is_authority: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IacDriftItem {
+    pub resource_kind: String,
+    pub name: String,
+    pub disposition: IacDisposition,
+    pub detail: String,
+}
+
+/// Non-destructive declarative GitHub IaC planner & applier (`vwl github plan` / `vwl github apply`).
+pub struct GithubIacPlanner;
+
+impl GithubIacPlanner {
+    fn desired_spec_for(kind: &str, name: &str) -> Option<&'static str> {
+        DESIRED_GITHUB_RESOURCES
+            .iter()
+            .find(|(k, n, _)| *k == kind && *n == name)
+            .map(|(_, _, spec)| *spec)
+    }
+
+    pub fn plan(
+        repo_root: &Path,
+        org_id: &str,
+        repo_id: &str,
+        existing: &ExistingGithubState,
+    ) -> Result<GitHubIacPlan> {
+        let mut actions = Vec::with_capacity(DESIRED_GITHUB_RESOURCES.len());
+        for (kind, name, desired_spec) in DESIRED_GITHUB_RESOURCES {
+            let found = existing
+                .resources
+                .iter()
+                .find(|r| r.resource_kind == *kind && r.name == *name);
+            let (disposition, description) = match found {
+                None => (
+                    IacDisposition::Create,
+                    format!("Create missing {} '{}' ({})", kind, name, desired_spec),
+                ),
+                Some(res) if !res.compatible => (
+                    IacDisposition::Conflict,
+                    format!(
+                        "CONFLICT on {} '{}': existing spec '{}' is incompatible (manual resolution required; will not overwrite)",
+                        kind, name, res.spec
+                    ),
+                ),
+                Some(res) if res.spec == *desired_spec && res.managed_by_vwl => (
+                    IacDisposition::Keep,
+                    format!("Keep managed {} '{}' as-is", kind, name),
+                ),
+                Some(res) if res.spec == *desired_spec => (
+                    IacDisposition::Adopt,
+                    format!("Adopt compatible existing {} '{}'", kind, name),
+                ),
+                Some(res) => (
+                    IacDisposition::Extend,
+                    format!(
+                        "Extend compatible {} '{}' from '{}' to '{}' additively",
+                        kind, name, res.spec, desired_spec
+                    ),
+                ),
+            };
+            actions.push(IacAction {
+                resource_kind: (*kind).to_string(),
+                name: (*name).to_string(),
+                disposition,
+                description,
+            });
+        }
+        let plan = GitHubIacPlan {
+            org_id: org_id.to_string(),
+            repo_id: repo_id.to_string(),
+            actions,
+        };
+        plan.save(repo_root)?;
+        Ok(plan)
+    }
+
+    pub fn apply(
+        repo_root: &Path,
+        plan: &GitHubIacPlan,
+        existing: &mut ExistingGithubState,
+    ) -> Result<IacApplyReport> {
+        let mut applied = Vec::new();
+        let mut kept = Vec::new();
+        let mut skipped_conflicts = Vec::new();
+
+        for action in &plan.actions {
+            let id = format!("{}:{}", action.resource_kind, action.name);
+            match action.disposition {
+                IacDisposition::Keep => kept.push(id),
+                IacDisposition::Conflict => skipped_conflicts.push(id),
+                IacDisposition::Adopt => {
+                    if let Some(res) = existing
+                        .resources
+                        .iter_mut()
+                        .find(|r| r.resource_kind == action.resource_kind && r.name == action.name)
+                    {
+                        res.managed_by_vwl = true;
+                    }
+                    applied.push(id);
+                }
+                IacDisposition::Extend => {
+                    let desired = Self::desired_spec_for(&action.resource_kind, &action.name)
+                        .unwrap_or("")
+                        .to_string();
+                    if let Some(res) = existing
+                        .resources
+                        .iter_mut()
+                        .find(|r| r.resource_kind == action.resource_kind && r.name == action.name)
+                    {
+                        res.spec = desired;
+                        res.managed_by_vwl = true;
+                    }
+                    applied.push(id);
+                }
+                IacDisposition::Create => {
+                    let desired = Self::desired_spec_for(&action.resource_kind, &action.name)
+                        .unwrap_or("")
+                        .to_string();
+                    existing.resources.push(ExistingGithubResource {
+                        resource_kind: action.resource_kind.clone(),
+                        name: action.name.clone(),
+                        spec: desired,
+                        managed_by_vwl: true,
+                        compatible: true,
+                    });
+                    applied.push(id);
+                }
+            }
+        }
+
+        existing.save(repo_root)?;
+        let refreshed_plan = Self::plan(repo_root, &plan.org_id, &plan.repo_id, existing)?;
+        let _ = refreshed_plan;
+
+        if let Ok(mut bindings) = ProjectBindings::load(repo_root) {
+            bindings.github_projection_is_authority = false;
+            let _ = bindings.save(repo_root);
+        }
+
+        Ok(IacApplyReport {
+            applied,
+            kept,
+            skipped_conflicts,
+            projection_is_authority: false,
+        })
+    }
+
+    pub fn detect_drift(
+        repo_root: &Path,
+        existing: &ExistingGithubState,
+    ) -> Result<Vec<IacDriftItem>> {
+        let bindings = ProjectBindings::load(repo_root)?;
+        let plan = Self::plan(repo_root, &bindings.org_id, &bindings.repo_id, existing)?;
+        Ok(plan
+            .actions
+            .into_iter()
+            .filter(|a| a.disposition != IacDisposition::Keep)
+            .map(|a| IacDriftItem {
+                resource_kind: a.resource_kind,
+                name: a.name,
+                disposition: a.disposition,
+                detail: a.description,
+            })
+            .collect())
     }
 }

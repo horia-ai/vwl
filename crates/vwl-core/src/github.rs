@@ -1,5 +1,8 @@
 use crate::error::{Result, VwlError};
 use crate::ledger::LocalLedger;
+use crate::readiness::{
+    ExistingGithubResource, ExistingGithubState, GitHubIacPlan, IacApplyReport, IacDisposition,
+};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::process::Command;
@@ -173,6 +176,40 @@ impl GithubClient<CurlTransport> {
         })?;
         Ok(Self::new(Some(token)))
     }
+
+    /// Resolves a GitHub token from environment variables or falls back to `gh auth token`.
+    pub fn from_env_or_gh_cli() -> Result<Self> {
+        if let Some(tok) = resolve_github_token() {
+            return Ok(Self::new(Some(tok)));
+        }
+        if let Ok(out) = Command::new("gh").args(["auth", "token"]).output() {
+            if out.status.success() {
+                let tok = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                if !tok.is_empty() {
+                    return Ok(Self::new(Some(tok)));
+                }
+            }
+        }
+        Err(VwlError::LedgerError(
+            "No GitHub token found in env or `gh auth token`".to_string(),
+        ))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct RawRepoLabel {
+    name: String,
+    #[serde(default)]
+    color: String,
+    #[serde(default)]
+    description: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct RawRepoRuleset {
+    name: String,
+    #[serde(default)]
+    enforcement: String,
 }
 
 impl<T: HttpTransport> GithubClient<T> {
@@ -182,6 +219,10 @@ impl<T: HttpTransport> GithubClient<T> {
 
     pub fn token(&self) -> Option<&str> {
         self.token.as_deref()
+    }
+
+    pub fn transport(&self) -> &T {
+        &self.transport
     }
 
     pub fn get_user(&self) -> Result<GithubUser> {
@@ -304,6 +345,119 @@ impl<T: HttpTransport> GithubClient<T> {
                 tasks.len(),
                 decisions.len()
             ),
+        })
+    }
+
+    /// Fetches live repository labels & rulesets via GitHub REST API and normalizes into `ExistingGithubState`.
+    pub fn fetch_live_iac_state(&self, owner: &str, repo: &str) -> Result<ExistingGithubState> {
+        let labels_url = format!(
+            "https://api.github.com/repos/{}/{}/labels?per_page=100",
+            owner, repo
+        );
+        let labels_res = self
+            .transport
+            .request("GET", &labels_url, self.token.as_deref(), None)?;
+        let raw_labels: Vec<RawRepoLabel> = serde_json::from_str(&labels_res).map_err(|e| {
+            VwlError::SerializationError(format!("Failed to parse GitHub labels JSON: {}", e))
+        })?;
+
+        let mut resources: Vec<ExistingGithubResource> = raw_labels
+            .into_iter()
+            .map(|l| ExistingGithubResource {
+                resource_kind: "label".to_string(),
+                name: l.name,
+                spec: format!("color={}", l.color.to_ascii_lowercase()),
+                managed_by_vwl: l.description.as_deref().is_some_and(|d| d.contains("VWL")),
+                compatible: true,
+            })
+            .collect();
+
+        // Rulesets require admin/read scope on some repos; treat unavailable rulesets endpoint as non-fatal
+        let rulesets_url = format!("https://api.github.com/repos/{}/{}/rulesets", owner, repo);
+        if let Ok(rs_res) =
+            self.transport
+                .request("GET", &rulesets_url, self.token.as_deref(), None)
+        {
+            if let Ok(raw_rulesets) = serde_json::from_str::<Vec<RawRepoRuleset>>(&rs_res) {
+                for rs in raw_rulesets {
+                    resources.push(ExistingGithubResource {
+                        resource_kind: "ruleset".to_string(),
+                        name: rs.name,
+                        spec: format!("enforcement={}", rs.enforcement),
+                        managed_by_vwl: false,
+                        compatible: rs.enforcement != "disabled",
+                    });
+                }
+            }
+        }
+
+        Ok(ExistingGithubState { resources })
+    }
+
+    /// Non-destructively applies a `GitHubIacPlan` against live GitHub API resources (Create/Extend labels; never overwrites Conflicts).
+    pub fn apply_live_iac_plan(
+        &self,
+        owner: &str,
+        repo: &str,
+        plan: &GitHubIacPlan,
+    ) -> Result<IacApplyReport> {
+        let mut applied = Vec::new();
+        let mut kept = Vec::new();
+        let mut skipped_conflicts = Vec::new();
+
+        for action in &plan.actions {
+            let id = format!("{}:{}", action.resource_kind, action.name);
+            match action.disposition {
+                IacDisposition::Keep => kept.push(id),
+                IacDisposition::Conflict => skipped_conflicts.push(id),
+                IacDisposition::Adopt => applied.push(id),
+                IacDisposition::Create | IacDisposition::Extend => {
+                    if action.resource_kind == "label" {
+                        let color = match action.name.as_str() {
+                            "vwl:triaged" => "0e8a16",
+                            "vwl:needs-human" => "d93f0b",
+                            "vwl:spec-ready" => "1d76db",
+                            "vwl:repair" => "b60205",
+                            _ => "ededed",
+                        };
+                        let payload = serde_json::json!({
+                            "name": action.name,
+                            "color": color,
+                            "description": format!("VWL non-authoritative projection: {}", action.name),
+                        })
+                        .to_string();
+                        if action.disposition == IacDisposition::Create {
+                            let url =
+                                format!("https://api.github.com/repos/{}/{}/labels", owner, repo);
+                            self.transport.request(
+                                "POST",
+                                &url,
+                                self.token.as_deref(),
+                                Some(&payload),
+                            )?;
+                        } else {
+                            let url = format!(
+                                "https://api.github.com/repos/{}/{}/labels/{}",
+                                owner, repo, action.name
+                            );
+                            self.transport.request(
+                                "PATCH",
+                                &url,
+                                self.token.as_deref(),
+                                Some(&payload),
+                            )?;
+                        }
+                    }
+                    applied.push(id);
+                }
+            }
+        }
+
+        Ok(IacApplyReport {
+            applied,
+            kept,
+            skipped_conflicts,
+            projection_is_authority: false,
         })
     }
 }

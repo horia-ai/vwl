@@ -1,0 +1,16 @@
+event_id: CAP-VAL-d2a39c0eb9d7-0
+execution_id: exec-val-M0-DOGFOOD-001
+work_unit_id: M0-DOGFOOD-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: unit-tests
+version: 0.1.0
+target_digest: sha256:19ca0b4827c9d6e34cfd981d7c5b72377b4ae39a16b691a040a7052a3d237c4c
+command_class: deterministic
+sanitized_args:
+- cargo test --workspace
+args_digest: sha256:3402258af0766edd3145af8eaa89cfc0ca9993cf8d662a2ea4cdb259bb99066c
+duration_ms: 10456
+outcome: SUCCEEDED
+recorded_at: 1796287793

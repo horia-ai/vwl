@@ -1,4 +1,5 @@
 pub mod analytics;
+pub mod autonomy;
 pub mod canonicalizer;
 pub mod challenger;
 pub mod claim_lease;
@@ -17,12 +18,15 @@ pub mod incident;
 pub mod independent_verifier;
 pub mod ledger;
 pub mod market;
+pub mod observability;
+pub mod pages;
 pub mod proof;
 pub mod protocol_profile;
 pub mod provenance;
 pub mod queues;
 pub mod readiness;
 pub mod receipt_verifier;
+pub mod regression;
 pub mod replay;
 pub mod repometer;
 pub mod role_plan;
@@ -34,12 +38,17 @@ pub mod skills;
 pub mod supervisor;
 pub mod task;
 pub mod taxonomy;
+pub mod telemetry;
 pub mod triage;
 pub mod work_unit;
 
 pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,
+};
+pub use autonomy::{
+    AutonomyStore, GithubEventIngress, GithubIntakeEvent, GithubIntakeOutcome, LocalAutonomyMode,
+    NodeAutonomyRecord, NodeRunResult, NodeRunner,
 };
 pub use canonicalizer::{
     BranchStatusReport, CanonicalAdvanceOutcome, CanonicalAdvanceResult, Canonicalizer,
@@ -93,6 +102,17 @@ pub use independent_verifier::{
 };
 pub use ledger::LocalLedger;
 pub use market::{Offer, ProjectManifest, Role};
+pub use observability::{
+    AuditSummary, CustomerCapability, CustomerLedgerProjection, CustomerPrincipal, CustomerRole,
+    ExecutionView, LedgerProjector, LedgerTarget, SourceSnippet, SupportBundle,
+    SupportBundlePreview, SupportBundler, SupportLevel, SupportScope, TraceStage, WhyExplanation,
+    WorkUnitView,
+};
+pub use pages::{
+    BridgeRequest, BridgeResponse, GithubAuthResolver, GithubLoginSession, NodeSummary,
+    PagesBridge, PagesConfig, PagesInstallOptions, PagesInstallResult, PagesInstaller,
+    PagesManifest, RepoPagesProjection, VWL_PAGES_TEMPLATE_VERSION,
+};
 pub use proof::{
     Proof, ProofEvidence, ProofPremises, ProofType, Verdict, VerificationPlane, VisibilityProfile,
 };
@@ -111,12 +131,19 @@ pub use queues::{
 };
 pub use readiness::{
     AutonomyMode, CapabilityScope, DoctorEngine, DoctorReport, DoctorStatus, EconomicProfile,
-    GitHubIacPlan, GitHubPrincipal, IacAction, IacDisposition, InitOptions, InitPipeline,
-    InitResult, ProjectBindings, ReadinessPredicate, SecurityConfirmation,
+    ExistingGithubResource, ExistingGithubState, GitHubIacPlan, GitHubPrincipal, GithubIacPlanner,
+    IacAction, IacApplyReport, IacDisposition, IacDriftItem, InitOptions, InitPipeline, InitResult,
+    ProjectBindings, ReadinessPredicate, SecurityConfirmation,
 };
 pub use receipt_verifier::{
     ReceiptExpectation, ReceiptQuarantineStore, ReceiptSecurityEvent, ReceiptVerdictKind,
     ReceiptVerificationResult, ReceiptVerifier,
+};
+pub use regression::{
+    CausalNode, GitWorktreeProbeEvaluator, ProbeAction, ProbeEvaluator, ProbeOutcome, ProbeResult,
+    RegressionAttribution, RegressionAttributionClass, RegressionAttributionProof, RegressionProbe,
+    RegressionReproduction, RegressionSearchConfig, RegressionStore, RegressionTest,
+    RegressionValidator, SEARCH_STRATEGY_VERSION,
 };
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{
@@ -124,11 +151,14 @@ pub use repometer::{
     OutcomeSeverity, OutcomeType, RepometerEngine, RepometerMetrics,
 };
 pub use role_plan::{
-    EvidenceClass, LedgerVerificationReport, LedgerVerifier, RolePlan, RolePlanExtension, RoleStep,
-    RoleStepEntry, RoleWorkLedger, RoleWorkLedgerStore, StepRequirement, WaiverRecord,
+    EvidenceClass, LedgerVerificationReport, LedgerVerifier, PolicyPackageRegistry,
+    ProjectPolicyExtensionConfig, RolePlan, RolePlanExtension, RoleStep, RoleStepEntry,
+    RoleWorkLedger, RoleWorkLedgerStore, SignedBasePolicyPackage, StepRequirement, WaiverRecord,
 };
 pub use runtime_crypto::{
-    EncryptedPayload, EncryptionKeypair, KeyDomain, KeyEnvelope, ProjectDataKey,
+    assert_signing_and_encryption_domain_separation, EncryptedPayload, EncryptionKeypair,
+    EpochRotationRecord, KeyDomain, KeyEnvelope, KeyEnvelopeRecipient, PdkEpochManager,
+    ProjectDataKey,
 };
 pub use runtime_ledger::{
     CheckpointRecovery, LedgerSegment, RuntimeCheckpoint, RuntimeLedgerStore, SegmentEventInput,
@@ -151,6 +181,12 @@ pub use task::{SkepticReviewVerdict, Task, TaskSkeptic};
 pub use taxonomy::{
     ExecutionIdentity, Mode, NodeProfile, NodeRegistryStore, NodeResolutionRequest, ScopeHierarchy,
     ValidatorRole,
+};
+pub use telemetry::{
+    contains_raw_secret, sanitize_telemetry_arg, AssociationRelation, CapabilityKind,
+    CapabilityOutcome, CapabilityUse, CostValue, DimensionMetric, ExecutionRecipe, McpUseRecord,
+    SkillUseRecord, TelemetryMetricsSummary, TelemetryProjector, TelemetryScope, TelemetryStore,
+    TelemetryValue, ToolUseRecord, ASSOCIATION_DISCLAIMER,
 };
 pub use triage::{
     IssueIntakeProof, IssueIntakeProofStore, TriageEngine, TriageInput, TriageOutcome, TriageResult,

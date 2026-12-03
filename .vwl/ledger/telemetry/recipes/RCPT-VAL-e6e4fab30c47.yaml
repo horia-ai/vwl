@@ -1,0 +1,54 @@
+recipe_id: RCPT-VAL-e6e4fab30c47
+execution_id: exec-val-M0-AUTO-001
+work_unit_id: M0-AUTO-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+role_plan_digest: unknown
+harness: opencode
+provider:
+  requested: opencode
+  resolved: UNKNOWN
+model:
+  requested: UNKNOWN
+  resolved: UNKNOWN
+  family: UNKNOWN
+reasoning:
+  resolved_effort: UNKNOWN
+skills:
+- skill_id: bounded-verifier
+  version: 0.1.0
+  content_digest: unknown
+  invocations: 1
+mcps: []
+tools:
+- tool_id: unit-tests
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: clippy-lint
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: format-check
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: node-tests
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: node-lint
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: skeptic-review
+  version: 0.1.0
+  command_class: judgment
+  invocations: 1
+duration_ms: 14512
+input_tokens: unknown
+output_tokens: unknown
+cost: unknown
+confirmed: true
+recorded_at: 1796288961
+recipe_digest: sha256:77384957604f3835d18accb3a4a2d04d7c5d637d136eb07a813a5598df1bc2c3

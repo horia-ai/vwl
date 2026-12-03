@@ -1,0 +1,16 @@
+event_id: CAP-VAL-2493000f25bb-0
+execution_id: exec-val-M0-OBS-001
+work_unit_id: M0-OBS-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: unit-tests
+version: 0.1.0
+target_digest: sha256:0c67f44e0513a1ff92129df33c93543eebee4f7a9b831bc6afbf577cd3c7d0ca
+command_class: deterministic
+sanitized_args:
+- cargo test --workspace
+args_digest: sha256:3402258af0766edd3145af8eaa89cfc0ca9993cf8d662a2ea4cdb259bb99066c
+duration_ms: 13865
+outcome: SUCCEEDED
+recorded_at: 1796294196

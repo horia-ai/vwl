@@ -2734,3 +2734,592 @@ fn test_cli_init_pipeline_and_doctor_ready() {
     );
     assert!(String::from_utf8_lossy(&doc_out.stdout).contains("READY_FOR_GOVERNED_WORK"));
 }
+
+#[test]
+fn test_cli_metrics_and_telemetry() {
+    let temp = tempdir().unwrap();
+    for args in [
+        &["init"][..],
+        &["config", "user.email", "test@vwl.local"][..],
+        &["config", "user.name", "VWL Test"][..],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "# Metrics Test\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let store = vwl_core::TelemetryStore::new(temp.path());
+    let recipe = vwl_core::ExecutionRecipe::new(
+        "RCPT-CLI-1",
+        "exec-cli-1",
+        "WU-CLI-1",
+        "node-dev-cli",
+        "vwl.developer/v1",
+        "sha256:plan-dev",
+        "opencode",
+        vwl_core::ProviderProvenance::new("anthropic", Some("anthropic".to_string())),
+        vwl_core::ModelProvenance::new("claude-sonnet", None, None),
+        vwl_core::ReasoningProvenance::new(None, None, None),
+        vec![vwl_core::SkillUseRecord {
+            skill_id: "tdd-mutation-testing".to_string(),
+            version: "1.0.0".to_string(),
+            content_digest: "sha256:skill".to_string(),
+            invocations: 1,
+        }],
+        vec![],
+        vec![],
+        500,
+        vwl_core::TelemetryValue::Unknown,
+        vwl_core::TelemetryValue::Unknown,
+        vwl_core::CostValue::Unknown,
+        Some(true),
+        1_735_000_500,
+    )
+    .unwrap();
+    store.save_recipe(&recipe).unwrap();
+
+    let metrics_all = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["metrics", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(metrics_all.status.success());
+    let json_text = String::from_utf8_lossy(&metrics_all.stdout);
+    assert!(json_text.contains("\"unknown_cost_recipes\": 1"));
+    assert!(json_text.contains("ASSOCIATION_ONLY_NOT_CAUSATION"));
+
+    let metrics_skill = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["metrics", "skill", "tdd-mutation-testing"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(metrics_skill.status.success());
+    let skill_stdout = String::from_utf8_lossy(&metrics_skill.stdout);
+    assert!(skill_stdout.contains("tdd-mutation-testing [UsedIn]"));
+}
+
+#[test]
+fn test_cli_github_iac_plan_and_apply() {
+    let temp = tempdir().unwrap();
+    for args in [
+        &["init", "-b", "main"][..],
+        &["config", "user.email", "iac@vwl.local"][..],
+        &["config", "user.name", "VWL IaC"][..],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "# IaC CLI Test\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let snapshot = vwl_core::ExistingGithubState {
+        resources: vec![vwl_core::ExistingGithubResource {
+            resource_kind: "ruleset".to_string(),
+            name: "VWL Verification Gates".to_string(),
+            spec: "locked-custom".to_string(),
+            managed_by_vwl: false,
+            compatible: false,
+        }],
+    };
+    snapshot.save(temp.path()).unwrap();
+
+    let plan_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["github", "plan", "--repo", "horia-ai/vwl-test"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(plan_out.status.success());
+    let plan_str = String::from_utf8_lossy(&plan_out.stdout);
+    assert!(plan_str.contains("Conflict ruleset:VWL Verification Gates"));
+    assert!(plan_str.contains("Create label:vwl:needs-human"));
+
+    let apply_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["github", "apply", "--repo", "horia-ai/vwl-test", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(apply_out.status.success());
+    let apply_str = String::from_utf8_lossy(&apply_out.stdout);
+    assert!(apply_str.contains("\"skipped_conflicts\""));
+    assert!(apply_str.contains("\"projection_is_authority\": false"));
+}
+
+#[test]
+fn test_cli_verifier_records_telemetry_and_canonical_status() {
+    let temp = tempdir().unwrap();
+    for args in [
+        &["init", "-b", "main"][..],
+        &["config", "user.email", "dogfood@vwl.local"][..],
+        &["config", "user.name", "VWL Dogfood"][..],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "# Dogfood\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // 1. Run vwl init and confirm vwl status resolves Canonical Base (agent-main initialized)
+    let init_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-hooks", "--org", "horia-ai"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(init_out.status.success());
+
+    let status_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["status"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(status_out.status.success());
+    let status_str = String::from_utf8_lossy(&status_out.stdout);
+    assert!(!status_str.contains("none (head is provisional)"));
+
+    // 2. Admit task, submit WU, run verifier, confirm ExecutionRecipe & CapabilityUse auto-recorded
+    let spec_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "DOG-1",
+            "--objective",
+            "Verify README exists",
+            "-a",
+            "test -f README.md",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(spec_out.status.success());
+
+    let head = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let head_sha = String::from_utf8_lossy(&head.stdout).trim().to_string();
+
+    let sub_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["wu", "submit", "DOG-1", "--candidate", &head_sha])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(sub_out.status.success());
+
+    let ver_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["verifier", "--task", "DOG-1"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(ver_out.status.success());
+
+    let metrics_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["metrics", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(metrics_out.status.success());
+    let metrics_json: serde_json::Value =
+        serde_json::from_slice(&metrics_out.stdout).expect("parse metrics json");
+    assert!(metrics_json["total_recipes"].as_u64().unwrap_or(0) >= 1);
+
+    // 3. Doctor least-privilege token scope & custody warnings surface via CLI
+    let doc_warn_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["doctor"])
+        .env("VWL_GITHUB_TOKEN_SCOPES", "repo,admin:org")
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(doc_warn_out.status.success());
+    let doc_warn_str = String::from_utf8_lossy(&doc_warn_out.stdout);
+    assert!(doc_warn_str.contains("CUSTODY_WARNING"));
+    assert!(doc_warn_str.contains("TOKEN_SCOPE_WARNING"));
+}
+
+#[test]
+fn test_cli_node_run_and_autonomy() {
+    let temp = tempdir().unwrap();
+    for args in [
+        &["init", "-b", "main"][..],
+        &["config", "user.email", "auto@vwl.local"][..],
+        &["config", "user.name", "VWL Auto"][..],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "# Node Run\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-hooks", "--org", "horia-ai"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // Seed WorkQueue item via TypedQueueStore
+    let queues = vwl_core::TypedQueueStore::new(temp.path());
+    let item = vwl_core::TypedQueueItem::new(
+        "Q-CLI-AUTO-1",
+        vwl_core::QueueKind::WorkQueue,
+        vwl_core::ObjectKind::WorkUnit,
+        "cli-auto-1",
+        vwl_core::ObjectProvenance::new(
+            vwl_core::OriginType::InternalSpec,
+            "spec-writer",
+            None,
+            None,
+            "corr-cli",
+            "WU-CLI-AUTO-1",
+        )
+        .unwrap(),
+        ".vwl/ledger/tasks/WU-CLI-AUTO-1.yaml",
+        1_735_300_000,
+    )
+    .unwrap();
+    queues.enqueue(&item).unwrap();
+
+    // Pause N101 -> run returns NODE_PAUSED without claiming
+    let pause_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "autonomy", "N101", "paused"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(pause_out.status.success());
+
+    let paused_run = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "run", "N101", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(paused_run.status.success());
+    assert!(String::from_utf8_lossy(&paused_run.stdout).contains("NODE_PAUSED"));
+
+    // Switch N101 to autonomous and run -> claims WU-CLI-AUTO-1 via CAS fence=1
+    let auto_run = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "run", "N101", "--mode", "autonomous", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(auto_run.status.success());
+    let auto_str = String::from_utf8_lossy(&auto_run.stdout);
+    assert!(auto_str.contains("\"executed\": true"));
+    assert!(auto_str.contains("WU-CLI-AUTO-1"));
+}
+
+#[test]
+fn test_cli_regression_analyze() {
+    let temp = tempdir().unwrap();
+    let run_git = |args: &[&str]| -> String {
+        let mut cmd = Command::new("git");
+        cmd.args(args).current_dir(temp.path());
+        for v in [
+            "GIT_DIR",
+            "GIT_INDEX_FILE",
+            "GIT_WORK_TREE",
+            "GIT_COMMON_DIR",
+        ] {
+            cmd.env_remove(v);
+        }
+        let out = cmd.output().unwrap();
+        assert!(out.status.success(), "git {:?} failed", args);
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    run_git(&["init", "-b", "main"]);
+    run_git(&["config", "user.email", "cli@vwl.local"]);
+    run_git(&["config", "user.name", "VWL CLI"]);
+
+    fs::write(temp.path().join("val.txt"), "ok\n").unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "good"]);
+    let good = run_git(&["rev-parse", "HEAD"]);
+
+    fs::write(temp.path().join("other.txt"), "fine\n").unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "unrelated"]);
+
+    fs::write(temp.path().join("val.txt"), "bad_value\n").unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "bad"]);
+    let bad = run_git(&["rev-parse", "HEAD"]);
+
+    let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "regression",
+            "analyze",
+            "--id",
+            "R-CLI-1",
+            "--known-good",
+            &good,
+            "--known-bad",
+            &bad,
+            "--test-cmd",
+            "grep -q ok val.txt",
+            "--json",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "regression analyze failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("\"class\": \"INTRODUCED\""),
+        "unexpected regression analyze stdout: {}",
+        stdout
+    );
+    assert!(stdout.contains(&format!("COMMIT-{}", &bad[..7])));
+
+    let list_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["regression", "list", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(list_out.status.success());
+    assert!(String::from_utf8_lossy(&list_out.stdout).contains("R-CLI-1"));
+}
+
+#[test]
+fn test_cli_ledger_why_and_support() {
+    let temp = tempdir().unwrap();
+    let run_git = |args: &[&str]| -> String {
+        let mut cmd = Command::new("git");
+        cmd.args(args).current_dir(temp.path());
+        for v in [
+            "GIT_DIR",
+            "GIT_INDEX_FILE",
+            "GIT_WORK_TREE",
+            "GIT_COMMON_DIR",
+        ] {
+            cmd.env_remove(v);
+        }
+        String::from_utf8_lossy(&cmd.output().unwrap().stdout)
+            .trim()
+            .to_string()
+    };
+    run_git(&["init", "-b", "main"]);
+    run_git(&["config", "user.email", "obs@vwl.local"]);
+    run_git(&["config", "user.name", "VWL Obs"]);
+    fs::write(temp.path().join("README.md"), "# Obs\n").unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "init"]);
+    let head = run_git(&["rev-parse", "HEAD"]);
+
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-hooks", "--org", "horia-ai"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "WU-CLI-OBS",
+            "--objective",
+            "CLI observability check",
+            "-a",
+            "echo ok",
+            "--base",
+            &head,
+            "--admit",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let ledger_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["ledger", "WU-CLI-OBS", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(ledger_out.status.success());
+    let l_str = String::from_utf8_lossy(&ledger_out.stdout);
+    assert!(l_str.contains("WU-CLI-OBS"));
+    assert!(l_str.contains("parity_digest"));
+
+    let audit_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["audit", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(audit_out.status.success());
+    assert!(String::from_utf8_lossy(&audit_out.stdout).contains("audit_summary"));
+
+    let why_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["why", &head, "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(why_out.status.success());
+    assert!(String::from_utf8_lossy(&why_out.stdout).contains("Git=what, VWL=why"));
+
+    let support_preview = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["support", "WU-CLI-OBS", "--level", "evidence", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(support_preview.status.success());
+    let sup_json = String::from_utf8_lossy(&support_preview.stdout);
+    assert!(sup_json.contains("CAUSAL_EVIDENCE_SLICE"));
+    assert!(sup_json.contains("\"exported_path\": null"));
+
+    let support_export = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "support",
+            "WU-CLI-OBS",
+            "--level",
+            "evidence",
+            "--approve",
+            "--json",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(support_export.status.success());
+    assert!(String::from_utf8_lossy(&support_export.stdout).contains(".vwl/support_bundles/SUP-"));
+}
+
+#[test]
+fn test_cli_pages_and_login() {
+    let temp = tempdir().unwrap();
+    let run_git = |args: &[&str]| -> String {
+        let mut cmd = Command::new("git");
+        cmd.args(args).current_dir(temp.path());
+        for v in [
+            "GIT_DIR",
+            "GIT_INDEX_FILE",
+            "GIT_WORK_TREE",
+            "GIT_COMMON_DIR",
+        ] {
+            cmd.env_remove(v);
+        }
+        String::from_utf8_lossy(&cmd.output().unwrap().stdout)
+            .trim()
+            .to_string()
+    };
+    run_git(&["init", "-b", "main"]);
+    run_git(&["config", "user.email", "pg@vwl.local"]);
+    run_git(&["config", "user.name", "VWL Pg"]);
+    fs::create_dir_all(temp.path().join("docs")).unwrap();
+    fs::write(
+        temp.path().join("docs/index.html"),
+        "<h1>Existing Docs</h1>\n",
+    )
+    .unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "init"]);
+
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "init",
+            "--no-hooks",
+            "--org",
+            "horia-ai",
+            "--login",
+            "maintainer-cli",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // vwl login maps bound owner cleanly to ProjectAdmin
+    let login_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "login",
+            "--login",
+            "maintainer-cli",
+            "--github-id",
+            "42",
+            "--json",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(login_out.status.success());
+    assert!(String::from_utf8_lossy(&login_out.stdout).contains("PROJECT_ADMIN"));
+
+    // vwl pages install adds docs/vwl/ without touching existing docs/index.html
+    let install_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["pages", "install", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(install_out.status.success());
+    assert_eq!(
+        fs::read_to_string(temp.path().join("docs/index.html")).unwrap(),
+        "<h1>Existing Docs</h1>\n"
+    );
+    assert!(temp.path().join("docs/vwl/index.html").exists());
+
+    // Read-only bridge rejects POST cleanly
+    let post_reject = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "pages",
+            "bridge-query",
+            "--method",
+            "POST",
+            "--path",
+            "/api/decision",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(!post_reject.status.success());
+    assert!(String::from_utf8_lossy(&post_reject.stdout)
+        .contains("PAGES_CANNOT_MUTATE_CANONICAL_AUTHORITY"));
+}

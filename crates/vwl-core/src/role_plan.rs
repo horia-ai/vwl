@@ -1,4 +1,5 @@
 use crate::error::{Result, VwlError};
+use crate::identity::{verify_signature, NodeKeypair};
 use crate::receipt_verifier::{ReceiptExpectation, ReceiptVerdictKind, ReceiptVerifier};
 use crate::supervisor::ExecutionReceipt;
 use crate::taxonomy::{Mode, ValidatorRole};
@@ -247,13 +248,13 @@ impl RolePlan {
         ]
     }
 
-    /// Resolves any canonical `vwl.<role>/v1` or `vwl.<role>/base@v1` identifier.
+    /// Resolves any canonical `vwl.<role>/v1`, `vwl.<role>/base@v1`, or `<role>/default` identifier.
     pub fn base_by_id(id: &str) -> Option<Self> {
         let normalized = match id.trim() {
             "vwl.triage/base@v1" => "vwl.triage/v1",
-            "vwl.spec/base@v1" => "vwl.spec/v1",
-            "vwl.developer/base@v1" => "vwl.developer/v1",
-            "vwl.validator/base@v1" => "vwl.validator_review/v1",
+            "vwl.spec/base@v1" | "spec/default" => "vwl.spec/v1",
+            "vwl.developer/base@v1" | "developer/default" => "vwl.developer/v1",
+            "vwl.validator/base@v1" | "validator/default" => "vwl.validator_review/v1",
             other => other,
         };
         Self::base_plans().into_iter().find(|p| p.id == normalized)
@@ -604,5 +605,166 @@ impl LedgerVerifier {
             missing_steps,
             reasons,
         }
+    }
+}
+
+/// Versioned, Ed25519-signed immutable base policy package (`spec/default`, `developer/default`, `validator/default`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SignedBasePolicyPackage {
+    pub package_id: String,
+    pub version: String,
+    pub role_plan: RolePlan,
+    pub resolved_digest: String,
+    pub issuer_pubkey_hex: String,
+    pub signature: String,
+}
+
+impl SignedBasePolicyPackage {
+    pub fn compute_resolved_digest(&self) -> String {
+        let payload = format!(
+            "{}:{}:{}",
+            self.package_id,
+            self.version,
+            self.role_plan.plan_digest()
+        );
+        format!("sha256:{}", hex::encode(Sha256::digest(payload.as_bytes())))
+    }
+
+    pub fn sign(
+        package_id: impl Into<String>,
+        role_plan: RolePlan,
+        issuer: &NodeKeypair,
+    ) -> Result<Self> {
+        let package_id = package_id.into();
+        let version = role_plan.version.clone();
+        let mut pkg = Self {
+            package_id,
+            version,
+            role_plan,
+            resolved_digest: String::new(),
+            issuer_pubkey_hex: issuer.public_key_hex(),
+            signature: String::new(),
+        };
+        pkg.resolved_digest = pkg.compute_resolved_digest();
+        pkg.signature = issuer.sign_message(pkg.resolved_digest.as_bytes());
+        Ok(pkg)
+    }
+
+    pub fn verify(&self) -> Result<bool> {
+        if self.compute_resolved_digest() != self.resolved_digest {
+            return Ok(false);
+        }
+        verify_signature(
+            &self.issuer_pubkey_hex,
+            self.resolved_digest.as_bytes(),
+            &self.signature,
+        )
+    }
+}
+
+/// Project-level RolePlan customization request (monotonically extending a signed base package).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProjectPolicyExtensionConfig {
+    pub project_id: String,
+    pub base_package_id: String,
+    #[serde(default)]
+    pub added_gates: Vec<String>,
+    #[serde(default)]
+    pub added_skills: Vec<String>,
+    #[serde(default)]
+    pub require_challenger: bool,
+    #[serde(default)]
+    pub remove_steps: Vec<String>,
+    #[serde(default)]
+    pub weaken_steps: Vec<(String, StepRequirement)>,
+    #[serde(default)]
+    pub shadow_step_overrides: Vec<String>,
+}
+
+/// Registry shipping signed default packages and applying monotonic Project extensions (M0-EXT-001).
+pub struct PolicyPackageRegistry;
+
+impl PolicyPackageRegistry {
+    pub fn ship_signed_base_packages(issuer: &NodeKeypair) -> Result<Vec<SignedBasePolicyPackage>> {
+        let mut out = Vec::with_capacity(3);
+        for pkg_id in ["spec/default", "developer/default", "validator/default"] {
+            let base = RolePlan::base_by_id(pkg_id).ok_or_else(|| {
+                VwlError::InvalidTask(format!("Missing canonical base RolePlan '{}'", pkg_id))
+            })?;
+            out.push(SignedBasePolicyPackage::sign(pkg_id, base, issuer)?);
+        }
+        Ok(out)
+    }
+
+    pub fn apply_project_extension(
+        base_pkg: &SignedBasePolicyPackage,
+        cfg: &ProjectPolicyExtensionConfig,
+    ) -> Result<RolePlan> {
+        if !base_pkg.verify()? {
+            return Err(VwlError::VerificationFailed(format!(
+                "Invalid signature or digest on base policy package '{}'",
+                base_pkg.package_id
+            )));
+        }
+        if cfg.base_package_id != base_pkg.package_id
+            && cfg.base_package_id != base_pkg.role_plan.id
+        {
+            return Err(VwlError::InvalidTask(format!(
+                "Extension targets '{}' which does not match base package '{}'",
+                cfg.base_package_id, base_pkg.package_id
+            )));
+        }
+
+        for rm in &cfg.remove_steps {
+            if base_pkg.role_plan.steps.iter().any(|s| &s.id == rm) {
+                return Err(VwlError::VerificationFailed(format!(
+                    "POLICY_WEAKENING_REJECTED: Project '{}' attempted to remove mandatory base step '{}'",
+                    cfg.project_id, rm
+                )));
+            }
+        }
+        for sh in &cfg.shadow_step_overrides {
+            if base_pkg.role_plan.steps.iter().any(|s| &s.id == sh) {
+                return Err(VwlError::VerificationFailed(format!(
+                    "POLICY_SHADOW_REJECTED: Project '{}' attempted to shadow base step '{}'",
+                    cfg.project_id, sh
+                )));
+            }
+        }
+
+        let mut added_steps = Vec::new();
+        for gate in &cfg.added_gates {
+            added_steps.push(RoleStep {
+                id: format!("gate:{}", gate),
+                title: format!("Project required gate '{}'", gate),
+                requirement: StepRequirement::Required,
+                evidence_class: EvidenceClass::PassingReceipt,
+                non_waivable: true,
+            });
+        }
+        for skill in &cfg.added_skills {
+            added_steps.push(RoleStep {
+                id: format!("skill:{}", skill),
+                title: format!("Project required skill '{}'", skill),
+                requirement: StepRequirement::Required,
+                evidence_class: EvidenceClass::ArtifactRef,
+                non_waivable: false,
+            });
+        }
+        if cfg.require_challenger {
+            added_steps.push(RoleStep {
+                id: "challenger_required".to_string(),
+                title: "Require isolated Challenger review pass".to_string(),
+                requirement: StepRequirement::Required,
+                evidence_class: EvidenceClass::SemanticProofRef,
+                non_waivable: true,
+            });
+        }
+
+        base_pkg.role_plan.extend_strict(&RolePlanExtension {
+            extension_id: format!("ext:{}", cfg.project_id),
+            added_steps,
+            tighten_steps: cfg.weaken_steps.clone(),
+        })
     }
 }

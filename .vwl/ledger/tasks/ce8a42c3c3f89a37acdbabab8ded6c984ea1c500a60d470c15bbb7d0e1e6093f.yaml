@@ -1,0 +1,6 @@
+id: M0-AUTO-001
+objective: Implement single-host multi-node autonomy (manual|autonomous|paused), manual/autonomous ClaimLease convergence, webhook/poll dedup, VWL self-loop suppression, and GitHub projection drift checks in vwl doctor (#265)
+acceptance:
+- cargo test -p vwl-core --test m0_auto_tests
+- cargo test -p vwl-cli test_cli_node_run_and_autonomy
+base: 434275ed4a951a35c37c32e551f6b56c8b14ab43

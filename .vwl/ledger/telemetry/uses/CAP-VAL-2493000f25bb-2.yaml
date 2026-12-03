@@ -1,0 +1,16 @@
+event_id: CAP-VAL-2493000f25bb-2
+execution_id: exec-val-M0-OBS-001
+work_unit_id: M0-OBS-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: format-check
+version: 0.1.0
+target_digest: sha256:0c67f44e0513a1ff92129df33c93543eebee4f7a9b831bc6afbf577cd3c7d0ca
+command_class: deterministic
+sanitized_args:
+- cargo fmt --check
+args_digest: sha256:02b6a938a847ec77d6050ce1aacdff12c8da5e126575308156edf26e4d2adb7a
+duration_ms: 299
+outcome: SUCCEEDED
+recorded_at: 1796294196

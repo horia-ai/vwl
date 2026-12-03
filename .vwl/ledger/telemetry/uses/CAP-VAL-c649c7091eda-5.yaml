@@ -1,0 +1,16 @@
+event_id: CAP-VAL-c649c7091eda-5
+execution_id: exec-val-M0-DEMO-001
+work_unit_id: M0-DEMO-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: skeptic-review
+version: 0.1.0
+target_digest: sha256:4a49a5853856c77a51529723fc95cfd7f373a353e1b38253dd2249a99527f8a4
+command_class: judgment
+sanitized_args:
+- vwl task review --json .vwl/ledger/tasks/*.yaml 2>/dev/null || true
+args_digest: sha256:5ba315d4264e9c3e753b7351a01b9bcd5d894711504bdb484765d901a77c45c2
+duration_ms: 115
+outcome: SUCCEEDED
+recorded_at: 1796295546
