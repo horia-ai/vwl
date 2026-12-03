@@ -37,6 +37,7 @@ pub mod queues;
 pub mod readiness;
 pub mod receipt_verifier;
 pub mod regression;
+pub mod regression_chain;
 pub mod replay;
 pub mod repometer;
 pub mod report;
@@ -167,6 +168,11 @@ pub use regression::{
     RegressionAttribution, RegressionAttributionClass, RegressionAttributionProof, RegressionProbe,
     RegressionReproduction, RegressionSearchConfig, RegressionStore, RegressionTest,
     RegressionValidator, SEARCH_STRATEGY_VERSION,
+};
+pub use regression_chain::{
+    CrossReference, Regression, RegressionIntake, RegressionSignal, RegressionSignalSource,
+    RegressionStatus, RepairSpec, SubmitOutcome, TriageDecision,
+    TriageResult as RegressionChainTriageResult,
 };
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{
