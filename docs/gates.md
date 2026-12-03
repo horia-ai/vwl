@@ -13,3 +13,14 @@
 | **Gate 8** | **Wallet & Chain TUI** | Direct contract interaction, milestone budgets, node wallet balance UX | Discrepancy between on-chain state and TUI |
 | **Gate 9** | **Optional Fiat Onramp** | Funding provider abstraction, Stripe MCP server POC, purchase receipts | Fiat onramp creates hidden centralized authority |
 | **Gate 10** | **Productive Transfer & Public DEX** | Internal order-book vs AMM comparison, legal & security go/no-go gate | Insufficient productive liquidity or regulatory failure |
+
+---
+
+# Canonical Bootstrap & Product Milestones (v6.5)
+
+| Milestone | Scope | Hard Exit Boundary |
+|-----------|-------|-------------------|
+| **B0–B4** | Hardened Crypto/PDK, Multi-Node Taxonomy, Typed Queues, Atomic CAS Claims, ExecutionSupervisor, ReceiptVerifier, 8 RolePlans, IndependentVerifier, `/triage`, Grounded SemanticProof, Challenger, HumanEscalation, Composition, Linear Canonicalizer (`agent-main`), `/init` + `/doctor` | Any missing receipt/step confirms `Pending`/`Rejected`, any tampered receipt quarantines, `READY_FOR_GOVERNED_WORK` fails if unsafe |
+| **B5** | Real self-hosted feature cycle via `OpenCode + Gemini` + bare-clone `vwl replay` | Zero dependency on M1–M6 infrastructure |
+| **M0** | Live fresh-repo WOW Demo, capability telemetry (`ExecutionRecipe`, `/metrics`), additive Repo Pages (`/vwl/`), Causal Regression Prototype (`COMPOSITION_INTERACTION`), Adversarial Suite | Zero blockchain, Stripe, WORK, or Org ACL prerequisite |
+| **M1–M7** | Org Genesis (`ORG/.vwl`), Multi-Node Fleet (10–50+), Scale Shards, Predictive REP, Marketplace, Commercial Licensing / 2% Fee Settlement, 1000x Scale | Sequential dependency contract |

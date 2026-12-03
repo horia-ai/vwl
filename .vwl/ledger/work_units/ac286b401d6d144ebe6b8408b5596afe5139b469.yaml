@@ -1,0 +1,9 @@
+task: B5-SELFHOST-001
+commit: ac286b401d6d144ebe6b8408b5596afe5139b469
+base: base_root
+commits:
+- sha: ac286b401d6d144ebe6b8408b5596afe5139b469
+  role: implementation
+  actor: worker
+candidate: ac286b401d6d144ebe6b8408b5596afe5139b469
+dependency_snapshot: sha256:a0484488d43139a034ecb75e29066995e03370711870f4f08e6acfe3def6ff4e

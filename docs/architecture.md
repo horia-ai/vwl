@@ -41,3 +41,9 @@ The Virtual Work Ledger (VWL) is structured around strict separation between the
 
 3. **Replay Portability**:
    - Every state transition is reproducible. Running `vwl replay` from a fresh checkout derives the exact canonical state.
+
+## 2. Hardened Bootstrap Runtime Architecture (B0–B5)
+
+- **In-Memory PDK & Bounded Projections (`PdkSession`, `ContextBuilder`)**: Project Data Keys are unwrapped via `KeyEnvelope::unwrap_pdk` strictly in process memory, never serialized to agent prompts, and invalidated immediately on revocation or epoch advance. Developers never see held-out validator tests or other nodes' keys; Verifiers receive 0 implementer chat tokens.
+- **RolePlans, Receipts & Independent Recomputation**: Every supervised command emits an Ed25519-signed `ExecutionReceipt` (`ReceiptVerifier` classifies `Valid`, `ResultFailure`, `EvidenceFailure`, and `IntegrityFailure`). `LedgerVerifier` enforces 8 immutable base `RolePlan`s (including `vwl.developer/v1` `RED -> GREEN -> REFACTOR`), while `IndependentVerifier` recomputes predicates directly over raw Git trees and receipts.
+- **Role Pipeline & Linear Canonical Git**: `/triage` emits `IssueIntakeProof` -> `SPEC_QUEUE` -> atomic `ClaimLease` CAS -> supervised WorkUnits -> grounded `SemanticProof` + blind `ChallengerEngine` -> `CompositionEngine` -> linear expected-parent CAS onto `agent-main` (`STALE_PARENT` triggers `RE_EXECUTE`, zero silent rebase/merge/force-push) -> human `vwl promote` (`agent-main -> main`).

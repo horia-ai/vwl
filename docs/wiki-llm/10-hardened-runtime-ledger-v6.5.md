@@ -1,0 +1,40 @@
+# VWL Hardened Runtime Ledger & Capability Telemetry (v6.5 Architecture)
+
+> Canonical synthesis of **VWL v6.5** Sections `0–327`: Runtime Ledger, Adversarial Hardening (`B0–B5`), Trustworthy WOW Proof (`M0`), and Post-M0 Economic/Network Phases (`M1–M7`).
+
+---
+
+## 1. Canonical Milestone Boundaries (`B0–B5`, `M0–M7`)
+
+| Milestone | Scope & Exit Criteria |
+|---|---|
+| **B0–B1** | Canonical Git/Ledger integrity, Proof-Carrying Task DAGs, deterministic Replay, `ClaimLease` fencing, P2P verification basics. |
+| **B2** | Bounded PDK-style agent execution (`ExecutionSupervisor`, Ed25519 receipts, `Sandbox`, `ContextBuilder` hard token/byte/slice budgets, path-scoped worktree isolation). |
+| **B3** | Receipt integrity verification & quarantine (`ReceiptVerifier`), ordered `RolePlan` workflows & monotonic extensions (`tdd_red -> tdd_green -> refactor_precommit`), `IndependentVerifier` dual-path recomputation. |
+| **B4** | Bounded `TriageEngine` & typed queues, grounded `SemanticProof`, `ChallengerEngine`, deduplicated `HumanQueue` escalations, stale-base-aware `CompositionEngine`, `Canonicalizer` (`agent-main` default, linear CAS `STALE_PARENT`, explicit `promote`), `InitPipeline` + 12-predicate `DoctorEngine` (`READY_FOR_GOVERNED_WORK`). |
+| **B5** | **Self-Hosting Exit**: Complete local autonomous governed loop end-to-end across OpenCode / Gemini / Claude / Copilot harnesses with synced docs, skills, and ledger proofs — zero M1–M6 dependency. |
+| **M0** | **Trustworthy WOW Proof**: Public demo (`READY_FOR_GOVERNED_REPO_WORK`), zero-token `TelemetryProjector` + `/metrics`, secret-safe `ExecutionRecipe` & `CapabilityUse`, `npx @horia-ai/vwl` launcher, cryptographic proof receipts, GitHub Pages evidence dashboard, adversarial verification proofs. **Zero blockchain, Stripe, WORK, licensing, or Org ACL required.** |
+| **M1** | Open-Source / Private Team Distribution, GitHub App & CI attestation, external maintainer adoption. |
+| **M2–M4** | Cross-node reputation (`REP`), federated P2P verification routing, escrow & bounty marketplace. |
+| **M5–M7** | Tokenized settlement (`WORK`/USDC), DEX liquidity, incident ripple SLA enforcement, full DAO/network autonomy. |
+
+---
+
+## 2. Hardened Execution & Verification Contracts (`B2–B5`)
+
+- **Fail-Closed Agent Boundaries**: Implementers and Verifiers only see bounded projections built by `ContextBuilder` (`PdkSession`), execute inside cleanroom `Sandbox` environments with scrubbed secrets, and emit signed `ExecutionReceipt` artifacts via `ExecutionSupervisor`.
+- **No Unfounded "PASS" Claims**: `SemanticProofGroundingChecker` rejects bare assertions and verifies every acceptance item binds to real workspace files and valid cryptographic execution receipts. `ChallengerEngine` attempts structured falsification before confirmation.
+- **RolePlan Ordering & Exceptions**: `vwl.developer/v1` enforces `tdd_red -> tdd_green -> refactor_precommit` unless a declared `docs_only` waiver applies; `RolePlanExtension` checks guarantee monotonic safety guarantees.
+- **Independent Parity**: `IndependentVerifier` (`vwl verify independent <candidate>`) recomputes raw Git `ls-tree` digests, raw receipt signatures, lease validity, and `RolePlan` compliance independently of the primary decision engine.
+- **Linear Canonicalization**: `Canonicalizer` updates `agent-main` (never pushing to `main` silently), rejects out-of-date bases with `STALE_PARENT`, routes composition conflicts to `RepairQueue`, and records signed `PromotionEvent` lineage on explicit `vwl promote`.
+- **Readiness & Self-Checks**: `vwl init` and `vwl doctor` validate 12 predicates with `funds_moved=0`, transitioning repositories to `READY_FOR_GOVERNED_WORK`.
+
+---
+
+## 3. Capability Provenance & Zero-Backend Telemetry (`M0`)
+
+- **`ExecutionRecipe`**: Records deterministic execution provenance (`model`, `provider`, `reasoning_effort`, active `skills`, `mcps`, `tools`, wall-clock duration, and `tokens`/`cost` marked `"unknown"` whenever provider telemetry is unavailable — never fabricated).
+- **Secret-Safe `CapabilityUse`**: Idempotent capability usage records scrubbed against environment secrets and credential patterns before hitting disk.
+- **Ledger-Derived `TelemetryProjector` & `/metrics`**: Zero-backend aggregation over confirmed ledger events across `node`, `WU`, `skill`, `mcp`, `tool`, `model`, and `roleplan` dimensions.
+- **Epistemic Guardrail**: Associations strictly report `USED_IN` / `ASSOCIATED_WITH`; correlation never falsely asserts `CAUSED`.
+- **`npx`-First Distribution**: `@horia-ai/vwl` npm wrapper orchestrates local binary discovery/execution while preserving Rust (`vwl-core`) as single authoritative state engine.
