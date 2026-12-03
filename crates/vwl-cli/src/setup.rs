@@ -5,6 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use vwl_core::git::GitInspector;
 use vwl_core::key_custody;
+use vwl_core::kit::{Kit, KitInstallState};
 use vwl_core::pages::{PagesConfig, PagesInstallOptions, PagesInstaller};
 use vwl_core::project_repo::ProjectRepo;
 use vwl_core::readiness::{
@@ -13,7 +14,7 @@ use vwl_core::readiness::{
 use vwl_core::taxonomy::{Mode, NodeRegistryStore, ValidatorRole};
 use vwl_core::{HarnessRefreshEngine, HarnessRefreshOptions, HostProvenance, Result, VwlError};
 
-const TOTAL_STEPS: usize = 8;
+const TOTAL_STEPS: usize = 9;
 
 #[derive(Clone)]
 enum StepStatus {
@@ -144,15 +145,32 @@ pub(crate) fn run(start_dir: &Path, yes: bool, harness: &str, profile: &str) -> 
         },
     );
 
+    let kit_report = Kit::install(&repo_root, false)?;
+    let kit_already_done = kit_report.manifest.state == KitInstallState::Unchanged
+        && kit_report
+            .skills
+            .iter()
+            .all(|item| item.state == KitInstallState::Unchanged);
+    print_step(
+        7,
+        "project VWL kit (.vwl/kit)",
+        if kit_already_done {
+            StepStatus::AlreadyDone
+        } else {
+            StepStatus::Done
+        },
+    );
+
     let doctor_report = DoctorEngine::check(&repo_root, now_secs())?;
     if doctor_report.status == DoctorStatus::ReadyForGovernedWork {
         let setup_already_done = matches!(git_status, StepStatus::AlreadyDone)
             && !init_needed
             && nodes_created.is_empty()
             && refresh_already_done
-            && pages_already_installed;
+            && pages_already_installed
+            && kit_already_done;
         print_step(
-            7,
+            8,
             &format!("doctor ({})", doctor_report.status.label()),
             if setup_already_done {
                 StepStatus::AlreadyDone
@@ -161,7 +179,7 @@ pub(crate) fn run(start_dir: &Path, yes: bool, harness: &str, profile: &str) -> 
             },
         );
         print_step(
-            8,
+            9,
             "summary",
             if setup_already_done {
                 StepStatus::AlreadyDone
@@ -171,7 +189,7 @@ pub(crate) fn run(start_dir: &Path, yes: bool, harness: &str, profile: &str) -> 
         );
     } else {
         print_step(
-            7,
+            8,
             &format!("doctor ({})", doctor_report.status.label()),
             StepStatus::Skipped("repository is not ready".to_string()),
         );
