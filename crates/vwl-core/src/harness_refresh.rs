@@ -180,6 +180,29 @@ const SLASH_COMMANDS: &[SlashCommandSpec] = &[
                2. Mint an ExecutionIdentity & IssueIntakeProof via `vwl triage <issue>`.\n",
     },
     SlashCommandSpec {
+        name: "next",
+        description: "What should I do next? (`vwl next`) role-aware next action",
+        body: "# /next — What Is Next For My Role\n\n\
+               Run `vwl whoami` (which Node and loop this session is) and `vwl next` and do exactly the one action it recommends; no arguments needed once the session has a Node (start the harness with `VWL_NODE=<alias>` or run `vwl node use <alias>`). Developer: `vwl take`; validator: `vwl validate`; spec writer: `/spec`.\n",
+    },
+    SlashCommandSpec {
+        name: "dev",
+        description: "Developer loop: claim, work in the isolated worktree, finish (`vwl take` / `vwl finish`)",
+        body: "# /dev — VWL Developer Loop (you are the Developer Node)\n\n\
+               1. `vwl take` (uses this session's Node; add `--node <alias>` only to override) claims the next ready task, creates the isolated worktree and prints its path plus the objective and acceptance commands.\n\
+               2. Work ONLY in that worktree: write the failing test first, implement, keep fmt/clippy clean, commit with git. Read `TASK.md` there (it contains handoff notes if you continue someone else's work; treat those as unverified).\n\
+               3. Run the acceptance commands yourself, then `vwl finish` (inside the worktree) to submit the candidate. It refuses if you made no commit.\n\
+               4. Do NOT validate your own work: switch to /validate with a different Node.\n",
+    },
+    SlashCommandSpec {
+        name: "validate",
+        description: "Validator loop: independently verify the next candidate (`vwl validate`)",
+        body: "# /validate — VWL Validator Loop (you are a Validator Node, never the developer)\n\n\
+               1. `vwl next` shows candidates waiting for validation.\n\
+               2. `vwl validate [--task <id>]` (as this session's validator Node) runs the task acceptance commands on the candidate in a clean checkout and records the Decision. It refuses if you are the Node that produced the work.\n\
+               3. Never edit the candidate. Report the Decision (Confirmed / Rejected / Pending with INFRASTRUCTURE_ERROR) and, if Rejected, hand back to /dev with the failing command.\n",
+    },
+    SlashCommandSpec {
         name: "doctor",
         description: "Run all 12 VWL operational readiness predicates (`vwl doctor`)",
         body: "# /doctor — VWL Operational Readiness Gate\n\n\
