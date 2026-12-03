@@ -397,6 +397,17 @@ fn write_prompts_for_target(
             }
         }
         RefreshHarnessTarget::Copilot => {
+            for cmd in SLASH_COMMANDS {
+                let p = repo_root
+                    .join(".github")
+                    .join("prompts")
+                    .join(format!("{}.prompt.md", cmd.name));
+                let content = format!(
+                    "---\ndescription: \"{}\"\n---\n\n{}",
+                    cmd.description, cmd.body
+                );
+                paths.push(write_if_changed(&p, &content)?);
+            }
             for role in roles {
                 let p = repo_root
                     .join(".github")

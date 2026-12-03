@@ -85,7 +85,7 @@ Rules: roles are an explicit allowlist (no role = no grant); a built-in skill or
 | Connectivity | online, offline after a verified install | offline cache/kit install is #379 |
 | Where VWL runs | project-scoped files in the repo (recommended), user-level scripts (`scripts/install-opencode-user.sh`, `--uninstall`) | project-scoped keeps skills/MCPs out of other repos |
 
-A scripted matrix over these variants (clean temp repos, smoke loop per variant) is #383 (`scripts/install-matrix.sh`). To try a variant by hand in a throwaway repo:
+Scripted matrix (#383): `scripts/install-matrix.sh [--quick] [--write docs/INSTALL-MATRIX.md]` runs `vwl setup` per harness in clean temp repos (temp `VWL_HOME`, file key store) and asserts doctor READY, hook, slash commands, no tracked keys, node list, `vwl next`; result table in `docs/INSTALL-MATRIX.md`. Found and fixed by it: Copilot had no `/next /dev /validate /spec` (now `.github/prompts/*.prompt.md`). Not yet covered: offline cache, Linux Secret Service, profiles other than solo. To try a variant by hand in a throwaway repo:
 ```bash
 d=$(mktemp -d) && cd $d && git init -q -b main && git commit -q --allow-empty -m init
 VWL_HOME=$d/.home VWL_CREDENTIAL_STORE=file vwl setup --yes --harness claude && vwl install status 2>/dev/null; vwl doctor
