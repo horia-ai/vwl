@@ -3895,3 +3895,110 @@ fn test_cli_feedback_prepare_is_local_sanitized_and_verifiable() {
         .unwrap();
     assert!(!bad_cat.status.success());
 }
+
+#[test]
+fn test_cli_register_own_skill_and_mcp_scoped_to_roles() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path();
+    assert!(Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(repo)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .status()
+        .unwrap()
+        .success());
+    let dir = repo.join(".opencode/skills/my-skill");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join("SKILL.md"),
+        "---\nname: my-skill\ndescription: mine\n---\nbody\n",
+    )
+    .unwrap();
+    let vwl = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(repo)
+            .env("VWL_HOME", "off")
+            .output()
+            .unwrap();
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    let (ok, out, err) = vwl(&[
+        "skill",
+        "add",
+        ".opencode/skills/my-skill/SKILL.md",
+        "--roles",
+        "developer",
+    ]);
+    assert!(ok, "{out}{err}");
+    let (ok, out, err) = vwl(&[
+        "mcp",
+        "add",
+        "my-mcp",
+        "--roles",
+        "developer",
+        "--command",
+        "node tools/m.js --stdio",
+        "--env",
+        "TOKEN=${MY_TOKEN}",
+    ]);
+    assert!(ok, "{out}{err}");
+    // Literal secrets, reserved names and shadowing are refused; no role means no grant.
+    assert!(
+        !vwl(&[
+            "mcp",
+            "add",
+            "bad",
+            "--roles",
+            "developer",
+            "--command",
+            "node x.js",
+            "--env",
+            "TOKEN=plainsecret12345678"
+        ])
+        .0
+    );
+    assert!(
+        !vwl(&[
+            "mcp",
+            "add",
+            "vwl-stripe",
+            "--roles",
+            "developer",
+            "--command",
+            "node x.js"
+        ])
+        .0
+    );
+    assert!(!vwl(&["mcp", "add", "nogrant", "--command", "node x.js"]).0);
+    let (ok, out, _) = vwl(&["skill", "registry"]);
+    assert!(
+        ok && out.contains("my-skill") && out.contains("my-mcp"),
+        "{out}"
+    );
+    let (ok, out, err) = vwl(&["skill", "verify"]);
+    assert!(ok, "{out}{err}");
+
+    let (ok, _, err) = vwl(&["harness", "refresh", "--harness", "opencode"]);
+    assert!(ok, "{err}");
+    let dev = fs::read_to_string(repo.join(".vwl/mcp/developer.json")).unwrap();
+    let val = fs::read_to_string(repo.join(".vwl/mcp/validator.json")).unwrap();
+    assert!(
+        dev.contains("my-mcp") && dev.contains("${MY_TOKEN}") && dev.contains("my-skill"),
+        "{dev}"
+    );
+    assert!(
+        !val.contains("my-mcp") && !val.contains("my-skill"),
+        "{val}"
+    );
+
+    // Tampering with the skill is detected.
+    fs::write(dir.join("SKILL.md"), "evil").unwrap();
+    let (ok, _, err) = vwl(&["skill", "verify"]);
+    assert!(!ok && err.contains("my-skill"), "{err}");
+}

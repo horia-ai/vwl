@@ -10,6 +10,7 @@ pub mod decision;
 pub mod economics;
 pub mod error;
 pub mod escalation;
+pub mod extensions;
 pub mod factory;
 pub mod git;
 pub mod github;

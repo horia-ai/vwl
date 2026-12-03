@@ -917,6 +917,19 @@ enum McpCommands {
     List,
     /// Inspect runtime status of MCP servers
     Status,
+    /// Register a project MCP for specific roles (secrets only as ${VAR} references)
+    Add {
+        name: String,
+        /// Allowed roles, comma separated: spec_writer,developer,validator (no default grant)
+        #[arg(long, value_delimiter = ',')]
+        roles: Vec<String>,
+        /// Server command line, e.g. "node tools/my-mcp.js --stdio"
+        #[arg(long)]
+        command: String,
+        /// Environment reference KEY=${VAR} (repeatable)
+        #[arg(long = "env")]
+        env: Vec<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1527,6 +1540,18 @@ enum EconomicsCommands {
 enum SkillCommands {
     /// List all built-in protocol and gate skills
     List,
+    /// Register a project skill (repo-local SKILL.md) for specific roles with a sha256 digest pin
+    Add {
+        /// Path to the SKILL.md inside this repository
+        path: PathBuf,
+        /// Allowed roles, comma separated: spec_writer,developer,validator (no default grant)
+        #[arg(long, value_delimiter = ',')]
+        roles: Vec<String>,
+    },
+    /// List registered project extensions (skills + MCPs) with roles and digests
+    Registry,
+    /// Verify registered skill/MCP digests (non-zero exit on drift)
+    Verify,
     /// Install skill into repository for target harness
     Install {
         /// Skill name (e.g., tdd-mutation-testing, bounded-verifier, economic-conservation, dex-liquidity-rules)
@@ -1708,6 +1733,33 @@ fn main() -> Result<()> {
             }
             McpCommands::Status => {
                 handle_mcp_status(&repo_root);
+            }
+            McpCommands::Add {
+                name,
+                roles,
+                command,
+                env,
+            } => {
+                let mut env_map = std::collections::BTreeMap::new();
+                for raw in env {
+                    let (k, v) = raw.split_once('=').ok_or_else(|| {
+                        VwlError::InvalidTask(format!("--env expects KEY=${{VAR}}, got '{raw}'"))
+                    })?;
+                    env_map.insert(k.to_string(), v.to_string());
+                }
+                let spec = vwl_core::extensions::McpSpec {
+                    name,
+                    command: command.split_whitespace().map(str::to_string).collect(),
+                    env: env_map,
+                };
+                let entry = vwl_core::extensions::ExtensionRegistry::new(&repo_root)
+                    .add_mcp(&spec, &roles)?;
+                println!(
+                    "Registered MCP '{}' for roles [{}] (sha256 {}). Run 'vwl harness refresh' to render role profiles.",
+                    entry.spec.name,
+                    entry.roles.join(","),
+                    &entry.sha256[..12]
+                );
             }
         },
 
@@ -1969,6 +2021,13 @@ fn main() -> Result<()> {
                     .filter(|w| w.contains("only in the repository") || w.contains("disabled"))
                 {
                     println!("  [WARN] key custody: {}", w);
+                }
+                if let Ok(problems) =
+                    vwl_core::extensions::ExtensionRegistry::new(&repo_root).verify()
+                {
+                    for p in problems {
+                        println!("  [WARN] extension drift: {}", p);
+                    }
                 }
                 match vwl_core::sanitizer::Sanitizer::self_test() {
                     Ok(()) => println!(
@@ -5070,6 +5129,53 @@ fn main() -> Result<()> {
                 println!("Available VWL Protocol & Gate Skills:");
                 for (name, desc) in skills::list_skills() {
                     println!("  - {:<24} : {}", name, desc);
+                }
+            }
+            SkillCommands::Add { path, roles } => {
+                let entry = vwl_core::extensions::ExtensionRegistry::new(&repo_root)
+                    .add_skill(&path, &roles)?;
+                println!(
+                    "Registered skill '{}' for roles [{}] (sha256 {}). Run 'vwl harness refresh' to render role profiles.",
+                    entry.name,
+                    entry.roles.join(","),
+                    &entry.sha256[..12]
+                );
+            }
+            SkillCommands::Registry => {
+                let m = vwl_core::extensions::ExtensionRegistry::new(&repo_root).load()?;
+                println!("=== [VWL PROJECT EXTENSIONS] ===");
+                for s in &m.skills {
+                    println!(
+                        "  skill {:<24} roles=[{}] sha256={}",
+                        s.name,
+                        s.roles.join(","),
+                        &s.sha256[..12]
+                    );
+                }
+                for e in &m.mcps {
+                    println!(
+                        "  mcp   {:<24} roles=[{}] sha256={}",
+                        e.spec.name,
+                        e.roles.join(","),
+                        &e.sha256[..12]
+                    );
+                }
+                if m.skills.is_empty() && m.mcps.is_empty() {
+                    println!("  (none registered; use 'vwl skill add' / 'vwl mcp add')");
+                }
+            }
+            SkillCommands::Verify => {
+                let problems = vwl_core::extensions::ExtensionRegistry::new(&repo_root).verify()?;
+                if problems.is_empty() {
+                    println!("Project extensions verified: all digests match");
+                } else {
+                    for p in &problems {
+                        eprintln!("  DRIFT: {p}");
+                    }
+                    return Err(VwlError::VerificationFailed(format!(
+                        "{} extension digest problem(s)",
+                        problems.len()
+                    )));
                 }
             }
             SkillCommands::Install { name, harness } => {

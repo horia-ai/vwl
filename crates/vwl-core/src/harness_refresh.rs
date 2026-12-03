@@ -558,6 +558,33 @@ fn write_role_scoped_mcp_templates(
                 }),
             ),
         };
+        let mut payload = payload;
+        let profile =
+            crate::extensions::ExtensionRegistry::new(repo_root).role_profile(match role {
+                RefreshNodeRole::SpecWriter => "spec_writer",
+                RefreshNodeRole::Developer => "developer",
+                RefreshNodeRole::Validator => "validator",
+            })?;
+        if !profile.mcps.is_empty() || !profile.skills.is_empty() {
+            let obj = payload.as_object_mut().expect("role profile is an object");
+            if !profile.mcps.is_empty() {
+                let servers = obj
+                    .entry("mcpServers")
+                    .or_insert_with(|| json!({}))
+                    .as_object_mut()
+                    .expect("mcpServers is an object");
+                for m in &profile.mcps {
+                    let (cmd, args) = m.command.split_first().expect("non-empty command");
+                    servers.insert(
+                        m.name.clone(),
+                        json!({ "command": cmd, "args": args, "env": m.env }),
+                    );
+                }
+            }
+            if !profile.skills.is_empty() {
+                obj.insert("extensionSkills".to_string(), json!(profile.skills));
+            }
+        }
         let pretty = serde_json::to_string_pretty(&payload)
             .map_err(|e| VwlError::SerializationError(e.to_string()))?;
         paths.push(write_if_changed(&mcp_dir.join(filename), &(pretty + "\n"))?);
