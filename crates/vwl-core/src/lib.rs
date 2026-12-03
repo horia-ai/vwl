@@ -37,6 +37,7 @@ pub mod role_plan;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
 pub mod sandbox;
+pub mod sanitizer;
 pub mod semantic_proof;
 pub mod skills;
 pub mod supervisor;

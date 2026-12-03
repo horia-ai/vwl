@@ -128,6 +128,15 @@ enum Commands {
         json: bool,
     },
 
+    /// Redact secrets/credentials and home paths from stdin (or fail with --check if any secret is found)
+    Sanitize {
+        /// Exit non-zero without printing text when credential material is detected
+        #[arg(long)]
+        check: bool,
+        #[arg(long)]
+        json: bool,
+    },
+
     /// Full repository bootstrap: detect language stack, install gates/hooks/skills, and create node identity
     Bootstrap {
         /// Target harness for skills: all, opencode, claude, gemini, copilot, codex (default: all)
@@ -1819,6 +1828,35 @@ fn main() -> Result<()> {
             println!("    3. Ingest task specs:      vwl task add <spec.yaml> --skeptic");
         }
 
+        Commands::Sanitize { check, json } => {
+            use std::io::Read;
+            let mut input = String::new();
+            std::io::stdin().read_to_string(&mut input)?;
+            let sanitizer = vwl_core::sanitizer::Sanitizer::new();
+            if check {
+                sanitizer.assert_clean(&input)?;
+                println!("clean");
+            } else {
+                let out = sanitizer.sanitize(&input);
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&out)
+                            .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                    );
+                } else {
+                    print!("{}", out.text);
+                    for f in &out.findings {
+                        eprintln!(
+                            "redacted {} x{}",
+                            format!("{:?}", f.kind).to_lowercase(),
+                            f.count
+                        );
+                    }
+                }
+            }
+        }
+
         Commands::Doctor { json } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
             let report = DoctorEngine::check(&repo_root, get_now_secs())?;
@@ -1847,6 +1885,12 @@ fn main() -> Result<()> {
                     .filter(|w| w.contains("only in the repository") || w.contains("disabled"))
                 {
                     println!("  [WARN] key custody: {}", w);
+                }
+                match vwl_core::sanitizer::Sanitizer::self_test() {
+                    Ok(()) => println!(
+                        "  Sanitizer health             PASS (self-test credential redacted)"
+                    ),
+                    Err(e) => println!("  [WARN] {}", e),
                 }
                 println!("\n{}", report.status.label());
             }

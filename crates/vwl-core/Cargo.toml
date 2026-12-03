@@ -20,6 +20,7 @@ hkdf = { workspace = true }
 flate2 = { workspace = true }
 zeroize = { workspace = true }
 argon2 = "0.5"
+regex = "1"
 
 [dev-dependencies]
 tempfile = { workspace = true }

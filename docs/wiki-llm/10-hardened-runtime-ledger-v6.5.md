@@ -129,3 +129,7 @@ Name collision: the existing `vwl report` command is the Gate 4/5 contributor-ef
 - `vwl verify acceptance` in a clean checkout needs dependency bootstrap (`--setup "npm ci"`): without it node-tests fail with `vitest: not found`.
 - Gates run from a pre-commit hook must scrub `GIT_*`: in a linked worktree the inherited absolute `GIT_DIR` let tests corrupt the real repo (`core.bare=true`, junk commits, `user.name`); fixed in #321's PR (`m1_gate_env_hermetic_tests`).
 - Host contention (other tooling forking heavily, sccache failures) produces spurious verifier rejections; verifier infrastructure should distinguish INFRASTRUCTURE_ERROR from task FAIL (follow-up on #321).
+
+## 10. Runtime Secret Sanitizer (`M0-SANITIZE-001` #328, spec v6.9 §376)
+
+`vwl-core::sanitizer::Sanitizer`: in-memory registered-secret redaction (never persisted), PEM private-key blocks, Authorization/Bearer headers, GitHub/AWS/provider/JWT token formats, `key=value` secrets (digests like `sha256:<hex>` are preserved), seed phrases after a context word, home-path pseudonymization (`~`). `assert_clean` refuses disclosure with `SECRET_DETECTED`; `self_test` feeds `/doctor` sanitizer health. Wired in: acceptance-runner output tails, `vwl sanitize [--check]`, `vwl doctor`. To wire next: `/report` (#326), `/support` bundles, Pages projection, GitHub comment/issue writers, WorkLedger writes, MCP/tool traces.

@@ -184,3 +184,24 @@ fn test_failing_setup_invalidates_verification_instead_of_failing_the_task() {
         .to_string();
     assert!(err.contains("setup") && err.contains("exit 7"), "{err}");
 }
+
+#[test]
+fn test_acceptance_output_tails_are_sanitized_before_they_can_reach_the_ledger() {
+    let (_t, repo, _b, cand) = repo_with_candidate();
+    let token = format!("{}_{}", "ghp", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8");
+    let cmd = format!("echo 'leaked token={token}'; echo 'stderr {token}' >&2; exit 1");
+    let r = AcceptanceRunner::new(30)
+        .run(&repo, "T-1", &cand, &cmds(&[&cmd]))
+        .unwrap();
+    assert!(
+        !r.results[0].stdout_tail.contains(&token),
+        "{}",
+        r.results[0].stdout_tail
+    );
+    assert!(
+        !r.results[0].stderr_tail.contains(&token),
+        "{}",
+        r.results[0].stderr_tail
+    );
+    assert!(r.results[0].stdout_tail.contains("[REDACTED:"));
+}

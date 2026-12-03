@@ -238,6 +238,7 @@ impl AcceptanceRunner {
             }
             std::thread::sleep(Duration::from_millis(25));
         };
+        let sanitizer = crate::sanitizer::Sanitizer::new();
         let stdout = fs::read(&out_path).unwrap_or_default();
         let stderr = fs::read(&err_path).unwrap_or_default();
         Ok(AcceptanceResult {
@@ -246,8 +247,8 @@ impl AcceptanceRunner {
             timed_out,
             duration_ms: started.elapsed().as_millis() as u64,
             stdout_digest: hex::encode(Sha256::digest(&stdout)),
-            stdout_tail: tail(&stdout),
-            stderr_tail: tail(&stderr),
+            stdout_tail: sanitizer.sanitize(&tail(&stdout)).text,
+            stderr_tail: sanitizer.sanitize(&tail(&stderr)).text,
         })
     }
 }

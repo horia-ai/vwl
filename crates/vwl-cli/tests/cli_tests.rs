@@ -3777,3 +3777,40 @@ fn test_cli_verify_acceptance_runs_real_commands_and_rejects_failures() {
         .unwrap_or(0);
     assert!(proofs >= 3, "proofs recorded: {proofs}");
 }
+
+#[test]
+fn test_cli_sanitize_redacts_and_check_mode_rejects_secrets() {
+    use std::io::Write;
+    use std::process::Stdio;
+    let token = format!("{}_{}", "ghp", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8");
+    let run = |args: &[&str], input: &str| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(input.as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    };
+    let out = run(
+        &["sanitize"],
+        &format!("hello token={token} at /Users/alice/x"),
+    );
+    assert!(out.status.success());
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!text.contains(&token) && !text.contains("alice"), "{text}");
+    assert!(text.contains("[REDACTED:") && text.contains("~/x"));
+
+    let dirty = run(&["sanitize", "--check"], &format!("x {token}"));
+    assert!(!dirty.status.success());
+    assert!(String::from_utf8_lossy(&dirty.stderr).contains("SECRET_DETECTED"));
+    let clean = run(&["sanitize", "--check"], "nothing secret here /Users/alice");
+    assert!(clean.status.success());
+}
