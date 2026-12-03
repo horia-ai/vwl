@@ -14,6 +14,7 @@ pub mod error;
 pub mod escalation;
 pub mod extensions;
 pub mod factory;
+pub mod factory_scope;
 pub mod git;
 pub mod github;
 pub mod graph;
@@ -106,6 +107,10 @@ pub use factory::{
     FactoryStore, GateDefinition, GateRunResult, GatesManifest, NodeActivity, RiskLevel,
     RiskProfile, ShadowTrafficContract, TestIntegrityGate, VerificationPlan, VerifierArtifact,
     WiringGate,
+};
+pub use factory_scope::{
+    admits, AdmittedBy, Lineage, NewAutonomousClaims, ScopeRecord, ScopeSelector, ScopeState,
+    ScopeStatus, ScopeStore,
 };
 pub use git::{GitInspector, GitRepoInfo};
 pub use github::{
