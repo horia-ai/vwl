@@ -1,0 +1,6 @@
+id: M0-SETUP-001
+objective: 'One-command setup wizard (#351, v7.2 415): vwl setup --yes on a clean repo ends READY_FOR_GOVERNED_WORK with 3 nodes, harness files, Pages and no private key in git; second run changes nothing'
+acceptance:
+- cargo test -p vwl-cli test_cli_setup_wizard
+- vwl verify precommit
+base: 3a0291529b7ef084fb80159b8b12f19eec4efd5d

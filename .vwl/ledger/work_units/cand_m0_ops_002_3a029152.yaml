@@ -1,0 +1,13 @@
+task: M0-OPS-002
+commit: cand_m0_ops_002_3a029152
+base: 3a0291529b7ef084fb80159b8b12f19eec4efd5d
+commits:
+- sha: test_cand_m0_ops_002_3a029152
+  role: unit-test
+  actor: opencode
+- sha: cand_m0_ops_002_3a029152
+  role: implementation
+  actor: opencode
+candidate: cand_m0_ops_002_3a029152
+spec_digest: ee5a46544d6c14f3cf7b81fb9327ea9b80f916106f50e9bead0066d6bd73ce0e
+dependency_snapshot: sha256:19a3f8ea815f067434d0aff50583024f4d4746ca46faa28e6fe5d3c0fe48bed5

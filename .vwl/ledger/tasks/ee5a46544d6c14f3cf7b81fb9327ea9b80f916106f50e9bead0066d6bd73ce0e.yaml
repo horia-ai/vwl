@@ -1,0 +1,11 @@
+id: M0-OPS-002
+objective: |-
+  Implement the friendly-failure layer and operation catalog for the vwl CLI (crates/vwl-cli).
+  (1) Add a new subcommand `vwl ops list [--json]`: prints a catalog of core operations. JSON is an array of objects {name, intents (array of natural-language phrases), command (string template), inputs (array of names), sensitive (bool)}. It must include at least these operations: create-node, backup-keys, key-status, show-recovery, report-problem, verify-acceptance, handoff-workunit, sanitize-text. Every `command` must start with `vwl ` and its first two words must be a real vwl subcommand path (the test checks by running `vwl <subcommand path> --help` and requiring exit 0).
+  (2) Add a friendly-failure layer: a function in a new file crates/vwl-cli/src/friendly.rs that maps stable error codes found in an error string (STALE_FENCE, STALE_PARENT, SECRET_DETECTED, CLAIM_CONFLICT, UNKNOWN_EFFECT_HOLD, ISOLATION_REQUIRED, REPORT_DIGEST_MISMATCH) to a plain-language message with a safe next action. main() must print the friendly message instead of the raw `Error: ...` debug line for those codes, and print the raw technical error as well only when the env var VWL_DETAILS=1 is set or the flag `--details` is present anywhere in args. Unknown errors keep the existing behavior.
+  (3) Tests: add `test_cli_ops_catalog_and_friendly_errors` to crates/vwl-cli/tests/cli_tests.rs covering: `vwl ops list --json` parses and contains the 8 required names; each command resolves; and a STALE_FENCE failure (provoke it with `vwl wu submit` using a stale --fence on a claimed task in a temp git repo, like existing tests do) prints a friendly sentence mentioning the word "another" or "newer" and not the text `LedgerError(` unless VWL_DETAILS=1.
+  Rules: strict TDD (write the failing test first), keep `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean, do not touch unrelated files, do not add dependencies. Finish by running `vwl verify precommit`.
+acceptance:
+- cargo test -p vwl-cli test_cli_ops_catalog_and_friendly_errors
+- vwl verify precommit
+base: 3a0291529b7ef084fb80159b8b12f19eec4efd5d
