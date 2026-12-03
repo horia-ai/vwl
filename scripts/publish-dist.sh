@@ -3,7 +3,7 @@
 #   scripts/publish-dist.sh <internal|external> [--dry-run] [--skip-build] [--version <semver>] [--tag <dist-tag>]
 # Builds the native binary for THIS platform with the distribution's /report support target baked in, verifies
 # it, stages packages/vwl (working tree untouched), packs, and publishes.
-# Auth (never printed, never written into the repo): internal uses ~/.npmrc or $ARTIFACTORY_API_TOKEN;
+# Auth (never printed, never written into the repo): internal uses $ARTIFACTORY_API_TOKEN (else ~/.npmrc);
 # external uses $NPM_TOKEN (or $ATRIFAN_NPM_TOKEN). External publish is only allowed from a horia-ai/vwl checkout.
 set -euo pipefail
 [ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
@@ -86,8 +86,9 @@ host="${REG#https://}"; host="${host%%/*}"
 if [ "$DIST" = external ]; then
   tok="${NPM_TOKEN:-${ATRIFAN_NPM_TOKEN:-}}"; [ -n "$tok" ] || { echo "REFUSING: set NPM_TOKEN" >&2; exit 1; }
   printf '//%s/:_authToken=%s\n' "$host" "$tok" > "$rc"
-elif [ -n "${ARTIFACTORY_API_TOKEN:-}" ] && ! grep -q "$host" "$HOME/.npmrc" 2>/dev/null; then
-  printf '//%s/:_authToken=%s\n' "$host" "$ARTIFACTORY_API_TOKEN" > "$rc"
+elif [ -n "${ARTIFACTORY_API_TOKEN:-}" ]; then
+  # Artifactory needs the token on the registry path itself (a host-level ~/.npmrc entry is not matched).
+  printf '//%s:_authToken=%s\n' "${REG#https://}" "$ARTIFACTORY_API_TOKEN" > "$rc"
 else
   cp "$HOME/.npmrc" "$rc" 2>/dev/null || true
 fi
