@@ -39,6 +39,7 @@ pub mod regression;
 pub mod replay;
 pub mod repometer;
 pub mod report;
+pub mod review_target;
 pub mod role_plan;
 pub mod runtime_crypto;
 pub mod runtime_ledger;
@@ -48,10 +49,12 @@ pub mod semantic_proof;
 pub mod skills;
 pub mod spawn_isolation;
 pub mod supervisor;
+pub mod support_target;
 pub mod task;
 pub mod taxonomy;
 pub mod telemetry;
 pub mod triage;
+pub mod validation_slots;
 pub mod work_unit;
 
 pub use analytics::{
@@ -209,5 +212,9 @@ pub use telemetry::{
 };
 pub use triage::{
     IssueIntakeProof, IssueIntakeProofStore, TriageEngine, TriageInput, TriageOutcome, TriageResult,
+};
+pub use validation_slots::{
+    status as validation_slot_status, submit as submit_validation_slot, AssuranceLevel, SlotClaim,
+    SlotState, SlotStatus, SlotStatusEntry, ValidationSlotSet, ValidationVerdict,
 };
 pub use work_unit::{CommitEntry, WorkUnit};
