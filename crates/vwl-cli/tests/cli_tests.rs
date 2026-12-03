@@ -33,6 +33,97 @@ fn git_ok(dir: &std::path::Path, args: &[&str]) {
     );
 }
 
+fn vwl_output(
+    repo: &std::path::Path,
+    home: &std::path::Path,
+    args: &[&str],
+    envs: &[(&str, &str)],
+) -> std::process::Output {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_vwl"));
+    cmd.args(args)
+        .current_dir(repo)
+        .env("VWL_HOME", home)
+        .env("VWL_CREDENTIAL_STORE", "file");
+    for (key, value) in envs {
+        cmd.env(key, value);
+    }
+    cmd.output().unwrap()
+}
+
+fn assert_vwl_ok(output: std::process::Output) -> String {
+    assert!(
+        output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout).to_string()
+}
+
+const SAME_HOST_ASSURANCE_LINE: &str = "assurance: SAME_HOST_INDEPENDENT_NODE - validators are distinct Nodes but share this host; this is not independent of the machine";
+
+fn first_work_unit_candidate(repo: &std::path::Path, task_id: &str) -> String {
+    let work_units_dir = repo.join(".vwl/ledger/work_units");
+    let mut candidates = fs::read_dir(&work_units_dir)
+        .unwrap()
+        .filter_map(|entry| {
+            let path = entry.unwrap().path();
+            if path.extension().and_then(|ext| ext.to_str()) != Some("yaml") {
+                return None;
+            }
+            let value: serde_yaml::Value =
+                serde_yaml::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+            (value["task"].as_str() == Some(task_id))
+                .then(|| value["candidate"].as_str().unwrap().to_string())
+        })
+        .collect::<Vec<_>>();
+    candidates.sort();
+    candidates
+        .into_iter()
+        .next()
+        .expect("candidate work unit for task")
+}
+
+fn decision_outcome(repo: &std::path::Path, candidate: &str) -> String {
+    let value: serde_yaml::Value = serde_yaml::from_str(
+        &fs::read_to_string(repo.join(format!(".vwl/ledger/decisions/{candidate}.yaml"))).unwrap(),
+    )
+    .unwrap();
+    value["outcome"].as_str().unwrap().to_string()
+}
+
+fn validation_submitter(repo: &std::path::Path, candidate: &str) -> String {
+    let value: serde_yaml::Value = serde_yaml::from_str(
+        &fs::read_to_string(repo.join(format!(".vwl/ledger/validation_slots/{candidate}.yaml")))
+            .unwrap(),
+    )
+    .unwrap();
+    value["slots"]
+        .as_sequence()
+        .unwrap()
+        .iter()
+        .find_map(|slot| slot["submission"]["node"]["node_id"].as_str())
+        .unwrap()
+        .to_string()
+}
+
+fn work_unit_file_count(repo: &std::path::Path) -> usize {
+    let dir = repo.join(".vwl/ledger/work_units");
+    if !dir.exists() {
+        return 0;
+    }
+    fs::read_dir(dir)
+        .unwrap()
+        .filter(|entry| {
+            entry
+                .as_ref()
+                .ok()
+                .and_then(|entry| entry.path().extension().map(|ext| ext == "yaml"))
+                .unwrap_or(false)
+        })
+        .count()
+}
+
 #[test]
 fn test_cli_help_flag() {
     let output = Command::new(env!("CARGO_BIN_EXE_vwl"))
@@ -5946,4 +6037,186 @@ fn test_cli_install_status_capabilities_and_kit_tamper_detection() {
     let (ok, out, err) = vwl(&["install", "status"]);
     assert!(ok, "{out}{err}");
     assert!(out.contains("vwl-validator") && out.contains("OK"), "{out}");
+}
+
+#[test]
+fn test_cli_factory_autonomous_loop() {
+    let temp = tempdir().unwrap();
+    let home = tempdir().unwrap();
+    let repo = temp.path();
+
+    git_ok(repo, &["init", "-q", "-b", "main"]);
+    git_ok(repo, &["config", "user.email", "factory@vwl.local"]);
+    git_ok(repo, &["config", "user.name", "Factory Test"]);
+    fs::write(repo.join("README.md"), "# factory\n").unwrap();
+    git_ok(repo, &["add", "."]);
+    git_ok(repo, &["commit", "-q", "-m", "init"]);
+
+    assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &["init", "--no-hooks", "--harness", "opencode"],
+        &[],
+    ));
+    assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &[
+            "spec",
+            "new",
+            "--id",
+            "T-FACTORY-1",
+            "--objective",
+            "build a marker file",
+            "-a",
+            "test -f built.txt",
+        ],
+        &[],
+    ));
+
+    let scripted = [(
+        "VWL_FACTORY_DEV_CMD",
+        "echo ok > built.txt && git add -A && git -c user.email=factory@vwl.local -c user.name='Factory Test' commit -q -m factory-work",
+    )];
+    let start_stdout = assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &[
+            "factory",
+            "start",
+            "--runtime",
+            "scripted",
+            "--max-iterations",
+            "6",
+            "--interval-secs",
+            "0",
+        ],
+        &scripted,
+    ));
+    assert!(
+        start_stdout.contains("factory stopped after"),
+        "{start_stdout}"
+    );
+    assert!(
+        start_stdout.contains(SAME_HOST_ASSURANCE_LINE),
+        "{start_stdout}"
+    );
+    assert!(repo.join(".vwl/worktrees/T-FACTORY-1/built.txt").exists());
+
+    let candidate = first_work_unit_candidate(repo, "T-FACTORY-1");
+    assert_eq!(decision_outcome(repo, &candidate), "confirmed");
+    assert_eq!(validation_submitter(repo, &candidate), "N201");
+
+    let status_json = assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &["factory", "status", "--json"],
+        &[],
+    ));
+    let status: serde_json::Value = serde_json::from_str(&status_json).unwrap();
+    assert_eq!(status["status"], "stopped");
+    assert!(status["iterations"].as_u64().unwrap() >= 2, "{status_json}");
+    assert_eq!(status["assurance"], SAME_HOST_ASSURANCE_LINE);
+    let status_text = status_json.to_lowercase();
+    assert!(
+        status_text.contains("same_host_independent_node"),
+        "{status_json}"
+    );
+    assert!(
+        !status_text.contains("assurance: independent -"),
+        "{status_json}"
+    );
+}
+
+#[test]
+fn test_cli_factory_pause_then_resume_starts_work() {
+    let temp = tempdir().unwrap();
+    let home = tempdir().unwrap();
+    let repo = temp.path();
+
+    git_ok(repo, &["init", "-q", "-b", "main"]);
+    git_ok(repo, &["config", "user.email", "factory@vwl.local"]);
+    git_ok(repo, &["config", "user.name", "Factory Pause Test"]);
+    fs::write(repo.join("README.md"), "# factory pause\n").unwrap();
+    git_ok(repo, &["add", "."]);
+    git_ok(repo, &["commit", "-q", "-m", "init"]);
+
+    assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &["init", "--no-hooks", "--harness", "opencode"],
+        &[],
+    ));
+    assert_vwl_ok(vwl_output(repo, home.path(), &["factory", "pause"], &[]));
+    assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &[
+            "spec",
+            "new",
+            "--id",
+            "T-FACTORY-PAUSE-1",
+            "--objective",
+            "build after resume",
+            "-a",
+            "test -f built.txt",
+        ],
+        &[],
+    ));
+
+    let scripted = [(
+        "VWL_FACTORY_DEV_CMD",
+        "echo ok > built.txt && git add -A && git -c user.email=factory@vwl.local -c user.name='Factory Pause Test' commit -q -m factory-work",
+    )];
+    let mut start = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "factory",
+            "start",
+            "--runtime",
+            "scripted",
+            "--once",
+            "--interval-secs",
+            "0",
+        ])
+        .current_dir(repo)
+        .env("VWL_HOME", home.path())
+        .env("VWL_CREDENTIAL_STORE", "file")
+        .env("VWL_FACTORY_DEV_CMD", scripted[0].1)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+
+    for _ in 0..20 {
+        if start.try_wait().unwrap().is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert!(
+        start.try_wait().unwrap().is_none(),
+        "factory start should wait while paused"
+    );
+    assert_eq!(work_unit_file_count(repo), 0);
+
+    let paused_status = assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &["factory", "status", "--json"],
+        &[],
+    ));
+    let paused: serde_json::Value = serde_json::from_str(&paused_status).unwrap();
+    assert_eq!(paused["status"], "paused");
+    assert_eq!(paused["ready_count"], 1);
+    assert_eq!(paused["undecided_count"], 0);
+
+    assert_vwl_ok(vwl_output(repo, home.path(), &["factory", "resume"], &[]));
+    let output = start.wait_with_output().unwrap();
+    let resumed = assert_vwl_ok(output);
+    assert!(resumed.contains("factory stopped after"), "{resumed}");
+    assert_eq!(work_unit_file_count(repo), 1, "{resumed}");
+
+    let candidate = first_work_unit_candidate(repo, "T-FACTORY-PAUSE-1");
+    assert_eq!(decision_outcome(repo, &candidate), "confirmed");
+    assert_eq!(validation_submitter(repo, &candidate), "N201");
 }
