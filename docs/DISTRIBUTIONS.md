@@ -17,12 +17,13 @@ Internal: `npm config set @aep:registry https://artifactory.corp.adobe.com/artif
 Public: `npx @horia-ai/vwl setup` (after the first npmjs publish) or `scripts/install.sh`. From a clone: `cargo install --path crates/vwl-cli --force`. Details: `docs/GETTING-STARTED.md`.
 
 ## Keep the two repos identical (maintainers)
-Both repos hold the same `main` and tags. A commit or PR merged in either repo must reach the other:
+Both repos hold the same **content** on `main`, plus the same tags. A commit or PR merged in either repo must reach the other. The Adobe `main` is protected (changes only through a pull request, ruleset "Branch Protection - Adobe Source Code Standard"), so Adobe's history also contains sync merge commits that `horia-ai/vwl` does not have; the sync therefore compares content (git trees), not SHAs.
 ```bash
-scripts/sync-remotes.sh --dry-run     # show what would move
-scripts/sync-remotes.sh               # fast-forward the repo that is behind (main + tags)
+zsh -l                                 # login shell so GH_TOKEN is your Adobe account (needed for the PR path)
+scripts/sync-remotes.sh --dry-run      # show what would move
+scripts/sync-remotes.sh                # push content to the repo that is behind (Adobe: sync branch + PR + merge commit)
 ```
-It refuses (`DIVERGED`) when both sides have new commits, so nothing is silently overwritten: merge one into the other locally, test, then run it again. Things that legitimately differ between the repos are only `scripts/distributions.json` consumers: the npm package name/registry and the `/report` target. Issues, labels and PR discussions are per-repo.
+Rules: same tree = in sync; one side has no unique content = the other side's content is pushed to it; both have unique content = `DIVERGED`, refused (merge by hand, test, run again). So a PR merged on Adobe reaches `horia-ai/vwl` as a fast-forward when possible, and nothing is silently overwritten. The only intended differences are the `scripts/distributions.json` consumers: npm package name/registry and the `/report` target. Issues, labels and PR discussions stay per repo.
 
 ## Publish (maintainers, from your own machine, never from CI secrets in the repo)
 ```bash
