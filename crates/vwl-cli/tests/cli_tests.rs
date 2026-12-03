@@ -3680,3 +3680,100 @@ fn test_cli_wu_checkpoint_and_handoff() {
     );
     assert!(out.contains("handoffs=1 verified_reused=2"), "{out}");
 }
+
+#[test]
+fn test_cli_verify_acceptance_runs_real_commands_and_rejects_failures() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path();
+    let git = |args: &[&str]| -> String {
+        let out = Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    git(&["init", "-q"]);
+    git(&["config", "user.email", "t@example.com"]);
+    git(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "base"]);
+    let base = git(&["rev-parse", "HEAD"]);
+    fs::write(repo.join("feature.txt"), "f").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "candidate"]);
+    let cand = git(&["rev-parse", "HEAD"]);
+
+    let vwl = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(repo)
+            .env("VWL_HOME", "off")
+            .output()
+            .unwrap();
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).to_string(),
+            String::from_utf8_lossy(&out.stderr).to_string(),
+        )
+    };
+    let (ok, _, e) = vwl(&[
+        "spec",
+        "new",
+        "--id",
+        "T-ACC",
+        "--objective",
+        "feature exists",
+        "-a",
+        "test -f feature.txt",
+    ]);
+    assert!(ok, "{e}");
+    let (ok, _, e) = vwl(&[
+        "spec",
+        "new",
+        "--id",
+        "T-BAD",
+        "--objective",
+        "must fail",
+        "-a",
+        "exit 3",
+    ]);
+    assert!(ok, "{e}");
+
+    // Passes at the candidate and records real proofs + a confirmed decision.
+    let (ok, out, err) = vwl(&["verify", "acceptance", "T-ACC", "--candidate", &cand]);
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("[PASS] test -f feature.txt"), "{out}");
+    assert!(out.contains("Confirmed"), "{out}");
+
+    // Same acceptance fails at the base (feature.txt absent): command exits non-zero.
+    let (ok, out, _) = vwl(&["verify", "acceptance", "T-ACC", "--candidate", &base]);
+    assert!(!ok, "{out}");
+    assert!(out.contains("[FAIL] test -f feature.txt"), "{out}");
+
+    // A failing acceptance command is a hard failure with its exit code reported.
+    let (ok, out, err) = vwl(&[
+        "verify",
+        "acceptance",
+        "T-BAD",
+        "--candidate",
+        &cand,
+        "--json",
+    ]);
+    assert!(!ok, "{out}{err}");
+    assert!(out.contains("\"exit_code\": 3"), "{out}");
+
+    // Unknown task / bad candidate are rejected.
+    assert!(!vwl(&["verify", "acceptance", "NOPE", "--candidate", &cand]).0);
+    assert!(!vwl(&["verify", "acceptance", "T-ACC", "--candidate", "zzzz"]).0);
+
+    // The ledger holds both a Pass and a Fail proof for the candidate.
+    let proofs = fs::read_dir(repo.join(".vwl/ledger/proofs"))
+        .map(|d| d.count())
+        .unwrap_or(0);
+    assert!(proofs >= 3, "proofs recorded: {proofs}");
+}

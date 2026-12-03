@@ -89,3 +89,7 @@ A WorkUnit is durable; an Execution (`<WU>-EX-<n>`) is one bounded attempt; mode
 Reconciliation with earlier work: v6.7 rejects private keys stored under `.vwl/` and treats key-file backup as optional/profile-gated. The legacy repo-local writes in `vwl node init` and `vwl node keys backup/restore` (#309) are therefore transitional and are replaced by #312/#313/#314.
 
 M0 exit gate additions (§353): multiple local Nodes with unique IDs and separate keys/namespaces, public keys/epochs ledgered, no private material in Git, `/node list`, `/node keys`, `/credentials status`, doctor key/secret checks, signing-key rotation preserving NodeID, same-host provenance visible to independence policy. No wallet, NFT or chain is required for M0.
+
+## 8. Deterministic Acceptance Runner (`M1-VERIFY-ACCEPT-001` #321)
+
+`vwl verify acceptance <task> [--candidate <sha>] [--timeout-secs N] [--json]` (`vwl-core::acceptance::AcceptanceRunner`): detached `git worktree` at the candidate (never the live working tree), each acceptance command run via `sh -c` with `SCRUBBED_SENSITIVE_ENV_VARS` and `GIT_*` removed, per-command timeout with process-group kill, real exit codes, `stdout_sha256`, stderr tail, temp worktree always removed. One `Proof` per command (gate `acceptance`, deterministic plane, verdict from exit code) plus a `Decision`; any failure/timeout/empty acceptance list rejects. `vwl verify run` remains a placeholder and prints that.

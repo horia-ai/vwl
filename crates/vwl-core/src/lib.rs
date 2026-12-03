@@ -1,3 +1,4 @@
+pub mod acceptance;
 pub mod analytics;
 pub mod autonomy;
 pub mod canonicalizer;

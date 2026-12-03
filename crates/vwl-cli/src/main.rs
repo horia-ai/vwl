@@ -728,7 +728,22 @@ enum VerifyCommands {
         #[arg(long)]
         json: bool,
     },
-    /// Execute VerificationPlan gates on candidate WorkUnit
+    /// Run a task's acceptance commands in a throwaway worktree at the candidate and record real Proofs
+    Acceptance {
+        task_id: String,
+        /// Candidate commit SHA (default: candidate of the task's latest submitted WorkUnit)
+        #[arg(long)]
+        candidate: Option<String>,
+        /// Per-command timeout in seconds
+        #[arg(long, default_value_t = 900)]
+        timeout_secs: u64,
+        /// Command that prepares the clean checkout first, e.g. "npm ci" (repeatable; not a proof)
+        #[arg(long = "setup")]
+        setup: Vec<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Execute VerificationPlan gates on candidate WorkUnit (placeholder gate-runner: use `acceptance` for real checks)
     Run {
         work_unit: String,
         #[arg(long, default_value = "gemini")]
@@ -3191,10 +3206,119 @@ fn main() -> Result<()> {
                         }
                     }
                 }
+                VerifyCommands::Acceptance {
+                    task_id,
+                    candidate,
+                    timeout_secs,
+                    setup,
+                    json,
+                } => {
+                    let task = ledger
+                        .get_tasks()?
+                        .into_iter()
+                        .find(|t| t.id == task_id)
+                        .ok_or_else(|| {
+                            VwlError::InvalidTask(format!("Task '{task_id}' not found in ledger"))
+                        })?;
+                    let candidate = match candidate {
+                        Some(c) => c,
+                        None => ledger
+                            .get_work_units()?
+                            .into_iter()
+                            .rev()
+                            .find(|w| w.task == task_id && !w.candidate.is_empty())
+                            .map(|w| w.candidate)
+                            .ok_or_else(|| {
+                                VwlError::InvalidTask(format!(
+                                    "No submitted WorkUnit candidate for '{task_id}'; pass --candidate"
+                                ))
+                            })?,
+                    };
+                    let report = vwl_core::acceptance::AcceptanceRunner::new(timeout_secs)
+                        .with_setup(setup)
+                        .run(&repo_root, &task_id, &candidate, &task.acceptance)?;
+                    let mut proofs = Vec::new();
+                    for r in &report.results {
+                        let verdict = if r.passed() {
+                            Verdict::Pass
+                        } else {
+                            Verdict::Fail
+                        };
+                        let output = format!(
+                            "exit={} timed_out={} duration_ms={} stdout_sha256={}\n{}",
+                            r.exit_code
+                                .map(|c| c.to_string())
+                                .unwrap_or_else(|| "none".into()),
+                            r.timed_out,
+                            r.duration_ms,
+                            r.stdout_digest,
+                            r.stderr_tail
+                        );
+                        let proof = Proof::new_v22(
+                            &report.candidate,
+                            ProofType::Work,
+                            verdict,
+                            r.command.clone(),
+                            Some(output),
+                            Some("acceptance".to_string()),
+                            Some(VerificationPlane::Deterministic),
+                            Some(vwl_core::proof::VisibilityProfile::WhiteBox),
+                            Some("acceptance-runner:detached-worktree".to_string()),
+                        )?;
+                        ledger.append_proof(&proof)?;
+                        proofs.push(proof);
+                    }
+                    let decision =
+                        DecisionEngine::evaluate(&report.candidate, &proofs, &[ProofType::Work]);
+                    ledger.append_decision(&decision)?;
+                    if json {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&serde_json::json!({
+                                "report": report,
+                                "decision": decision,
+                            }))
+                            .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                        );
+                    } else {
+                        println!(
+                            "=== [VWL ACCEPTANCE RUNNER] {} @ {} ===",
+                            task_id, report.candidate
+                        );
+                        for r in &report.results {
+                            println!(
+                                "  [{}] {} (exit={}, {}ms)",
+                                if r.passed() { "PASS" } else { "FAIL" },
+                                r.command,
+                                r.exit_code.map(|c| c.to_string()).unwrap_or_else(|| {
+                                    if r.timed_out {
+                                        "timeout".into()
+                                    } else {
+                                        "none".into()
+                                    }
+                                }),
+                                r.duration_ms
+                            );
+                            if !r.passed() && !r.stderr_tail.trim().is_empty() {
+                                eprintln!("      stderr: {}", r.stderr_tail.trim());
+                            }
+                        }
+                        println!("Decision: {:?} - {}", decision.outcome, decision.reason);
+                    }
+                    if !report.passed {
+                        return Err(VwlError::VerificationFailed(format!(
+                            "Acceptance failed for '{task_id}' at {}",
+                            report.candidate
+                        )));
+                    }
+                }
                 VerifyCommands::Run {
                     work_unit,
                     verifier,
                 } => {
+                    println!(
+                        "NOTE: 'verify run' is a placeholder gate-runner that records PASS without executing anything; use 'vwl verify acceptance <task>' for real verification."
+                    );
                     println!(
                         "Executing Verification Factory on WorkUnit '{}' with verifier '{}'...",
                         work_unit, verifier
