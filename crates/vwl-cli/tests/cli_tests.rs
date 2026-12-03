@@ -2,13 +2,13 @@ use std::fs;
 use std::process::Command;
 use tempfile::tempdir;
 
-/// A fake `gemini` harness that makes a real commit in its working directory, so the developer worker
-/// path has a genuine candidate (VWL no longer fabricates one when an agent produces nothing).
-fn fake_committing_harness(dir: &std::path::Path) -> String {
+/// A fake `opencode` harness that makes a real commit in its working directory while remaining
+/// compatible with strict isolation mode.
+fn fake_committing_opencode_harness(dir: &std::path::Path) -> String {
     use std::os::unix::fs::PermissionsExt;
-    let bin = dir.join("fake-harness-bin");
+    let bin = dir.join("fake-opencode-bin");
     fs::create_dir_all(&bin).unwrap();
-    let script = bin.join("gemini");
+    let script = bin.join("opencode");
     fs::write(
         &script,
         "#!/usr/bin/env python3\nimport subprocess\nopen('agent-output.txt','w').write('x\\n')\nsubprocess.run(['git','add','agent-output.txt'],check=True)\nsubprocess.run(['git','-c','user.email=a@b','-c','user.name=n','commit','-qm','agent work'],check=True)\n",
@@ -381,8 +381,8 @@ base: "{}"
 
     // 3. Execute vwl worker run --max-tasks 1
     let run_output = Command::new(env!("CARGO_BIN_EXE_vwl"))
-        .args(["worker", "run", "--harness", "gemini", "--max-tasks", "1"])
-        .env("PATH", fake_committing_harness(temp.path()))
+        .args(["worker", "run", "--harness", "opencode", "--max-tasks", "1"])
+        .env("PATH", fake_committing_opencode_harness(temp.path()))
         .current_dir(temp.path())
         .output()
         .expect("vwl worker run");
@@ -1133,8 +1133,14 @@ base: "{}"
 
     // 2. Developer Node: Bounded Execution (WU-G0-010)
     let dev_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
-        .args(["worker", "developer", "T-SPEC-CLI-1", "--harness", "gemini"])
-        .env("PATH", fake_committing_harness(temp.path()))
+        .args([
+            "worker",
+            "developer",
+            "T-SPEC-CLI-1",
+            "--harness",
+            "opencode",
+        ])
+        .env("PATH", fake_committing_opencode_harness(temp.path()))
         .current_dir(temp.path())
         .output()
         .unwrap();
@@ -1151,7 +1157,7 @@ base: "{}"
         .expect("real candidate sha from the developer worker");
     assert_eq!(prefix.len(), 40, "{prefix}");
     let val_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
-        .args(["worker", "verifier", &prefix, "--harness", "gemini"])
+        .args(["worker", "verifier", &prefix, "--harness", "opencode"])
         .current_dir(temp.path())
         .output()
         .unwrap();
@@ -1169,7 +1175,7 @@ base: "{}"
             "verifier",
             &prefix,
             "--harness",
-            "gemini",
+            "opencode",
             "--specialist",
             "wiring",
         ])
@@ -1201,8 +1207,17 @@ base: "{}"
 
     // Run as role: developer
     let run_dev = Command::new(env!("CARGO_BIN_EXE_vwl"))
-        .args(["worker", "run", "--role", "developer", "--max-tasks", "1"])
-        .env("PATH", fake_committing_harness(temp.path()))
+        .args([
+            "worker",
+            "run",
+            "--role",
+            "developer",
+            "--harness",
+            "opencode",
+            "--max-tasks",
+            "1",
+        ])
+        .env("PATH", fake_committing_opencode_harness(temp.path()))
         .current_dir(temp.path())
         .output()
         .unwrap();
@@ -1213,7 +1228,16 @@ base: "{}"
 
     // Run as role: verifier
     let run_val = Command::new(env!("CARGO_BIN_EXE_vwl"))
-        .args(["worker", "run", "--role", "verifier", "--max-tasks", "1"])
+        .args([
+            "worker",
+            "run",
+            "--role",
+            "verifier",
+            "--harness",
+            "opencode",
+            "--max-tasks",
+            "1",
+        ])
         .current_dir(temp.path())
         .output()
         .unwrap();
@@ -2787,6 +2811,134 @@ fn test_cli_init_pipeline_and_doctor_ready() {
         String::from_utf8_lossy(&doc_out.stdout)
     );
     assert!(String::from_utf8_lossy(&doc_out.stdout).contains("READY_FOR_GOVERNED_WORK"));
+}
+
+#[test]
+fn test_cli_setup_wizard() {
+    let temp = tempdir().unwrap();
+    let home = tempdir().unwrap();
+
+    let run_git = |dir: &std::path::Path, args: &[&str]| -> std::process::Output {
+        Command::new("git")
+            .args(args)
+            .current_dir(dir)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR")
+            .output()
+            .unwrap()
+    };
+
+    for args in [
+        &["init", "-b", "main"][..],
+        &["config", "user.email", "setup@vwl.local"][..],
+        &["config", "user.name", "VWL Setup"][..],
+    ] {
+        let out = run_git(temp.path(), args);
+        assert!(out.status.success(), "git {:?} failed", args);
+    }
+
+    fs::write(temp.path().join("README.md"), "# Setup Test\n").unwrap();
+    let add = run_git(temp.path(), &["add", "."]);
+    assert!(add.status.success(), "git add failed");
+    let commit = run_git(temp.path(), &["commit", "-m", "initial commit"]);
+    assert!(
+        commit.status.success(),
+        "git commit failed: {}",
+        String::from_utf8_lossy(&commit.stderr)
+    );
+
+    let setup_first = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["setup", "--yes", "--harness", "opencode"])
+        .current_dir(temp.path())
+        .env("VWL_HOME", home.path())
+        .output()
+        .unwrap();
+    assert!(
+        setup_first.status.success(),
+        "first setup failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&setup_first.stdout),
+        String::from_utf8_lossy(&setup_first.stderr)
+    );
+    let first_stdout = String::from_utf8_lossy(&setup_first.stdout);
+    assert!(
+        first_stdout.contains("READY_FOR_GOVERNED_WORK"),
+        "{}",
+        first_stdout
+    );
+
+    let node_list = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["node", "list"])
+        .current_dir(temp.path())
+        .env("VWL_HOME", home.path())
+        .output()
+        .unwrap();
+    assert!(node_list.status.success());
+    let node_stdout = String::from_utf8_lossy(&node_list.stdout);
+    assert!(node_stdout.contains("mode=spec_writer"), "{}", node_stdout);
+    assert!(node_stdout.contains("mode=developer"), "{}", node_stdout);
+    assert!(node_stdout.contains("mode=validator"), "{}", node_stdout);
+
+    assert!(temp
+        .path()
+        .join(".opencode/agent/vwl-developer.md")
+        .exists());
+    assert!(temp.path().join("docs/vwl/data/projection.json").exists());
+
+    let ls_files = run_git(temp.path(), &["ls-files"]);
+    assert!(ls_files.status.success());
+    let ls_files_stdout = String::from_utf8_lossy(&ls_files.stdout);
+    assert!(
+        !ls_files_stdout.lines().any(|line| line.ends_with(".key")),
+        "tracked key files leaked into git index: {}",
+        ls_files_stdout
+    );
+
+    let status_before = run_git(
+        temp.path(),
+        &["status", "--porcelain", "--untracked-files=no"],
+    );
+    assert!(status_before.status.success());
+    let tracked_before = String::from_utf8_lossy(&status_before.stdout).to_string();
+
+    let setup_second = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["setup", "--yes", "--harness", "opencode"])
+        .current_dir(temp.path())
+        .env("VWL_HOME", home.path())
+        .output()
+        .unwrap();
+    assert!(
+        setup_second.status.success(),
+        "second setup failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&setup_second.stdout),
+        String::from_utf8_lossy(&setup_second.stderr)
+    );
+    let second_stdout = String::from_utf8_lossy(&setup_second.stdout);
+    assert!(second_stdout.contains("already done"), "{}", second_stdout);
+
+    let status_after = run_git(
+        temp.path(),
+        &["status", "--porcelain", "--untracked-files=no"],
+    );
+    assert!(status_after.status.success());
+    let tracked_after = String::from_utf8_lossy(&status_after.stdout).to_string();
+    assert_eq!(tracked_before, tracked_after);
+
+    let outside = tempdir().unwrap();
+    let fail = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["setup"])
+        .current_dir(outside.path())
+        .env("VWL_HOME", home.path())
+        .output()
+        .unwrap();
+    assert!(!fail.status.success());
+    let fail_stderr = String::from_utf8_lossy(&fail.stderr);
+    assert!(
+        fail_stderr.contains("run git init") || fail_stderr.contains("git init"),
+        "unexpected stderr: {}",
+        fail_stderr
+    );
 }
 
 #[test]

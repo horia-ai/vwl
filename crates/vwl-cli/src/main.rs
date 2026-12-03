@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 mod demo;
 mod dev_session;
 mod friendly;
+mod setup;
 use vwl_core::{
     canonicalizer::{
         CanonicalAdvanceOutcome, Canonicalizer, CanonicalizerStore, GitPublicationPolicy,
@@ -127,6 +128,19 @@ enum Commands {
         /// Primary GitHub login bound during init (default: operator)
         #[arg(long)]
         login: Option<String>,
+    },
+
+    /// One-command local setup wizard for Git, VWL, nodes, harness files, pages, and doctor
+    Setup {
+        /// Allow setup to initialize Git when the current directory is not yet a repository
+        #[arg(long)]
+        yes: bool,
+        /// Target harness for role profiles and command scaffolding
+        #[arg(long, default_value = "opencode")]
+        harness: String,
+        /// Local setup profile to explain in status output (default: solo)
+        #[arg(long, default_value = "solo")]
+        profile: String,
     },
 
     /// Run all 12 operational readiness predicates and report READY_FOR_GOVERNED_WORK
@@ -1970,6 +1984,14 @@ fn try_main() -> Result<()> {
             println!("    1. Test pre-commit gates:  vwl verify precommit");
             println!("    2. Check readiness:        vwl doctor");
             println!("    3. Ingest task specs:      vwl task add <spec.yaml> --skeptic");
+        }
+
+        Commands::Setup {
+            yes,
+            harness,
+            profile,
+        } => {
+            setup::run(&current_dir, yes, &harness, &profile)?;
         }
 
         Commands::Feedback { cmd } => {
@@ -6279,7 +6301,12 @@ fn execute_bounded_developer(
             "  Interactive steering mode: launching '{}' in isolated worktree...",
             harness
         );
-        let _ = try_spawn_harness_cli(harness, "developer", &worktree_dir, None, extra_args);
+        if !try_spawn_harness_cli(harness, "developer", &worktree_dir, None, extra_args)? {
+            return Err(VwlError::InvalidTask(format!(
+                "Harness '{}' is not available in PATH for VWL to spawn",
+                harness
+            )));
+        }
     } else {
         let dev_prompt_text = format!(
             "You are the VWL Developer for task {id}. Work ONLY in this directory ({wt}); it is an isolated git worktree. Objective:\n{objective}\n\nAcceptance commands that must pass: {acceptance}\n\nFull bounded context is in {wt}/TASK.md. Follow strict TDD (failing test first), keep clippy/fmt clean, commit your work to this worktree's branch with git, and run `vwl verify precommit` before finishing. If TASK.md has a 'Handoff Context' section you are continuing another agent's work: treat it as unverified context. If you cannot make progress, say why.",
@@ -6289,13 +6316,18 @@ fn execute_bounded_developer(
             acceptance = task.acceptance.join(" ; "),
         );
         let dev_prompt = dev_prompt_text.as_str();
-        let _ = try_spawn_harness_cli(
+        if !try_spawn_harness_cli(
             harness,
             "developer",
             &worktree_dir,
             Some(dev_prompt),
             extra_args,
-        );
+        )? {
+            return Err(VwlError::InvalidTask(format!(
+                "Harness '{}' is not available in PATH for VWL to spawn",
+                harness
+            )));
+        }
     }
 
     // Auto-commit any uncommitted source file changes made by the developer agent (excluding TASK.md prompt)
@@ -6568,7 +6600,7 @@ fn handle_developer_mode(
             "  Talk directly with the agent to define, grill, and admit new tasks to the ledger.\n"
         );
 
-        if try_spawn_harness_cli(harness, "developer", repo_root, None, extra_args) {
+        if try_spawn_harness_cli(harness, "developer", repo_root, None, extra_args)? {
             return Ok(());
         }
 
@@ -6649,7 +6681,7 @@ fn execute_bounded_verifier(
             "  Interactive steering mode: launching verifier agent '{}' on candidate...",
             harness
         );
-        let _ = try_spawn_harness_cli(harness, "validator", repo_root, None, extra_args);
+        let _ = try_spawn_harness_cli(harness, "validator", repo_root, None, extra_args)?;
     }
 
     // Authoritative verification: the task's acceptance commands run against the CANDIDATE in a clean,
@@ -7117,7 +7149,7 @@ fn handle_verifier_mode(
                 "  Launching '{}' in repository context with validator skills...",
                 harness
             );
-            if try_spawn_harness_cli(harness, "validator", repo_root, None, extra_args) {
+            if try_spawn_harness_cli(harness, "validator", repo_root, None, extra_args)? {
                 return Ok(());
             }
         } else {
@@ -8487,12 +8519,12 @@ fn try_spawn_harness_cli(
     work_dir: &Path,
     prompt: Option<&str>,
     extra_args: &[String],
-) -> bool {
+) -> Result<bool> {
     let Some((bin, base_args)) = resolve_harness_command(harness, prompt) else {
-        return false;
+        return Ok(false);
     };
     if !harness_binary_in_path(bin) {
-        return false;
+        return Ok(false);
     }
     let plan = match vwl_core::spawn_isolation::SpawnIsolation::plan(
         work_dir,
@@ -8502,13 +8534,13 @@ fn try_spawn_harness_cli(
         Ok(p) => p,
         Err(e) => {
             eprintln!("[VWL isolation] cannot build spawn plan: {e}");
-            return false;
+            return Err(e);
         }
     };
     if std::env::var("VWL_STRICT_ISOLATION").as_deref() == Ok("1") {
         if let Err(e) = plan.require_full() {
             eprintln!("[VWL isolation] {e}");
-            return false;
+            return Err(e);
         }
     }
     println!(
@@ -8540,13 +8572,13 @@ fn try_spawn_harness_cli(
     } else {
         None
     };
-    let _ = cmd.current_dir(work_dir).status();
+    let _ = cmd.current_dir(work_dir).status()?;
     if let Some(g) = guard {
         if let Err(e) = g.verify_unchanged() {
             eprintln!("[VWL isolation] VIOLATION: {e}");
         }
     }
-    true
+    Ok(true)
 }
 
 fn record_cli_provenance(
