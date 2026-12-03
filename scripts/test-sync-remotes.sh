@@ -17,4 +17,9 @@ echo 3 > f; git commit -qam three; git push -q origin main    # origin ahead aga
 git checkout -q -b other adobe/main; echo 4 > g; git add g; git commit -qm four; git push -q adobe other:main -f
 if bash "$here/sync-remotes.sh" >"$t/out" 2>&1; then echo "FAIL: diverged accepted"; exit 1; fi
 grep -q DIVERGED "$t/out" || { cat "$t/out"; echo "FAIL: no DIVERGED message"; exit 1; }
-echo "sync-remotes: 3/3 checks passed"
+# adobe gains an extra merge commit with identical content (protected-branch PR merges): still in sync
+git checkout -q main; git reset -q --hard origin/main; git fetch -q adobe; git push -q -f adobe main
+git checkout -q -b m2 main; git commit -q --allow-empty -m "merge-ish"; git push -q -f adobe m2:main
+bash "$here/sync-remotes.sh" >"$t/out2" 2>&1 || { cat "$t/out2"; echo "FAIL: same-content history difference"; exit 1; }
+grep -q "in sync" "$t/out2" || { cat "$t/out2"; echo "FAIL: expected in sync"; exit 1; }
+echo "sync-remotes: 4/4 checks passed"
