@@ -1,0 +1,32 @@
+work_unit_id: M0-REPORT-001
+execution_id: M0-REPORT-001-EX-1
+generation: 1
+node_id: N101
+harness: opencode
+base_sha: 741c7bfcf82c39002bb44c855211b2c6b6a224f3
+fence: 1
+predicates:
+- name: baseline_green
+  status: NOT_STARTED
+- name: reproduce
+  status: NOT_STARTED
+- name: create_failing_test
+  status: NOT_STARTED
+- name: prove_RED
+  status: NOT_STARTED
+- name: implement
+  status: NOT_STARTED
+- name: prove_GREEN
+  status: NOT_STARTED
+- name: refactor
+  status: NOT_STARTED
+- name: integration
+  status: NOT_STARTED
+- name: static_gates
+  status: NOT_STARTED
+- name: produce_candidate
+  status: NOT_STARTED
+effects: []
+context_notes: []
+stale_parent: false
+created_at: 1796317758
