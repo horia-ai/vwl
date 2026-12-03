@@ -16,6 +16,9 @@ Enable GitHub Pages (Settings -> Pages -> Source: GitHub Actions) so the generat
 ## Telemetry / metrics
 Zero-backend: ExecutionRecipes and secret-free CapabilityUse events are written to the ledger when Executions run. Read with `vwl metrics [all|node|wu|skill|mcp|tool|model|roleplan] [id] [--json]` (association, not causation; cost/tokens are `UNKNOWN` unless the provider exposes them). No server or collector to install.
 
+## Secret sanitization
+`some-command 2>&1 | vwl sanitize` redacts credentials (GitHub/AWS/provider tokens, PEM private keys, Authorization headers, `key=value` secrets, seed phrases) and pseudonymizes home paths; `vwl sanitize --check` exits non-zero if credential material is present. Acceptance-runner output is sanitized before it is stored as Proof, and `vwl doctor` reports sanitizer health. Defense in depth, not a guarantee: always read previews.
+
 ## Keys
 Private keys never go in git. Today they are kept in `~/.vwl/keys/<project-id>` (`VWL_HOME` to move; interim file store, see #312 for the OS keychain target). `vwl node keys status|migrate|backup|restore`.
 
