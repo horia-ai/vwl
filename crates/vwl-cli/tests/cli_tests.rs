@@ -3323,3 +3323,125 @@ fn test_cli_pages_and_login() {
     assert!(String::from_utf8_lossy(&post_reject.stdout)
         .contains("PAGES_CANNOT_MUTATE_CANONICAL_AUTHORITY"));
 }
+
+#[test]
+fn test_cli_harness_refresh_idempotent_merge_and_isolation() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    fs::create_dir_all(temp.path().join(".agents")).unwrap();
+    fs::write(
+        temp.path().join(".agents/hooks.json"),
+        r#"{ "user-custom": { "PreToolUse": [] } }"#,
+    )
+    .unwrap();
+
+    let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["harness", "refresh", "--harness", "all", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "vwl harness refresh failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["secret_isolation_enforced"], true);
+    assert!(temp.path().join(".claude/commands/spec.md").exists());
+    assert!(temp
+        .path()
+        .join(".opencode/agent/vwl-validator.md")
+        .exists());
+    assert!(temp.path().join(".vwl/mcp/developer.json").exists());
+    assert!(temp.path().join(".vwl/mcp/operator-treasury.json").exists());
+
+    let hooks: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(temp.path().join(".agents/hooks.json")).unwrap())
+            .unwrap();
+    assert!(hooks.get("user-custom").is_some());
+    assert!(hooks.get("vwl-readiness-check").is_some());
+}
+
+#[test]
+fn test_cli_copilot_harness_preflight_and_spawn() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "test@vwl.local"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "VWL Test"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["harness", "start", "--type", "copilot", "--dry-run"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "copilot dry-run failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("Preflighting agent harness: copilot"));
+    assert!(temp.path().join(".github/copilot-instructions.md").exists());
+}
+
+#[test]
+fn test_cli_codex_harness_preflight_and_spawn() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "test@vwl.local"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "VWL Test"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let list_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["harness", "list"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(list_out.status.success());
+    assert!(String::from_utf8_lossy(&list_out.stdout).contains("codex"));
+
+    let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["harness", "start", "--type", "codex", "--dry-run"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "codex dry-run failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("Preflighting agent harness: codex"));
+    assert!(temp
+        .path()
+        .join(".agents/skills/tdd-mutation-testing/SKILL.md")
+        .exists());
+}

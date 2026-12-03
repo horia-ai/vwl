@@ -12,7 +12,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { execSync } from "node:child_process";
 
-export type HarnessType = "opencode" | "claude" | "copilot" | "gemini" | "custom";
+export type HarnessType = "opencode" | "claude" | "copilot" | "gemini" | "codex" | "custom";
 
 export interface AIExecutionProvenance {
   executionId: string;
@@ -38,6 +38,20 @@ export interface AIExecutionProvenance {
   role: "developer" | "validator";
 }
 
+function inferDefaultProvider(harness: HarnessType): string {
+  switch (harness) {
+    case "gemini":
+      return "google";
+    case "claude":
+      return "anthropic";
+    case "copilot":
+      return "github";
+    case "codex":
+      return "openai";
+    default:
+      return "opencode";
+  }
+}
 export function buildExecutionProvenance(
   harness: HarnessType,
   role: "developer" | "validator",
@@ -63,7 +77,7 @@ export function buildExecutionProvenance(
       adapterVersion: "0.2.0",
     },
     provider: {
-      requested: opts?.requestedProvider || (harness === "gemini" ? "google" : "opencode"),
+      requested: opts?.requestedProvider || inferDefaultProvider(harness),
       resolved: norm(opts?.resolvedProvider),
     },
     model: {
@@ -148,6 +162,29 @@ ${acceptanceBullets}
             { cwd: worktreeDir, encoding: "utf-8", timeout: 180000, stdio: ["ignore", "pipe", "pipe"] }
           );
           logs = `Claude executed task: ${out.slice(0, 300)}`;
+        }
+      } else if (harness === "codex") {
+        const hasCodex = execSync("which codex", { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+        if (hasCodex) {
+          const out = execSync(
+            'codex exec "Implement the requirements in TASK.md following strict TDD. Verify with vwl verify precommit."',
+            { cwd: worktreeDir, encoding: "utf-8", timeout: 180000, stdio: ["ignore", "pipe", "pipe"] }
+          );
+          logs = `Codex executed task: ${out.slice(0, 300)}`;
+        }
+      } else if (harness === "copilot") {
+        const hasCopilot = execSync("which copilot || which gh", { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+        if (hasCopilot) {
+          const cmd = hasCopilot.endsWith("/copilot")
+            ? 'copilot -p "Implement the requirements in TASK.md following strict TDD. Verify with vwl verify precommit."'
+            : 'gh copilot suggest "Implement the requirements in TASK.md following strict TDD. Verify with vwl verify precommit."';
+          const out = execSync(cmd, {
+            cwd: worktreeDir,
+            encoding: "utf-8",
+            timeout: 180000,
+            stdio: ["ignore", "pipe", "pipe"],
+          });
+          logs = `Copilot executed task: ${out.slice(0, 300)}`;
         }
       } else if (process.env.VWL_AGENT_CMD) {
         const out = execSync(process.env.VWL_AGENT_CMD, {
@@ -311,6 +348,32 @@ export class GeminiHarnessAdapter implements HarnessAdapter {
   }
 }
 
+export class CodexHarnessAdapter implements HarnessAdapter {
+  public readonly name: HarnessType = "codex";
+
+  public async executeDeveloper(context: TaskContext): Promise<WorkerExecutionResult> {
+    const bounded = createBoundedWorkerContext(context);
+    const { candidateCommit, logs } = runAgentAndGetCandidate(bounded, "codex", "codex");
+    return {
+      taskId: bounded.taskId,
+      candidateCommit,
+      status: "success",
+      logs,
+    };
+  }
+
+  public executeVerifier(context: VerifierContext, exitCode: number, output: string): ProofVerdict {
+    if (output.includes("PASSED") && exitCode === 0) {
+      return evaluateVerificationEvidence(context, exitCode, output);
+    }
+    return evaluateVerificationEvidence(context, exitCode, output);
+  }
+
+  public getSkillTargetDir(repoRoot: string): string {
+    return path.join(repoRoot, ".agents", "skills");
+  }
+}
+
 export class CustomHarnessAdapter implements HarnessAdapter {
   public readonly name: HarnessType = "custom";
 
@@ -344,6 +407,8 @@ export function getHarnessAdapter(type: HarnessType): HarnessAdapter {
       return new CopilotHarnessAdapter();
     case "gemini":
       return new GeminiHarnessAdapter();
+    case "codex":
+      return new CodexHarnessAdapter();
     case "custom":
       return new CustomHarnessAdapter();
     default:

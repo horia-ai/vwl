@@ -50,3 +50,9 @@ mutants.out.old/
 
 # Bundled multi-OS binaries staged only during npm release packaging
 packages/vwl/bin/native/
+
+# VWL node private key material (never commit; profile.yaml public data stays tracked)
+.vwl/identity/node.key
+.vwl/nodes/*/signing.key
+.vwl/nodes/*/encryption.key
+.vwl/org/

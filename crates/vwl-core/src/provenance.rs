@@ -63,6 +63,15 @@ impl HarnessCapabilityMatrix {
                 supports_subagent_parent_id: false,
                 supports_sandbox_env: true,
             },
+            "codex" => Self {
+                harness: "codex".to_string(),
+                supports_model_selection: true,
+                supports_resolved_model_observation: false,
+                supports_effort_control: true,
+                supports_resolved_effort_observation: false,
+                supports_subagent_parent_id: true,
+                supports_sandbox_env: true,
+            },
             other => Self {
                 harness: other.to_string(),
                 supports_model_selection: false,

@@ -114,7 +114,7 @@ enum Commands {
         /// Optional GitHub organization slug
         #[arg(long)]
         org: Option<String>,
-        /// Target harness for skills: all, opencode, antigravity, gemini, claude, copilot (default: all)
+        /// Target harness for skills: all, opencode, antigravity, gemini, claude, copilot, codex (default: all)
         #[arg(long, default_value = "all")]
         harness: String,
         /// Primary GitHub login bound during init (default: operator)
@@ -128,9 +128,9 @@ enum Commands {
         json: bool,
     },
 
-    /// Fully bootstrap repository: detect stack, configure and validate static gates, install hooks and skills, and create node identity
+    /// Full repository bootstrap: detect language stack, install gates/hooks/skills, and create node identity
     Bootstrap {
-        /// Target harness for skills: all, opencode, claude, gemini, copilot (default: all)
+        /// Target harness for skills: all, opencode, claude, gemini, copilot, codex (default: all)
         #[arg(long, default_value = "all")]
         harness: String,
         /// Overwrite existing .vwl/gates.yaml
@@ -150,7 +150,7 @@ enum Commands {
         cmd: HookCommands,
     },
 
-    /// Manage and preflight agent execution harnesses (gemini, opencode, claude, copilot)
+    /// Manage and preflight agent execution harnesses (gemini, opencode, claude, copilot, codex)
     Harness {
         #[command(subcommand)]
         cmd: HarnessCommands,
@@ -218,7 +218,7 @@ enum Commands {
         #[arg(long = "issue", short = 'i')]
         issue: Option<u64>,
 
-        /// Target harness: opencode, claude, gemini, copilot (default: opencode)
+        /// Target harness: opencode, claude, gemini, copilot, codex (default: opencode)
         #[arg(long, default_value = "opencode")]
         harness: String,
 
@@ -253,7 +253,7 @@ enum Commands {
         #[arg(long = "issue", short = 'i')]
         issue: Option<u64>,
 
-        /// Target harness: opencode, claude, gemini, copilot (default: opencode)
+        /// Target harness: opencode, claude, gemini, copilot, codex (default: opencode)
         #[arg(long, default_value = "opencode")]
         harness: String,
 
@@ -848,7 +848,7 @@ enum HarnessCommands {
     List,
     /// Preflight or launch an autonomous agent harness
     Start {
-        /// Harness type: gemini, opencode, claude, copilot (default: gemini)
+        /// Harness type: gemini, opencode, claude, copilot, codex (default: gemini)
         #[arg(long, default_value = "gemini")]
         r#type: String,
         /// Specific task ID to execute
@@ -860,6 +860,24 @@ enum HarnessCommands {
         /// Automatically bootstrap repository with static gates if not already initialized
         #[arg(long)]
         bootstrap: bool,
+    },
+    /// Idempotently refresh skills, role prompts/commands, isolated subagents, merged hooks, and role-scoped MCP configs
+    Refresh {
+        /// Target harness: opencode, claude, gemini, antigravity, copilot, codex, all (default: all)
+        #[arg(long, default_value = "all")]
+        harness: String,
+        /// Target node role: all, spec_writer, developer, validator (default: all)
+        #[arg(long, default_value = "all")]
+        role: String,
+        /// Skip refreshing .agents/hooks.json and .git/hooks/pre-commit
+        #[arg(long)]
+        no_hooks: bool,
+        /// Skip refreshing role-scoped MCP configs and templates
+        #[arg(long)]
+        no_mcp: bool,
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -1099,7 +1117,7 @@ enum WorkerCommands {
     /// Execute developer agent with bounded context (WU-G0-010)
     Developer {
         task_id: Option<String>,
-        /// Target harness: opencode, claude, copilot, gemini, or custom (default: opencode)
+        /// Target harness: opencode, claude, copilot, gemini, codex, or custom (default: opencode)
         #[arg(long, default_value = "opencode")]
         harness: String,
         /// Interactive steering: open agent in interactive chat mode in task worktree
@@ -1112,7 +1130,7 @@ enum WorkerCommands {
     Verifier {
         /// Candidate commit SHA; if omitted, scans ledger for unverified candidates
         commit: Option<String>,
-        /// Target harness: opencode, claude, copilot, gemini, or custom (default: opencode)
+        /// Target harness: opencode, claude, copilot, gemini, codex, or custom (default: opencode)
         #[arg(long, default_value = "opencode")]
         harness: String,
         /// Specialist validator profile: all, wiring, test-integrity, mutation, skeptic, shadow
@@ -1132,7 +1150,7 @@ enum WorkerCommands {
     },
     /// Run automated worker loop picking up pending tasks, implementing, verifying, and settling (continuous dogfooding)
     Run {
-        /// Target harness: gemini, opencode, claude, copilot (default: gemini)
+        /// Target harness: gemini, opencode, claude, copilot, codex (default: gemini)
         #[arg(long, default_value = "gemini")]
         harness: String,
 
@@ -1376,7 +1394,7 @@ enum SkillCommands {
     Install {
         /// Skill name (e.g., tdd-mutation-testing, bounded-verifier, economic-conservation, dex-liquidity-rules)
         name: String,
-        /// Target harness: opencode, claude, copilot, gemini, or all (default: all)
+        /// Target harness: opencode, claude, copilot, gemini, codex, or all (default: all)
         #[arg(long, default_value = "all")]
         harness: String,
     },
@@ -1509,6 +1527,41 @@ fn main() -> Result<()> {
                 bootstrap,
             } => {
                 handle_harness_start(&repo_root, &r#type, task, dry_run, bootstrap)?;
+            }
+            HarnessCommands::Refresh {
+                harness,
+                role,
+                no_hooks,
+                no_mcp,
+                json,
+            } => {
+                let opts = vwl_core::HarnessRefreshOptions {
+                    harness,
+                    role,
+                    include_skills: true,
+                    include_prompts: true,
+                    include_subagents: true,
+                    include_hooks: !no_hooks,
+                    include_git_hook: !no_hooks,
+                    include_mcp: !no_mcp,
+                };
+                let report = vwl_core::HarnessRefreshEngine::refresh(&repo_root, &opts)?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                } else {
+                    println!("=== [VWL HARNESS REFRESH] ===");
+                    println!("  Harnesses:         {}", report.harnesses.join(", "));
+                    println!("  Node Roles:        {}", report.roles.join(", "));
+                    println!("  Skills Refreshed:  {}", report.skills_paths.len());
+                    println!("  Prompts/Commands:  {}", report.prompts_paths.len());
+                    println!("  Subagents:         {}", report.subagents_paths.len());
+                    println!("  Hooks Merged:      {}", report.hooks_paths.len());
+                    println!(
+                        "  MCP Configs/Role:  {} (secret_isolation={})",
+                        report.mcp_paths.len(),
+                        report.secret_isolation_enforced
+                    );
+                }
             }
         },
 
@@ -4669,8 +4722,25 @@ fn main() -> Result<()> {
                     "Successfully installed skill '{}' for harness '{}':",
                     name, harness
                 );
-                for path in installed {
+                for path in &installed {
                     println!("  -> {}", path.display());
+                }
+                if name == "all" {
+                    let report = vwl_core::HarnessRefreshEngine::refresh(
+                        &repo_root,
+                        &vwl_core::HarnessRefreshOptions {
+                            harness: harness.clone(),
+                            include_skills: false,
+                            ..Default::default()
+                        },
+                    )?;
+                    println!(
+                        "Refreshed role prompts ({}), subagents ({}), merged hooks ({}), and role-scoped MCP templates ({}).",
+                        report.prompts_paths.len(),
+                        report.subagents_paths.len(),
+                        report.hooks_paths.len(),
+                        report.mcp_paths.len()
+                    );
                 }
             }
         },
@@ -4906,12 +4976,16 @@ fn handle_gh_sync(repo_root: &std::path::Path, repo: &str, dry_run: bool) -> Res
 
 fn handle_harness_list(repo_root: &std::path::Path) -> Result<()> {
     println!("Supported VWL Agent Harnesses:");
-    println!("  - gemini   : Google Antigravity / Gemini CLI Agent (.gemini/skills/) [ACTIVE]");
-    println!("  - opencode : OpenCode Autonomous Agent (.vwl/skills/) [COMPATIBLE]");
-    println!("  - claude   : Anthropic Claude Code (.claude/skills/) [COMPATIBLE]");
+    println!("  - gemini      : Google Antigravity / Gemini CLI Agent (.gemini/skills/, .agents/skills/) [ACTIVE]");
     println!(
-        "  - copilot  : GitHub Copilot Workspace (.github/copilot-instructions.md) [COMPATIBLE]"
+        "  - antigravity : Google Antigravity IDE (.agents/skills/, .agents/hooks.json) [ACTIVE]"
     );
+    println!("  - opencode    : OpenCode Autonomous Agent (.vwl/skills/, .opencode/skills/) [COMPATIBLE]");
+    println!(
+        "  - claude      : Anthropic Claude Code (.claude/skills/, .claude/commands/) [COMPATIBLE]"
+    );
+    println!("  - copilot     : GitHub Copilot CLI / Workspace (.github/copilot-instructions.md, .vscode/mcp.json) [COMPATIBLE]");
+    println!("  - codex       : OpenAI Codex CLI (.agents/skills/, AGENTS.md, .codex/config.toml) [COMPATIBLE]");
     println!();
     println!("Detected Installed Skills:");
     let gemini_skills = repo_root.join(".gemini").join("skills");
@@ -5499,61 +5573,11 @@ fn execute_bounded_developer(
             "  Interactive steering mode: launching '{}' in isolated worktree...",
             harness
         );
-        if harness == "opencode" {
-            let check_opencode = std::process::Command::new("which").arg("opencode").output();
-            if let Ok(out) = check_opencode {
-                if out.status.success() {
-                    let mut cmd = std::process::Command::new("opencode");
-                    for arg in extra_args {
-                        cmd.arg(arg);
-                    }
-                    let _ = cmd.current_dir(&worktree_dir).status();
-                }
-            }
-        } else if harness == "claude" {
-            let check_claude = std::process::Command::new("which").arg("claude").output();
-            if let Ok(out) = check_claude {
-                if out.status.success() {
-                    let mut cmd = std::process::Command::new("claude");
-                    for arg in extra_args {
-                        cmd.arg(arg);
-                    }
-                    let _ = cmd.current_dir(&worktree_dir).status();
-                }
-            }
-        }
-    } else if harness == "opencode" {
-        let check_opencode = std::process::Command::new("which").arg("opencode").output();
-        if let Ok(out) = check_opencode {
-            if out.status.success() {
-                let mut cmd = std::process::Command::new("opencode");
-                cmd.args([
-                    "run",
-                    "--auto",
-                    "Implement the requirements in TASK.md following strict TDD. Verify with vwl verify precommit.",
-                ]);
-                for arg in extra_args {
-                    cmd.arg(arg);
-                }
-                let _ = cmd.current_dir(&worktree_dir).status();
-            }
-        }
-    } else if harness == "claude" {
-        let check_claude = std::process::Command::new("which").arg("claude").output();
-        if let Ok(out) = check_claude {
-            if out.status.success() {
-                let mut cmd = std::process::Command::new("claude");
-                cmd.args([
-                    "-p",
-                    "Implement the requirements in TASK.md following strict TDD. Verify with vwl verify precommit.",
-                    "--dangerously-skip-permissions",
-                ]);
-                for arg in extra_args {
-                    cmd.arg(arg);
-                }
-                let _ = cmd.current_dir(&worktree_dir).status();
-            }
-        }
+        let _ = try_spawn_harness_cli(harness, &worktree_dir, None, extra_args);
+    } else {
+        let dev_prompt =
+            "Implement the requirements in TASK.md following strict TDD. Verify with vwl verify precommit.";
+        let _ = try_spawn_harness_cli(harness, &worktree_dir, Some(dev_prompt), extra_args);
     }
 
     // Auto-commit any uncommitted source file changes made by the developer agent (excluding TASK.md prompt)
@@ -5816,30 +5840,8 @@ fn handle_developer_mode(
             "  Talk directly with the agent to define, grill, and admit new tasks to the ledger.\n"
         );
 
-        if harness == "opencode" {
-            let check_opencode = std::process::Command::new("which").arg("opencode").output();
-            if let Ok(out) = check_opencode {
-                if out.status.success() {
-                    let mut cmd = std::process::Command::new("opencode");
-                    for arg in extra_args {
-                        cmd.arg(arg);
-                    }
-                    let _ = cmd.current_dir(repo_root).status();
-                    return Ok(());
-                }
-            }
-        } else if harness == "claude" {
-            let check_claude = std::process::Command::new("which").arg("claude").output();
-            if let Ok(out) = check_claude {
-                if out.status.success() {
-                    let mut cmd = std::process::Command::new("claude");
-                    for arg in extra_args {
-                        cmd.arg(arg);
-                    }
-                    let _ = cmd.current_dir(repo_root).status();
-                    return Ok(());
-                }
-            }
+        if try_spawn_harness_cli(harness, repo_root, None, extra_args) {
+            return Ok(());
         }
 
         // Generic fallback if binary not in path
@@ -5919,29 +5921,7 @@ fn execute_bounded_verifier(
             "  Interactive steering mode: launching verifier agent '{}' on candidate...",
             harness
         );
-        if harness == "opencode" {
-            let check_opencode = std::process::Command::new("which").arg("opencode").output();
-            if let Ok(out) = check_opencode {
-                if out.status.success() {
-                    let mut cmd = std::process::Command::new("opencode");
-                    for arg in extra_args {
-                        cmd.arg(arg);
-                    }
-                    let _ = cmd.current_dir(repo_root).status();
-                }
-            }
-        } else if harness == "claude" {
-            let check_claude = std::process::Command::new("which").arg("claude").output();
-            if let Ok(out) = check_claude {
-                if out.status.success() {
-                    let mut cmd = std::process::Command::new("claude");
-                    for arg in extra_args {
-                        cmd.arg(arg);
-                    }
-                    let _ = cmd.current_dir(repo_root).status();
-                }
-            }
-        }
+        let _ = try_spawn_harness_cli(harness, repo_root, None, extra_args);
     }
 
     let manifest = GatesManifest::load_or_detect(repo_root)?;
@@ -6397,30 +6377,8 @@ fn handle_verifier_mode(
                 "  Launching '{}' in repository context with validator skills...",
                 harness
             );
-            if harness == "opencode" {
-                let check_opencode = std::process::Command::new("which").arg("opencode").output();
-                if let Ok(out) = check_opencode {
-                    if out.status.success() {
-                        let mut cmd = std::process::Command::new("opencode");
-                        for arg in extra_args {
-                            cmd.arg(arg);
-                        }
-                        let _ = cmd.current_dir(repo_root).status();
-                        return Ok(());
-                    }
-                }
-            } else if harness == "claude" {
-                let check_claude = std::process::Command::new("which").arg("claude").output();
-                if let Ok(out) = check_claude {
-                    if out.status.success() {
-                        let mut cmd = std::process::Command::new("claude");
-                        for arg in extra_args {
-                            cmd.arg(arg);
-                        }
-                        let _ = cmd.current_dir(repo_root).status();
-                        return Ok(());
-                    }
-                }
+            if try_spawn_harness_cli(harness, repo_root, None, extra_args) {
+                return Ok(());
             }
         } else {
             println!(
@@ -7719,6 +7677,89 @@ fn handle_work_unit_show(repo_root: &Path, identifier: &str, json: bool) -> Resu
     }
 }
 
+fn harness_binary_in_path(binary: &str) -> bool {
+    std::process::Command::new("which")
+        .arg(binary)
+        .output()
+        .is_ok_and(|out| out.status.success())
+}
+
+/// Build `(binary, base_args)` for launching a VWL agent harness CLI, if configured for `harness`.
+fn resolve_harness_command(
+    harness: &str,
+    prompt: Option<&str>,
+) -> Option<(&'static str, Vec<String>)> {
+    match harness.trim().to_ascii_lowercase().as_str() {
+        "opencode" => {
+            let args = match prompt {
+                Some(p) => vec!["run".to_string(), "--auto".to_string(), p.to_string()],
+                None => Vec::new(),
+            };
+            Some(("opencode", args))
+        }
+        "claude" => {
+            let args = match prompt {
+                Some(p) => vec![
+                    "-p".to_string(),
+                    p.to_string(),
+                    "--dangerously-skip-permissions".to_string(),
+                ],
+                None => Vec::new(),
+            };
+            Some(("claude", args))
+        }
+        "gemini" => {
+            let args = match prompt {
+                Some(p) => vec!["-p".to_string(), p.to_string()],
+                None => Vec::new(),
+            };
+            Some(("gemini", args))
+        }
+        "codex" => {
+            let args = match prompt {
+                Some(p) => vec!["exec".to_string(), p.to_string()],
+                None => Vec::new(),
+            };
+            Some(("codex", args))
+        }
+        "copilot" => {
+            if harness_binary_in_path("copilot") {
+                let args = match prompt {
+                    Some(p) => vec!["-p".to_string(), p.to_string()],
+                    None => Vec::new(),
+                };
+                Some(("copilot", args))
+            } else {
+                let args = match prompt {
+                    Some(p) => vec!["copilot".to_string(), "suggest".to_string(), p.to_string()],
+                    None => vec!["copilot".to_string()],
+                };
+                Some(("gh", args))
+            }
+        }
+        _ => None,
+    }
+}
+
+fn try_spawn_harness_cli(
+    harness: &str,
+    work_dir: &Path,
+    prompt: Option<&str>,
+    extra_args: &[String],
+) -> bool {
+    let Some((bin, base_args)) = resolve_harness_command(harness, prompt) else {
+        return false;
+    };
+    if !harness_binary_in_path(bin) {
+        return false;
+    }
+    let mut cmd = std::process::Command::new(bin);
+    cmd.args(base_args);
+    cmd.args(extra_args);
+    let _ = cmd.current_dir(work_dir).status();
+    true
+}
+
 fn record_cli_provenance(
     repo_root: &Path,
     exec: &ExecutionIdentity,
@@ -7727,10 +7768,12 @@ fn record_cli_provenance(
     sandbox_id: &str,
 ) -> Result<()> {
     let caps = HarnessCapabilityMatrix::for_harness(harness);
-    let req_provider = if caps.harness == "gemini" || caps.harness == "opencode" {
-        "google".to_string()
-    } else {
-        caps.harness.clone()
+    let req_provider = match caps.harness.as_str() {
+        "gemini" | "opencode" => "google".to_string(),
+        "claude" => "anthropic".to_string(),
+        "copilot" => "github".to_string(),
+        "codex" => "openai".to_string(),
+        other => other.to_string(),
     };
     let prov = AIExecutionProvenance::new(
         &exec.execution_id,

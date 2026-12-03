@@ -17,7 +17,10 @@ TUI state != authority
 # 2. Core command surface
 
 ```text
-vwl init
+vwl init [--harness opencode|claude|gemini|antigravity|copilot|codex|all]
+vwl node init --role spec_writer|developer|validator [--validator-role ...]
+vwl harness refresh [--harness all|...] [--role all|spec_writer|developer|validator]
+vwl spec new|from-issue|repair|split|review|list
 vwl status
 vwl task ...
 vwl work <task>

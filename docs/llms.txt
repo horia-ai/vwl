@@ -30,6 +30,8 @@
 
 ## Key CLI Commands
 - `vwl replay`: Deterministically reconstruct authoritative state from Git + Ledger across all four graphs.
+- `vwl node init --role <spec_writer|developer|validator> --name "<name>"`: Register Ed25519/X25519 node credentials (`triage,regression,integration,spec_drift,security,challenger` for validators).
+- `vwl harness refresh --harness <opencode|claude|gemini|antigravity|copilot|codex|all>`: Non-destructively refresh skills, `/spec`/`/triage`/`/doctor`/`/promote` prompts, isolated subagents, merged hooks, and role-scoped secret-isolated MCP configs.
 - `vwl frontier`: Inspect ready, unblocked tasks on the Work Frontier.
 - `vwl verify run <work-unit>`: Derive and execute Verification Factory gates against candidate work units.
 - `vwl repometer --explain`: Calculate 8-dimension evidence and code-lineage coverage bound to canonical tree.

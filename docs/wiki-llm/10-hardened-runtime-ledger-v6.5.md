@@ -38,3 +38,16 @@
 - **Ledger-Derived `TelemetryProjector` & `/metrics`**: Zero-backend aggregation over confirmed ledger events across `node`, `WU`, `skill`, `mcp`, `tool`, `model`, and `roleplan` dimensions.
 - **Epistemic Guardrail**: Associations strictly report `USED_IN` / `ASSOCIATED_WITH`; correlation never falsely asserts `CAUSED`.
 - **`npx`-First Distribution**: `@horia-ai/vwl` npm wrapper orchestrates local binary discovery/execution while preserving Rust (`vwl-core`) as single authoritative state engine.
+
+---
+
+## 4. Multi-Harness Refresh, Node Registration & Role-Scoped MCP Isolation (`M1 #271 / #303–#305`)
+
+- **Registered Node Modes (`vwl node init`)**:
+  - `spec_writer` (`vwl.spec/v1`), `developer` (`vwl.developer/v1`), and `validator` (`vwl.validator_review/v1` with specialist roles `triage`, `regression`, `integration`, `spec_drift`, `security`, `challenger`).
+- **Unified Non-Destructive Refresh (`vwl harness refresh` / `vwl skill install all`)**:
+  - Supports `opencode`, `claude`, `gemini`, `antigravity`, `copilot`, `codex`, and `all`.
+  - Refreshes all 15 `SKILL.md` modules, slash-command prompts (`/spec`, `/triage`, `/doctor`, `/promote`), isolated subagents, merged `.agents/hooks.json` & `.git/hooks/pre-commit` hooks (fenced `# VWL:PRECOMMIT:START..END`), and fenced markdown instructions (`.github/copilot-instructions.md`, `AGENTS.md`) without overwriting user entries.
+- **Role-Scoped Secret Isolation (`.vwl/mcp/*.json` & Harness MCPs)**:
+  - Generates separate profiles for `spec-writer.json` (`github` MCP via `${GH_TOKEN}`), `developer.json` (zero payment/recovery secrets), `validator.json` (zero implementer memory/payment secrets), and `operator-treasury.json` (`vwl-stripe`, isolated for Treasury/Operator profiles only).
+  - Merges non-destructively into `.mcp.json` (Claude), `opencode.json` (OpenCode), `.vscode/mcp.json` (Copilot), `.codex/config.toml` (Codex), and `.vwl/mcp/gemini-mcp.json` (Gemini/Antigravity).
