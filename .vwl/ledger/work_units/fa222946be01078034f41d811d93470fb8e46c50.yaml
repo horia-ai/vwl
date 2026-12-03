@@ -1,0 +1,9 @@
+task: M0-EXT-001
+commit: fa222946be01078034f41d811d93470fb8e46c50
+base: fa222946be01078034f41d811d93470fb8e46c50
+commits:
+- sha: fa222946be01078034f41d811d93470fb8e46c50
+  role: implementation
+  actor: worker
+candidate: fa222946be01078034f41d811d93470fb8e46c50
+dependency_snapshot: sha256:b31daa2ae54f3e3dd36f32d60ba4125fa36d140bbecaf91c4e70752607260683
