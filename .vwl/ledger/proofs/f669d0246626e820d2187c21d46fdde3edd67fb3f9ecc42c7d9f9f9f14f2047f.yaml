@@ -1,0 +1,11 @@
+subject: 28899d50636ad521c8725601ce6374de9e719bee
+type: work
+verdict: pass
+evidence:
+  command: vwl verify precommit
+  output: |
+    exit=0 timed_out=false duration_ms=233790 stdout_sha256=53a4189c42d57604fbe596e4e2e73abb8bdfc6c0dced1b9d48f605aa5a88d05e
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

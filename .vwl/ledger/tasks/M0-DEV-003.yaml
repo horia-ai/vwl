@@ -1,0 +1,6 @@
+id: M0-DEV-003
+objective: 'vwl dev binds claim/lease/execution to the Node, interrupts on failure so another harness or node can pick the work up, and does not sync GitHub unless asked (#359, #308 pickup)'
+acceptance:
+- cargo test -p vwl-cli test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node
+- vwl verify precommit
+base: 629235e6a3a333983f6182b50f8775646172f1f1
