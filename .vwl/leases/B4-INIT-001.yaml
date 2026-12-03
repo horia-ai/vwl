@@ -1,0 +1,6 @@
+slot_id: B4-INIT-001
+slot_kind: WORK_UNIT
+owner_node_id: dev-coordinator
+fencing_token: 1
+acquired_at: 1796206421
+released: false

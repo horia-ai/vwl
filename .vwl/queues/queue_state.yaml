@@ -1,0 +1,352 @@
+items:
+- item_id: Q-WORK-B3-RCPT-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B3-RCPT-001:713bb25a95e44a1b9e949e4cc6bdf9eed6688fb3b303b4fcdbf6ec534b2b888a
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B3-RCPT-001
+    correlation_id: corr-B3-RCPT-001
+    vwl_object_id: B3-RCPT-001
+  payload_ref: B3-RCPT-001
+  status: PENDING
+  enqueued_at: 1796202123
+- item_id: Q-WORK-B3-PLAN-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B3-PLAN-001:1f8d9d4c45460f9639562562bd74c52925f6c0fa4856444d4be4c85a8a8c473d
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B3-PLAN-001
+    correlation_id: corr-B3-PLAN-001
+    vwl_object_id: B3-PLAN-001
+  payload_ref: B3-PLAN-001
+  status: PENDING
+  enqueued_at: 1796202145
+- item_id: Q-WORK-B3-INDEP-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B3-INDEP-001:15bd856b4c959b3e658c3e9cabc8b63ad16d5a8a16b7c985db5a2d95069257e5
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B3-INDEP-001
+    correlation_id: corr-B3-INDEP-001
+    vwl_object_id: B3-INDEP-001
+  payload_ref: B3-INDEP-001
+  status: PENDING
+  enqueued_at: 1796202145
+- item_id: Q-WORK-B4-TRIAGE-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B4-TRIAGE-001:add553a1ab1e0a2c0b3e242f5484e69eb4278c6e4c217d74dc70bcc6b68e330c
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B4-TRIAGE-001
+    correlation_id: corr-B4-TRIAGE-001
+    vwl_object_id: B4-TRIAGE-001
+  payload_ref: B4-TRIAGE-001
+  status: PENDING
+  enqueued_at: 1796203756
+- item_id: Q-WORK-B4-SEM-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B4-SEM-001:a6f7561026aa7be9d36884942dfa5ea761f0d93e4b71372d3c4aa7e5a95f9a52
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B4-SEM-001
+    correlation_id: corr-B4-SEM-001
+    vwl_object_id: B4-SEM-001
+  payload_ref: B4-SEM-001
+  status: PENDING
+  enqueued_at: 1796203757
+- item_id: Q-WORK-B4-CHAL-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B4-CHAL-001:0801303658676372f1447227c25093cd32fc132d38f38415887360a98d3e2fef
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B4-CHAL-001
+    correlation_id: corr-B4-CHAL-001
+    vwl_object_id: B4-CHAL-001
+  payload_ref: B4-CHAL-001
+  status: PENDING
+  enqueued_at: 1796203757
+- item_id: Q-WORK-B4-ESC-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B4-ESC-001:e467c03e29d1f89f791cd6b65237bce682cfcfadbef33dec3872087ebf70a922
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B4-ESC-001
+    correlation_id: corr-B4-ESC-001
+    vwl_object_id: B4-ESC-001
+  payload_ref: B4-ESC-001
+  status: PENDING
+  enqueued_at: 1796203758
+- item_id: Q-WORK-B4-COMP-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B4-COMP-001:750ece1e613fc95ce7f42c83fdfdd36b3df5fd72e17e1a7eccc25eae26784c43
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B4-COMP-001
+    correlation_id: corr-B4-COMP-001
+    vwl_object_id: B4-COMP-001
+  payload_ref: B4-COMP-001
+  status: PENDING
+  enqueued_at: 1796203758
+- item_id: Q-WORK-B4-CANON-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B4-CANON-001:00f8c3df3d5cc2374c57c1d5d639181b16c29c0f3c6924e2b793b8f1432d81a8
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B4-CANON-001
+    correlation_id: corr-B4-CANON-001
+    vwl_object_id: B4-CANON-001
+  payload_ref: B4-CANON-001
+  status: PENDING
+  enqueued_at: 1796203759
+- item_id: Q-WORK-B4-INIT-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B4-INIT-001:7420f60890b5a7614f8b346dee419f320e10cd3d3f05d643c9d0f58620ac914e
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B4-INIT-001
+    correlation_id: corr-B4-INIT-001
+    vwl_object_id: B4-INIT-001
+  payload_ref: B4-INIT-001
+  status: PENDING
+  enqueued_at: 1796203759
+- item_id: Q-WORK-B5-SELFHOST-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:B5-SELFHOST-001:21cd3733ded677bfbdaf47c8ecd554f0d24e04a614e72fda1f12637767f02a1b
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: B5-SELFHOST-001
+    correlation_id: corr-B5-SELFHOST-001
+    vwl_object_id: B5-SELFHOST-001
+  payload_ref: B5-SELFHOST-001
+  status: PENDING
+  enqueued_at: 1796232881
+- item_id: Q-WORK-M0-TELEM-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-TELEM-001:13d0e3a0ef437cb8ae38e243f1549b6ec1a57034d6ce7886ecfab77ee44d248c
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-TELEM-001
+    correlation_id: corr-M0-TELEM-001
+    vwl_object_id: M0-TELEM-001
+  payload_ref: M0-TELEM-001
+  status: PENDING
+  enqueued_at: 1796278588
+- item_id: Q-WORK-M0-CRYPTO-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-CRYPTO-001:0b1c10da95d06d024cf91588afeea3506c3ceff0f899e9c6ae935476ce10fc0a
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-CRYPTO-001
+    correlation_id: corr-M0-CRYPTO-001
+    vwl_object_id: M0-CRYPTO-001
+  payload_ref: M0-CRYPTO-001
+  status: PENDING
+  enqueued_at: 1796284334
+- item_id: Q-WORK-M0-FIX-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-FIX-001:c98e2a88001b67d6196659a3ff17b63286497f19447c794a7191bc0bab81767d
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-FIX-001
+    correlation_id: corr-M0-FIX-001
+    vwl_object_id: M0-FIX-001
+  payload_ref: M0-FIX-001
+  status: PENDING
+  enqueued_at: 1796286209
+- item_id: Q-WORK-M0-DOGFOOD-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-DOGFOOD-001:8f798d2f2a37c03223b4601b6dab73c034246795d9542cd7603d92bceb84a972
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-DOGFOOD-001
+    correlation_id: corr-M0-DOGFOOD-001
+    vwl_object_id: M0-DOGFOOD-001
+  payload_ref: M0-DOGFOOD-001
+  status: PENDING
+  enqueued_at: 1796287354
+- item_id: Q-WORK-M0-EXT-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-EXT-001:808f0c788d387feb4aac6453e75c0838ec62d7e6b9334079c1563d9bd0bd2666
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-EXT-001
+    correlation_id: corr-M0-EXT-001
+    vwl_object_id: M0-EXT-001
+  payload_ref: M0-EXT-001
+  status: PENDING
+  enqueued_at: 1796287845
+- item_id: Q-WORK-M0-AUTO-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-AUTO-001:ce8a42c3c3f89a37acdbabab8ded6c984ea1c500a60d470c15bbb7d0e1e6093f
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-AUTO-001
+    correlation_id: corr-M0-AUTO-001
+    vwl_object_id: M0-AUTO-001
+  payload_ref: M0-AUTO-001
+  status: PENDING
+  enqueued_at: 1796288294
+- item_id: Q-WORK-M0-REG-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-REG-001:691542061eb7a1a3edd47d8ee0ed059dfeb6e2035936c67a02c84ee4b2403b14
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-REG-001
+    correlation_id: corr-M0-REG-001
+    vwl_object_id: M0-REG-001
+  payload_ref: M0-REG-001
+  status: PENDING
+  enqueued_at: 1796289037
+- item_id: Q-WORK-M0-OBS-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-OBS-001:a08c29f20c3bfdfe175af48e9a04b64656f48aa0f308bcad6bc87bffe29b73e1
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-OBS-001
+    correlation_id: corr-M0-OBS-001
+    vwl_object_id: M0-OBS-001
+  payload_ref: M0-OBS-001
+  status: PENDING
+  enqueued_at: 1796292697
+- item_id: Q-WORK-M0-PAGES-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-PAGES-001:b346c1110a19eee7fe10866463085635ec31fcfb84a8239d9560126f0ca847f2
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-PAGES-001
+    correlation_id: corr-M0-PAGES-001
+    vwl_object_id: M0-PAGES-001
+  payload_ref: M0-PAGES-001
+  status: PENDING
+  enqueued_at: 1796294240
+- item_id: Q-WORK-M0-ADV-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-ADV-001:47f52c7e5bc54e6225895035f6525147fbdf202234c12b2bce87720e8fe9f9ad
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-ADV-001
+    correlation_id: corr-M0-ADV-001
+    vwl_object_id: M0-ADV-001
+  payload_ref: M0-ADV-001
+  status: PENDING
+  enqueued_at: 1796295072
+- item_id: Q-WORK-M0-DEMO-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M0-DEMO-001:b6794e38202fc01db8f9dd718fb31064ccc46f2dd8ed5953bc88f6231132861d
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M0-DEMO-001
+    correlation_id: corr-M0-DEMO-001
+    vwl_object_id: M0-DEMO-001
+  payload_ref: M0-DEMO-001
+  status: PENDING
+  enqueued_at: 1796295275
+- item_id: Q-WORK-M1-HARNESS-REFRESH-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M1-HARNESS-REFRESH-001:b4d607a6b1e4ba00e75eb481550f886c43f8a2d04b0779b1fed33346adee73da
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M1-HARNESS-REFRESH-001
+    correlation_id: corr-M1-HARNESS-REFRESH-001
+    vwl_object_id: M1-HARNESS-REFRESH-001
+  payload_ref: M1-HARNESS-REFRESH-001
+  status: PENDING
+  enqueued_at: 1796308538
+- item_id: Q-WORK-M1-HARNESS-COPILOT-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M1-HARNESS-COPILOT-001:8c28f0e38b13bddcad3537c0bbd8d2056b0d5aed81ef0e7ffbec89df566f28e6
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M1-HARNESS-COPILOT-001
+    correlation_id: corr-M1-HARNESS-COPILOT-001
+    vwl_object_id: M1-HARNESS-COPILOT-001
+  payload_ref: M1-HARNESS-COPILOT-001
+  status: PENDING
+  enqueued_at: 1796308538
+- item_id: Q-WORK-M1-HARNESS-CODEX-001
+  queue: WORK_QUEUE
+  object_kind: WORK_UNIT
+  event_dedup_key: spec:admit:M1-HARNESS-CODEX-001:ce3426c09fd53a076352c91e131ef3e4d824ffe42da8bffcef9d038c1be76866
+  provenance:
+    origin_type: INTERNAL_SPEC
+    producer: spec-writer
+    parent_id: M1-HARNESS-CODEX-001
+    correlation_id: corr-M1-HARNESS-CODEX-001
+    vwl_object_id: M1-HARNESS-CODEX-001
+  payload_ref: M1-HARNESS-CODEX-001
+  status: PENDING
+  enqueued_at: 1796308538
+seen_event_keys:
+- spec:admit:B4-CANON-001:00f8c3df3d5cc2374c57c1d5d639181b16c29c0f3c6924e2b793b8f1432d81a8
+- spec:admit:M1-HARNESS-REFRESH-001:b4d607a6b1e4ba00e75eb481550f886c43f8a2d04b0779b1fed33346adee73da
+- spec:admit:M0-ADV-001:47f52c7e5bc54e6225895035f6525147fbdf202234c12b2bce87720e8fe9f9ad
+- spec:admit:B4-INIT-001:7420f60890b5a7614f8b346dee419f320e10cd3d3f05d643c9d0f58620ac914e
+- spec:admit:B4-TRIAGE-001:add553a1ab1e0a2c0b3e242f5484e69eb4278c6e4c217d74dc70bcc6b68e330c
+- spec:admit:M0-DOGFOOD-001:8f798d2f2a37c03223b4601b6dab73c034246795d9542cd7603d92bceb84a972
+- spec:admit:B4-SEM-001:a6f7561026aa7be9d36884942dfa5ea761f0d93e4b71372d3c4aa7e5a95f9a52
+- spec:admit:M0-CRYPTO-001:0b1c10da95d06d024cf91588afeea3506c3ceff0f899e9c6ae935476ce10fc0a
+- spec:admit:B4-COMP-001:750ece1e613fc95ce7f42c83fdfdd36b3df5fd72e17e1a7eccc25eae26784c43
+- spec:admit:M0-DEMO-001:b6794e38202fc01db8f9dd718fb31064ccc46f2dd8ed5953bc88f6231132861d
+- spec:admit:M1-HARNESS-CODEX-001:ce3426c09fd53a076352c91e131ef3e4d824ffe42da8bffcef9d038c1be76866
+- spec:admit:B3-RCPT-001:713bb25a95e44a1b9e949e4cc6bdf9eed6688fb3b303b4fcdbf6ec534b2b888a
+- spec:admit:B3-PLAN-001:1f8d9d4c45460f9639562562bd74c52925f6c0fa4856444d4be4c85a8a8c473d
+- spec:admit:B3-INDEP-001:15bd856b4c959b3e658c3e9cabc8b63ad16d5a8a16b7c985db5a2d95069257e5
+- spec:admit:B5-SELFHOST-001:21cd3733ded677bfbdaf47c8ecd554f0d24e04a614e72fda1f12637767f02a1b
+- spec:admit:M0-OBS-001:a08c29f20c3bfdfe175af48e9a04b64656f48aa0f308bcad6bc87bffe29b73e1
+- spec:admit:B4-ESC-001:e467c03e29d1f89f791cd6b65237bce682cfcfadbef33dec3872087ebf70a922
+- spec:admit:M0-PAGES-001:b346c1110a19eee7fe10866463085635ec31fcfb84a8239d9560126f0ca847f2
+- spec:admit:M0-FIX-001:c98e2a88001b67d6196659a3ff17b63286497f19447c794a7191bc0bab81767d
+- spec:admit:M0-TELEM-001:13d0e3a0ef437cb8ae38e243f1549b6ec1a57034d6ce7886ecfab77ee44d248c
+- spec:admit:M0-REG-001:691542061eb7a1a3edd47d8ee0ed059dfeb6e2035936c67a02c84ee4b2403b14
+- spec:admit:M1-HARNESS-COPILOT-001:8c28f0e38b13bddcad3537c0bbd8d2056b0d5aed81ef0e7ffbec89df566f28e6
+- spec:admit:M0-EXT-001:808f0c788d387feb4aac6453e75c0838ec62d7e6b9334079c1563d9bd0bd2666
+- spec:admit:B4-CHAL-001:0801303658676372f1447227c25093cd32fc132d38f38415887360a98d3e2fef
+- spec:admit:M0-AUTO-001:ce8a42c3c3f89a37acdbabab8ded6c984ea1c500a60d470c15bbb7d0e1e6093f

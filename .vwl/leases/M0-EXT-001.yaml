@@ -1,0 +1,6 @@
+slot_id: M0-EXT-001
+slot_kind: WORK_UNIT
+owner_node_id: developer
+fencing_token: 1
+acquired_at: 1796287845
+released: false
