@@ -1,0 +1,5 @@
+id: M0-SLOTS-001
+objective: Validation obligation slots with atomic per-slot claims and assurance status (#376, v7.4 470-472/479)
+acceptance:
+- cargo test -p vwl-core --test m0_validation_slots_tests
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

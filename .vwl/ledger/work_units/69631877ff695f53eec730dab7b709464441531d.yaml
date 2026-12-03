@@ -1,0 +1,10 @@
+task: M0-KIT-002
+commit: 69631877ff695f53eec730dab7b709464441531d
+base: 9e9ea960449e20e672f204f11e64aa5c75de6d85
+commits:
+- sha: 69631877ff695f53eec730dab7b709464441531d
+  role: unit-test
+  actor: opencode
+candidate: 69631877ff695f53eec730dab7b709464441531d
+spec_digest: d89e339d772abbc12b034bd8f2d56e69bde7e8f7345b897f2f43c5fffed2ef99
+dependency_snapshot: sha256:b05a25d4b3aac8fdadbcd9b3c442519889be76f556f2b19fa708645d6d5dabd1

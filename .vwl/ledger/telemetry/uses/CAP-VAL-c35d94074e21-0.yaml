@@ -1,0 +1,16 @@
+event_id: CAP-VAL-c35d94074e21-0
+execution_id: exec-val-M0-PROJREPO-002
+work_unit_id: M0-PROJREPO-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:b16a1683a5ee0d66155aea8a7399fef5a6509857becc86e2c65490f882f0f6d4
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-core --test m0_project_repo_tests
+args_digest: sha256:97f03b8f259f75ef362f0103a5b3a7e83f9040b4edee29169cd97f821cd8c175
+duration_ms: 16184
+outcome: SUCCEEDED
+recorded_at: 1796335492

@@ -1,0 +1,21 @@
+task: M0-ENTRY-001
+commit: 9cc1b5f112c9dc212e446fcc156718fa101e82d6
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7
+commits:
+- sha: 072003448fdb264dafc267a058d0ccc767db16b5
+  role: unit-test
+  actor: N101
+- sha: 9e9ea960449e20e672f204f11e64aa5c75de6d85
+  role: implementation
+  actor: N101
+- sha: 16702cf14785d6fa3ae452122d3bda95b69b5f9e
+  role: implementation
+  actor: N101
+- sha: c03f929cdac6d52c0c4170a8019650759f943772
+  role: implementation
+  actor: N101
+- sha: 9cc1b5f112c9dc212e446fcc156718fa101e82d6
+  role: implementation
+  actor: N101
+candidate: 9cc1b5f112c9dc212e446fcc156718fa101e82d6
+spec_digest: d8bdff4415387e85cafd14f47ac0c58b4c7db7e3ca009aed55c1b807f0de503a

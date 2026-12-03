@@ -1,0 +1,16 @@
+event_id: CAP-VAL-3bf06174f051-2
+execution_id: exec-val-M0-SAMEHOST-002
+work_unit_id: M0-SAMEHOST-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:c42c99af51d73c0c0bccc71f3314821f2e0911538c478bbfe8c859b818e25b57
+command_class: deterministic
+sanitized_args:
+- vwl verify precommit
+args_digest: sha256:11748005ac870bfc34b23e19b4f2be016a5d567ad73f553682bcdf5af43119e0
+duration_ms: 123505
+outcome: SUCCEEDED
+recorded_at: 1796331076

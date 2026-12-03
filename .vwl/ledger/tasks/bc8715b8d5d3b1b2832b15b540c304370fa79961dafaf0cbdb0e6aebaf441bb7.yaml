@@ -1,0 +1,6 @@
+id: M0-LOOP-001
+objective: 'Harness-first role loop: vwl next/take/finish/validate and /next /dev /validate slash commands'
+acceptance:
+- cargo test -p vwl-cli test_cli_harness_first_role_loop
+- vwl verify precommit
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

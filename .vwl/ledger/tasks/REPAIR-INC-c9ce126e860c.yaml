@@ -1,0 +1,6 @@
+id: REPAIR-INC-c9ce126e860c
+objective: 'Roll-forward repair for incident INC-c9ce126e860c (Root WU: M0-LOOP-001)'
+acceptance:
+- cargo test --workspace
+- vwl verify precommit
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

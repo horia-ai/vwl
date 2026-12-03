@@ -1,0 +1,5 @@
+id: M5-JOBS-001
+objective: Verified Jobs on the same ledger primitives (#371, v7.3 439-442)
+acceptance:
+- cargo test -p vwl-core --test m5_jobs_tests
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

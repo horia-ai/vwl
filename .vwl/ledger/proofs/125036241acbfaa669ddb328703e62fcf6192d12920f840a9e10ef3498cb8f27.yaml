@@ -1,0 +1,11 @@
+subject: 222b3b74839e21ee8750adc7093a1665d31766c4
+type: work
+verdict: pass
+evidence:
+  command: sh scripts/test-install.sh
+  output: |
+    exit=0 timed_out=false duration_ms=589 stdout_sha256=44775b38d46beb6babf77be4e95db9aee46232875829b2c50190b1c694cb6938
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

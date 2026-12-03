@@ -1,0 +1,5 @@
+id: M0-PROFILES-001
+objective: Progressive adoption profiles in setup (#378, v7.4 464/465/480)
+acceptance:
+- cargo test -p vwl-cli test_cli_setup_profiles_start_simple_and_upgrade
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

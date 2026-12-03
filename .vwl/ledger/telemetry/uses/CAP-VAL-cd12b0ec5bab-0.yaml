@@ -1,0 +1,16 @@
+event_id: CAP-VAL-cd12b0ec5bab-0
+execution_id: exec-val-M0-DOCS-002
+work_unit_id: M0-DOCS-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:e740ea5d9a6c9c47cc305b7ae142b1d83a2548234f592e5e31ecaaa094b207fe
+command_class: deterministic
+sanitized_args:
+- test -f docs/GETTING-STARTED.md
+args_digest: sha256:005d4f3f3b19f226139c818c6cdcd5626eb4dea55e9c1256c2361666536b9ac8
+duration_ms: 35
+outcome: SUCCEEDED
+recorded_at: 1796331914

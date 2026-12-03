@@ -1,0 +1,16 @@
+event_id: CAP-VAL-3bf06174f051-0
+execution_id: exec-val-M0-SAMEHOST-002
+work_unit_id: M0-SAMEHOST-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:c42c99af51d73c0c0bccc71f3314821f2e0911538c478bbfe8c859b818e25b57
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-core --test m0_samehost_tests
+args_digest: sha256:41edf5743a967fb44dfe3f757099b83bab5855a7c8a04a58b0b71179a5804484
+duration_ms: 17664
+outcome: SUCCEEDED
+recorded_at: 1796331076

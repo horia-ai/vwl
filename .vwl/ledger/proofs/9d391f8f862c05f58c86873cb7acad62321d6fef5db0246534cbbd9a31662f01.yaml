@@ -1,0 +1,11 @@
+subject: cd12b0ec5bab9e2e1bbcdf8608c915ea502047b7
+type: work
+verdict: pass
+evidence:
+  command: test -f docs/GETTING-STARTED.md
+  output: |
+    exit=0 timed_out=false duration_ms=35 stdout_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

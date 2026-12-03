@@ -1,0 +1,12 @@
+task: M0-SUPPORT-001
+commit: 414c02d14bab1db9ad140db363d36ba66197de0c
+base: 16702cf14785d6fa3ae452122d3bda95b69b5f9e
+commits:
+- sha: c03f929cdac6d52c0c4170a8019650759f943772
+  role: unit-test
+  actor: N101
+- sha: 414c02d14bab1db9ad140db363d36ba66197de0c
+  role: implementation
+  actor: N101
+candidate: 414c02d14bab1db9ad140db363d36ba66197de0c
+spec_digest: 73e3062c32b5e16ab0fbe10624cd88756b83e8d0890ac92817214e18ea34cce9

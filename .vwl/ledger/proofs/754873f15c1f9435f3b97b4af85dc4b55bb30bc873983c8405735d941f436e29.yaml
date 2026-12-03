@@ -1,0 +1,59 @@
+subject: 850dbfb59c0619b4129369773e1acaf26fd158dd
+type: work
+verdict: pass
+evidence:
+  command: cargo test -p vwl-cli test_cli_install_status_capabilities_and_kit_tamper_detection
+  output: |
+    exit=0 timed_out=false duration_ms=26403 stdout_sha256=57e98968b20529ceb344d2db36f11304c55a290bd97416e7e730454ad8f3e593
+    castaway v0.2.4
+       Compiling strum_macros v0.26.4
+       Compiling getrandom v0.2.17
+       Compiling errno v0.3.15
+       Compiling mio v0.8.11
+       Compiling cpufeatures v0.2.17
+       Compiling getrandom v0.4.3
+       Compiling serde_derive v1.0.229
+       Compiling clap_derive v4.6.9
+       Compiling rand_core v0.6.4
+       Compiling signal-hook-registry v1.4.8
+       Compiling rustix v1.1.6
+       Compiling compact_str v0.7.1
+       Compiling crypto-common v0.1.7
+       Compiling password-hash v0.5.0
+       Compiling digest v0.10.7
+       Compiling universal-hash v0.5.1
+       Compiling cipher v0.4.4
+       Compiling poly1305 v0.8.0
+       Compiling aead v0.5.2
+       Compiling parking_lot v0.12.5
+       Compiling curve25519-dalek v4.1.3
+       Compiling signal-hook-mio v0.2.5
+       Compiling chacha20 v0.9.1
+       Compiling blake2 v0.10.6
+       Compiling sha2 v0.10.9
+       Compiling hmac v0.12.1
+       Compiling rand_chacha v0.3.1
+       Compiling chacha20poly1305 v0.10.1
+       Compiling hkdf v0.12.4
+       Compiling crossterm v0.27.0
+       Compiling rand v0.8.8
+       Compiling argon2 v0.5.3
+       Compiling x25519-dalek v2.0.1
+       Compiling strum v0.26.3
+       Compiling tempfile v3.27.0
+       Compiling clap v4.6.10
+       Compiling ratatui v0.26.3
+       Compiling serde v1.0.229
+       Compiling ed25519 v2.2.3
+       Compiling serde_yaml v0.9.34+deprecated
+       Compiling ed25519-dalek v2.2.0
+       Compiling vwl-core v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-16855-1796335579141694000/tree/crates/vwl-core)
+       Compiling vwl-tui v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-16855-1796335579141694000/tree/crates/vwl-tui)
+       Compiling vwl-cli v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-16855-1796335579141694000/tree/crates/vwl-cli)
+        Finished `test` profile [unoptimized + debuginfo] target(s) in 17.21s
+         Running unittests src/main.rs (target/debug/build/vwl-cli/d8a9013e77c59241/out/vwl-d8a9013e77c59241)
+         Running tests/cli_tests.rs (target/debug/build/vwl-cli/57bf0a546a6c8ac2/out/cli_tests-57bf0a546a6c8ac2)
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

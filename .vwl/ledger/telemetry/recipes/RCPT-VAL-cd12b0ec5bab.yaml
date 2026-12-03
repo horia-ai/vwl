@@ -1,0 +1,34 @@
+recipe_id: RCPT-VAL-cd12b0ec5bab
+execution_id: exec-val-M0-DOCS-002
+work_unit_id: M0-DOCS-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+role_plan_digest: unknown
+harness: validator
+provider:
+  requested: validator
+  resolved: UNKNOWN
+model:
+  requested: UNKNOWN
+  resolved: UNKNOWN
+  family: UNKNOWN
+reasoning:
+  resolved_effort: UNKNOWN
+skills:
+- skill_id: bounded-verifier
+  version: 0.1.0
+  content_digest: unknown
+  invocations: 1
+mcps: []
+tools:
+- tool_id: acceptance
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+duration_ms: 35
+input_tokens: unknown
+output_tokens: unknown
+cost: unknown
+confirmed: true
+recorded_at: 1796331914
+recipe_digest: sha256:e740ea5d9a6c9c47cc305b7ae142b1d83a2548234f592e5e31ecaaa094b207fe

@@ -1,0 +1,16 @@
+event_id: CAP-VAL-850dbfb59c06-1
+execution_id: exec-val-M0-KIT-002
+work_unit_id: M0-KIT-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:d2f124ab2b8ba6406cf311e342722e81938d88d6453fe3ba4f56d1dc37182449
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli test_cli_install_status_capabilities_and_kit_tamper_detection
+args_digest: sha256:87e3588aa2a64d712ac3f5fdaff037e7a2ef35967d4806b6aebd44070548df0a
+duration_ms: 26403
+outcome: SUCCEEDED
+recorded_at: 1796335755

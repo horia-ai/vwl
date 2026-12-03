@@ -1,0 +1,11 @@
+subject: a2e72a7b277908f3143a77cb9c97414709b13e86
+type: work
+verdict: pass
+evidence:
+  command: bash scripts/test-sync-remotes.sh
+  output: |
+    exit=0 timed_out=false duration_ms=4131 stdout_sha256=239c4043eee253a78f81a8b63bae86f9714c1ca3e640e76b6ef248119b89ce76
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

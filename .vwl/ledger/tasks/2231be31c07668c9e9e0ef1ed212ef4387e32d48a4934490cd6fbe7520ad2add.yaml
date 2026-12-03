@@ -1,0 +1,5 @@
+id: M5-CHATPLUGIN-001
+objective: VWL Chat plugin and MCP surface (#372, v7.3 443-455)
+acceptance:
+- cargo test -p vwl-core --test m5_chat_plugin_tests
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

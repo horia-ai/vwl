@@ -1,0 +1,5 @@
+id: M0-VARIANTS-001
+objective: Install-and-dogfood matrix script across profiles and harnesses (#383)
+acceptance:
+- sh scripts/install-matrix.sh --quick
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7

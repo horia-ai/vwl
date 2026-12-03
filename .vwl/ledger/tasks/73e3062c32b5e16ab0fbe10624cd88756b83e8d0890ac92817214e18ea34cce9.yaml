@@ -1,0 +1,5 @@
+id: M0-SUPPORT-001
+objective: VWL support destination resolution independent of the customer Project (#386, v7.6 537/538/550/551)
+acceptance:
+- cargo test -p vwl-core --test m0_support_target_tests
+base: 16702cf14785d6fa3ae452122d3bda95b69b5f9e

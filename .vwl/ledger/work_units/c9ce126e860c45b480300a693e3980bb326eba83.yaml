@@ -1,0 +1,9 @@
+task: M0-LOOP-001
+commit: c9ce126e860c45b480300a693e3980bb326eba83
+base: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7
+commits:
+- sha: c9ce126e860c45b480300a693e3980bb326eba83
+  role: unit-test
+  actor: N101
+candidate: c9ce126e860c45b480300a693e3980bb326eba83
+spec_digest: bc8715b8d5d3b1b2832b15b540c304370fa79961dafaf0cbdb0e6aebaf441bb7

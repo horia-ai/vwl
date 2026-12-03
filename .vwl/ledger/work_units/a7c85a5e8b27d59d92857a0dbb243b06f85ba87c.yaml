@@ -1,0 +1,21 @@
+task: M0-SAMEHOST-002
+commit: a7c85a5e8b27d59d92857a0dbb243b06f85ba87c
+base: 0ed533dc0517c60a62654d3852114a76ef780d70
+commits:
+- sha: 3bfd8c876fa4d9fa689a9e77c0dc82996e345e67
+  role: unit-test
+  actor: N101
+- sha: 85adc6b01fdd52f905de396b7e8e933cb4ebbaf7
+  role: implementation
+  actor: N101
+- sha: 3bf06174f051901ca632a27924f9bf4328857bb0
+  role: implementation
+  actor: N101
+- sha: 072003448fdb264dafc267a058d0ccc767db16b5
+  role: implementation
+  actor: N101
+- sha: a7c85a5e8b27d59d92857a0dbb243b06f85ba87c
+  role: implementation
+  actor: N101
+candidate: a7c85a5e8b27d59d92857a0dbb243b06f85ba87c
+spec_digest: 150a1a47aa5e7f2f9806f6eb6262ab576cbef77eeaf735fdc9bfd6741e83653d

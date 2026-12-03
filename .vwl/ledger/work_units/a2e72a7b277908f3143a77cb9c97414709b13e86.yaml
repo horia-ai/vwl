@@ -1,0 +1,9 @@
+task: M0-DIST-004
+commit: a2e72a7b277908f3143a77cb9c97414709b13e86
+base: b27c8c922e585f0843c12ac80b2e924f5351ece2
+commits:
+- sha: a2e72a7b277908f3143a77cb9c97414709b13e86
+  role: unit-test
+  actor: N101
+candidate: a2e72a7b277908f3143a77cb9c97414709b13e86
+spec_digest: 08882a9c811c4a6de9be5284aecf4d10cfca3115cc0e86ee921035fbaf71aa26

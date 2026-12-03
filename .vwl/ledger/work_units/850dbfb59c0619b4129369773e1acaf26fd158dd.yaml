@@ -1,0 +1,36 @@
+task: M0-KIT-002
+commit: 850dbfb59c0619b4129369773e1acaf26fd158dd
+base: 9e9ea960449e20e672f204f11e64aa5c75de6d85
+commits:
+- sha: 16702cf14785d6fa3ae452122d3bda95b69b5f9e
+  role: unit-test
+  actor: N101
+- sha: c03f929cdac6d52c0c4170a8019650759f943772
+  role: implementation
+  actor: N101
+- sha: f3dd8c379d0d89e1d4e506eb86252891b3854bb3
+  role: implementation
+  actor: N101
+- sha: ef83f972c59c2bf0f2952301aabba1aec1a4d76b
+  role: implementation
+  actor: N101
+- sha: fc669bbf678b4ad3bf2f04020a54887e5ebde405
+  role: implementation
+  actor: N101
+- sha: 10fc687b376b3b4e66117544324c7604cc133925
+  role: implementation
+  actor: N101
+- sha: 69631877ff695f53eec730dab7b709464441531d
+  role: implementation
+  actor: N101
+- sha: 6a22241f93db5f74162f36eae200eaf62171f750
+  role: implementation
+  actor: N101
+- sha: 296e063f5cf70e97d5af7ac84fa8976128ba32f6
+  role: implementation
+  actor: N101
+- sha: 850dbfb59c0619b4129369773e1acaf26fd158dd
+  role: implementation
+  actor: N101
+candidate: 850dbfb59c0619b4129369773e1acaf26fd158dd
+spec_digest: d89e339d772abbc12b034bd8f2d56e69bde7e8f7345b897f2f43c5fffed2ef99

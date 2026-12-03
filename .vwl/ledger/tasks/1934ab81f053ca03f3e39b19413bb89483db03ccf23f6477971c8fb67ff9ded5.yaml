@@ -1,0 +1,5 @@
+id: M0-PROJREPO-001
+objective: Resolve customer Project repo identity; remove hardcoded horia-ai/vwl defaults (#389)
+acceptance:
+- cargo test -p vwl-cli test_cli_project_repo_resolution_never_defaults_to_vwl
+base: 16702cf14785d6fa3ae452122d3bda95b69b5f9e

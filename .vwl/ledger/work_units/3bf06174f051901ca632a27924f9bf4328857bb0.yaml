@@ -1,0 +1,10 @@
+task: M0-SAMEHOST-002
+commit: 3bf06174f051901ca632a27924f9bf4328857bb0
+base: 0ed533dc0517c60a62654d3852114a76ef780d70
+commits:
+- sha: 3bf06174f051901ca632a27924f9bf4328857bb0
+  role: unit-test
+  actor: opencode
+candidate: 3bf06174f051901ca632a27924f9bf4328857bb0
+spec_digest: 150a1a47aa5e7f2f9806f6eb6262ab576cbef77eeaf735fdc9bfd6741e83653d
+dependency_snapshot: sha256:c4e1987ab3390d228a3dd0edc6c1c57a46fb6ead352f2de4b0ac4da1d008acee

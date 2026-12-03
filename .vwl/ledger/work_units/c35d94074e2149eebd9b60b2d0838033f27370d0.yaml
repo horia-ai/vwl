@@ -1,0 +1,27 @@
+task: M0-PROJREPO-002
+commit: c35d94074e2149eebd9b60b2d0838033f27370d0
+base: c03f929cdac6d52c0c4170a8019650759f943772
+commits:
+- sha: f3dd8c379d0d89e1d4e506eb86252891b3854bb3
+  role: unit-test
+  actor: N101
+- sha: ef83f972c59c2bf0f2952301aabba1aec1a4d76b
+  role: implementation
+  actor: N101
+- sha: fc669bbf678b4ad3bf2f04020a54887e5ebde405
+  role: implementation
+  actor: N101
+- sha: 10fc687b376b3b4e66117544324c7604cc133925
+  role: implementation
+  actor: N101
+- sha: 1d360da3500233f6a3c377136115d5793e0eff16
+  role: implementation
+  actor: N101
+- sha: 6a22241f93db5f74162f36eae200eaf62171f750
+  role: implementation
+  actor: N101
+- sha: c35d94074e2149eebd9b60b2d0838033f27370d0
+  role: implementation
+  actor: N101
+candidate: c35d94074e2149eebd9b60b2d0838033f27370d0
+spec_digest: e891d7c68eadcb65174b59e94938450f07552a0725a3d1cf737c77bdd29a52c5
