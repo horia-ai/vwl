@@ -1,0 +1,6 @@
+id: M0-DEV-001
+objective: vwl dev must run the agent in the task worktree (PWD), refuse to fabricate a candidate, and put the task in the prompt (#355)
+acceptance:
+- cargo test -p vwl-cli test_cli_dev_runs_agent_in_worktree_and_requires_real_candidate
+- vwl verify precommit
+base: 3a0291529b7ef084fb80159b8b12f19eec4efd5d

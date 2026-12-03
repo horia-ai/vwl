@@ -1,0 +1,6 @@
+id: M6-ADMIN-UX-001
+objective: VWL admin economic UX (#354)
+acceptance:
+- cargo test -p vwl-core --test m6_admin_ux_tests
+- vwl verify precommit
+base: 3a0291529b7ef084fb80159b8b12f19eec4efd5d

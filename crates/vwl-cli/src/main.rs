@@ -6255,8 +6255,14 @@ fn execute_bounded_developer(
         );
         let _ = try_spawn_harness_cli(harness, "developer", &worktree_dir, None, extra_args);
     } else {
-        let dev_prompt =
-            "Implement the requirements in TASK.md following strict TDD. Verify with vwl verify precommit.";
+        let dev_prompt_text = format!(
+            "You are the VWL Developer for task {id}. Work ONLY in this directory ({wt}); it is an isolated git worktree. Objective:\n{objective}\n\nAcceptance commands that must pass: {acceptance}\n\nFull bounded context is in {wt}/TASK.md. Follow strict TDD (failing test first), keep clippy/fmt clean, commit your work to this worktree's branch with git, and run `vwl verify precommit` before finishing. If you cannot make progress, say why.",
+            id = task.id,
+            wt = worktree_dir.display(),
+            objective = task.objective,
+            acceptance = task.acceptance.join(" ; "),
+        );
+        let dev_prompt = dev_prompt_text.as_str();
         let _ = try_spawn_harness_cli(
             harness,
             "developer",
@@ -6327,23 +6333,24 @@ fn execute_bounded_developer(
         .current_dir(&worktree_dir)
         .output();
 
-    let candidate_commit = if let Ok(out) = head_output {
-        let rev = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        if !rev.is_empty() && rev != task.base {
+    let candidate_commit = match head_output {
+        Ok(out) => {
+            let rev = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if rev.is_empty() || rev == task.base {
+                return Err(VwlError::VerificationFailed(format!(
+                    "NO_CANDIDATE: the agent produced no commit for task '{}' (worktree HEAD is still the base {}); no WorkUnit was created",
+                    task.id,
+                    task.base.chars().take(12).collect::<String>()
+                )));
+            }
             rev
-        } else {
-            format!(
-                "cand_{}_{}",
-                task.id.to_lowercase().replace('-', "_"),
-                task.base.chars().take(8).collect::<String>()
-            )
         }
-    } else {
-        format!(
-            "cand_{}_{}",
-            task.id.to_lowercase().replace('-', "_"),
-            task.base.chars().take(8).collect::<String>()
-        )
+        Err(e) => {
+            return Err(VwlError::GitCommandFailed(format!(
+                "cannot read worktree HEAD for '{}': {e}",
+                task.id
+            )))
+        }
     };
 
     let mut commits = Vec::new();
@@ -8482,6 +8489,9 @@ fn try_spawn_harness_cli(
     for (k, v) in &plan.env_set {
         cmd.env(k, v);
     }
+    // current_dir() does not update $PWD; harnesses (node) resolve their project from the inherited
+    // PWD, which would silently put the agent in the main checkout instead of the task worktree.
+    cmd.env("PWD", work_dir);
     // A validator must never change the candidate it is judging.
     let guard = if plan.role == "validator" {
         vwl_core::TreeStabilityGuard::capture(work_dir).ok()

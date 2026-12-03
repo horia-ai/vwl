@@ -2,6 +2,22 @@ use std::fs;
 use std::process::Command;
 use tempfile::tempdir;
 
+/// A fake `gemini` harness that makes a real commit in its working directory, so the developer worker
+/// path has a genuine candidate (VWL no longer fabricates one when an agent produces nothing).
+fn fake_committing_harness(dir: &std::path::Path) -> String {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = dir.join("fake-harness-bin");
+    fs::create_dir_all(&bin).unwrap();
+    let script = bin.join("gemini");
+    fs::write(
+        &script,
+        "#!/usr/bin/env python3\nimport subprocess\nopen('agent-output.txt','w').write('x\\n')\nsubprocess.run(['git','add','agent-output.txt'],check=True)\nsubprocess.run(['git','-c','user.email=a@b','-c','user.name=n','commit','-qm','agent work'],check=True)\n",
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+    format!("{}:{}", bin.display(), std::env::var("PATH").unwrap())
+}
+
 #[test]
 fn test_cli_help_flag() {
     let output = Command::new(env!("CARGO_BIN_EXE_vwl"))
@@ -366,6 +382,7 @@ base: "{}"
     // 3. Execute vwl worker run --max-tasks 1
     let run_output = Command::new(env!("CARGO_BIN_EXE_vwl"))
         .args(["worker", "run", "--harness", "gemini", "--max-tasks", "1"])
+        .env("PATH", fake_committing_harness(temp.path()))
         .current_dir(temp.path())
         .output()
         .expect("vwl worker run");
@@ -1117,6 +1134,7 @@ base: "{}"
     // 2. Developer Node: Bounded Execution (WU-G0-010)
     let dev_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
         .args(["worker", "developer", "T-SPEC-CLI-1", "--harness", "gemini"])
+        .env("PATH", fake_committing_harness(temp.path()))
         .current_dir(temp.path())
         .output()
         .unwrap();
@@ -1126,10 +1144,12 @@ base: "{}"
     assert!(dev_str.contains("Candidate WorkUnit produced"));
 
     // 3. Verifier Node: Independent Verification Factory Gate (WU-G0-011)
-    let prefix = format!(
-        "cand_t_spec_cli_1_{}",
-        head_sha.chars().take(8).collect::<String>()
-    );
+    let prefix = dev_str
+        .lines()
+        .find_map(|l| l.split("Candidate WorkUnit produced:").nth(1))
+        .map(|s| s.trim().to_string())
+        .expect("real candidate sha from the developer worker");
+    assert_eq!(prefix.len(), 40, "{prefix}");
     let val_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
         .args(["worker", "verifier", &prefix, "--harness", "gemini"])
         .current_dir(temp.path())
@@ -1182,6 +1202,7 @@ base: "{}"
     // Run as role: developer
     let run_dev = Command::new(env!("CARGO_BIN_EXE_vwl"))
         .args(["worker", "run", "--role", "developer", "--max-tasks", "1"])
+        .env("PATH", fake_committing_harness(temp.path()))
         .current_dir(temp.path())
         .output()
         .unwrap();
@@ -4389,4 +4410,147 @@ fn test_cli_ops_catalog_and_friendly_errors() {
         detailed_stderr.contains("LedgerError("),
         "technical details should be shown when VWL_DETAILS=1: {detailed_stderr}"
     );
+}
+
+#[test]
+fn test_cli_dev_runs_agent_in_worktree_and_requires_real_candidate() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempdir().unwrap();
+    let repo = temp.path().join("proj");
+    let bin = temp.path().join("bin");
+    fs::create_dir_all(&repo).unwrap();
+    fs::create_dir_all(&bin).unwrap();
+    // A non-shell fake harness: shells re-derive PWD, real harnesses (node) trust the inherited env.
+    let dump = temp.path().join("dump.json");
+    let fake = bin.join("opencode");
+    fs::write(
+        &fake,
+        r#"#!/usr/bin/env python3
+import json, os, subprocess, sys
+json.dump({"env_pwd": os.environ.get("PWD"), "cwd": os.getcwd(), "argv": sys.argv[1:]}, open(os.environ["VWL_TEST_DUMP"], "w"))
+if os.environ.get("FAKE_COMMIT") == "1":
+    open("feature.txt", "w").write("done\n")
+    subprocess.run(["git", "add", "feature.txt"], check=True)
+    subprocess.run(["git", "-c", "user.email=a@b", "-c", "user.name=n", "commit", "-qm", "feature"], check=True)
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let g = |args: &[&str]| {
+        assert!(Command::new("git")
+            .args(args)
+            .current_dir(&repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .status()
+            .unwrap()
+            .success());
+    };
+    g(&["init", "-q", "-b", "main"]);
+    g(&["config", "user.email", "t@example.com"]);
+    g(&["config", "user.name", "t"]);
+    fs::write(repo.join("a.txt"), "x").unwrap();
+    g(&["add", "."]);
+    g(&["commit", "-q", "-m", "i"]);
+
+    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+    let run = |args: &[&str], commit: bool| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_vwl"));
+        c.args(args)
+            .current_dir(&repo)
+            .env("PATH", &path)
+            .env("VWL_HOME", "off")
+            .env("VWL_TEST_DUMP", &dump)
+            // The parent shell's PWD is the repo; the agent must still land in the worktree.
+            .env("PWD", &repo);
+        if commit {
+            c.env("FAKE_COMMIT", "1");
+        }
+        c.output().unwrap()
+    };
+    assert!(run(&["init", "--no-hooks", "--harness", "opencode"], false)
+        .status
+        .success());
+    assert!(run(
+        &[
+            "spec",
+            "new",
+            "--id",
+            "T-1",
+            "--objective",
+            "do the thing carefully",
+            "-a",
+            "true"
+        ],
+        false
+    )
+    .status
+    .success());
+    assert!(run(
+        &[
+            "spec",
+            "new",
+            "--id",
+            "T-2",
+            "--objective",
+            "second thing",
+            "-a",
+            "true"
+        ],
+        false
+    )
+    .status
+    .success());
+
+    // 1. An agent that produces no commit must NOT yield a (fabricated) candidate.
+    let out = run(&["dev", "--task", "T-1", "--harness", "opencode"], false);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "{stdout}{stderr}");
+    assert!(stderr.contains("NO_CANDIDATE"), "{stdout}{stderr}");
+    assert!(!stdout.contains("Candidate WorkUnit produced"), "{stdout}");
+
+    // 2. The agent ran inside the task worktree (env PWD and real cwd) and got the task in its prompt.
+    let seen: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&dump).unwrap()).unwrap();
+    let wt = repo.join(".vwl/worktrees/T-1").canonicalize().unwrap();
+    let canon = |p: &str| std::path::PathBuf::from(p).canonicalize().unwrap();
+    assert_eq!(
+        canon(seen["env_pwd"].as_str().unwrap()),
+        wt,
+        "PWD leaked from parent: {seen}"
+    );
+    assert_eq!(canon(seen["cwd"].as_str().unwrap()), wt);
+    let prompt = seen["argv"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        prompt.contains("T-1") && prompt.contains("do the thing carefully"),
+        "{prompt}"
+    );
+    assert!(
+        prompt.contains("TASK.md") && prompt.contains(wt.to_str().unwrap()),
+        "{prompt}"
+    );
+
+    // 3. A real commit by the agent becomes the candidate.
+    let ok = run(&["dev", "--task", "T-2", "--harness", "opencode"], true);
+    let out = String::from_utf8_lossy(&ok.stdout);
+    assert!(
+        ok.status.success(),
+        "{out}{}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
+    let line = out
+        .lines()
+        .find(|l| l.contains("Candidate WorkUnit produced:"))
+        .expect("candidate line");
+    let sha = line.rsplit(':').next().unwrap().trim();
+    assert_eq!(sha.len(), 40, "{line}");
+    assert!(sha.chars().all(|c| c.is_ascii_hexdigit()));
 }

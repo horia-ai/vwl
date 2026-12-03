@@ -1,0 +1,6 @@
+id: M0-OPS-001
+objective: 'Operation catalog and friendly failures (#352, v7.2 416/427): vwl ops list --json and plain-language errors with --details'
+acceptance:
+- cargo test -p vwl-cli test_cli_ops_catalog_and_friendly_errors
+- vwl verify precommit
+base: 3a0291529b7ef084fb80159b8b12f19eec4efd5d
