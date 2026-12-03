@@ -393,6 +393,72 @@ enum Commands {
         cmd: RegressionCommands,
     },
 
+    /// Query customer ledger projections (overview, wu, ex, issue, commit, regression, project, timeline, tree)
+    Ledger {
+        /// Target view or object ID (e.g. WU-918, EX-1201, GH-81, project, timeline, tree, or wu/commit + id)
+        #[arg(default_value = "overview")]
+        target: String,
+        /// Optional second ID argument (e.g. `vwl ledger wu WU-918`, `vwl ledger commit HEAD`)
+        id: Option<String>,
+        /// Customer role (org-owner|org-admin|project-admin|project-auditor|node-operator|node|vendor-support)
+        #[arg(long, default_value = "project-admin")]
+        role: String,
+        /// Acting principal ID
+        #[arg(long, default_value = "local-maintainer")]
+        actor: String,
+        /// Assigned Node ID(s) when inspecting as node or node-operator
+        #[arg(long = "node-id")]
+        assigned_nodes: Vec<String>,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Read-only audit projection of repository WorkUnits, Decisions, Receipts, and Cold RoleWorkLedgers
+    Audit {
+        #[arg(long, default_value = "project-auditor")]
+        role: String,
+        #[arg(long, default_value = "local-auditor")]
+        actor: String,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Explain WHY a commit became canonical from the authenticated causal graph
+    Why {
+        commit: String,
+        #[arg(long, default_value = "project-admin")]
+        role: String,
+        #[arg(long, default_value = "local-maintainer")]
+        actor: String,
+        #[arg(long)]
+        json: bool,
+    },
+
+    /// Generate sanitized, customer-approved zero-backend causal-slice support bundle
+    Support {
+        /// Target object ID (WU-*, EX-*, R-*, GH-*, commit SHA, or project)
+        object: String,
+        /// Disclosure level: diagnostic | evidence | source
+        #[arg(long, default_value = "evidence")]
+        level: String,
+        /// Explicit source files to include (only honored with --level source)
+        #[arg(long = "source")]
+        sources: Vec<String>,
+        /// Customer role (must carry SupportExport)
+        #[arg(long, default_value = "project-admin")]
+        role: String,
+        /// Explicit customer approval required before writing the bundle file
+        #[arg(long)]
+        approve: bool,
+        /// Custom output file path for approved export
+        #[arg(long)]
+        output: Option<String>,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+
     /// Manage local economic state machine, WORK balances, and budget reservation (Gate 5)
     Economics {
         #[command(subcommand)]
@@ -4081,6 +4147,200 @@ fn main() -> Result<()> {
                 }
             }
         },
+
+        Commands::Ledger {
+            target,
+            id,
+            role,
+            actor,
+            assigned_nodes,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let parsed_role = vwl_core::CustomerRole::parse(&role)?;
+            let principal = vwl_core::CustomerPrincipal {
+                actor_id: actor,
+                role: parsed_role,
+                assigned_node_ids: assigned_nodes,
+            };
+            let ledger_target = match (target.to_ascii_lowercase().as_str(), id) {
+                ("overview" | "all", _) => vwl_core::LedgerTarget::Overview,
+                ("project", _) => vwl_core::LedgerTarget::Project,
+                ("timeline", _) => vwl_core::LedgerTarget::Timeline,
+                ("tree", _) => vwl_core::LedgerTarget::Tree,
+                ("audit", _) => vwl_core::LedgerTarget::Audit,
+                ("wu", Some(v)) => vwl_core::LedgerTarget::WorkUnit(v),
+                ("ex", Some(v)) => vwl_core::LedgerTarget::Execution(v),
+                ("issue", Some(v)) => vwl_core::LedgerTarget::Issue(v),
+                ("commit", Some(v)) => vwl_core::LedgerTarget::Commit(v),
+                ("regression", Some(v)) => vwl_core::LedgerTarget::Regression(v),
+                (_, None) => {
+                    let upper = target.to_ascii_uppercase();
+                    if upper.starts_with("EX-") {
+                        vwl_core::LedgerTarget::Execution(target)
+                    } else if upper.starts_with("R-") {
+                        vwl_core::LedgerTarget::Regression(target)
+                    } else if upper.starts_with("GH-") {
+                        vwl_core::LedgerTarget::Issue(target)
+                    } else if target.len() >= 7 && target.chars().all(|c| c.is_ascii_hexdigit()) {
+                        vwl_core::LedgerTarget::Commit(target)
+                    } else {
+                        vwl_core::LedgerTarget::WorkUnit(target)
+                    }
+                }
+                (_, Some(v)) => vwl_core::LedgerTarget::WorkUnit(v),
+            };
+            let proj = vwl_core::LedgerProjector::project(&repo_root, &principal, &ledger_target)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&proj).unwrap());
+            } else {
+                println!("=== [VWL CUSTOMER LEDGER VIEW: {}] ===", proj.target);
+                println!("  Canonical Head: {}", proj.canonical_head);
+                println!("  WorkUnits:      {}", proj.work_units.len());
+                println!("  Executions:     {}", proj.executions.len());
+                println!("  Regressions:    {}", proj.regressions.len());
+                println!("  Parity Digest:  {}", proj.parity_digest);
+                for w in &proj.work_units {
+                    println!(
+                        "  - {} [{}] cand={} (pass={}, fail={})",
+                        w.work_unit_id,
+                        w.decision_outcome,
+                        &w.candidate_commit[..8.min(w.candidate_commit.len())],
+                        w.passing_proofs,
+                        w.failing_proofs
+                    );
+                }
+            }
+        }
+
+        Commands::Audit { role, actor, json } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let principal = vwl_core::CustomerPrincipal {
+                actor_id: actor,
+                role: vwl_core::CustomerRole::parse(&role)?,
+                assigned_node_ids: Vec::new(),
+            };
+            let proj = vwl_core::LedgerProjector::project(
+                &repo_root,
+                &principal,
+                &vwl_core::LedgerTarget::Audit,
+            )?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&proj).unwrap());
+            } else if let Some(a) = &proj.audit_summary {
+                println!("=== [VWL AUDIT PROJECTION] ===");
+                println!(
+                    "  Tasks={} WorkUnits={} Confirmed={} Rejected={} Proofs={} Execs={}",
+                    a.total_tasks,
+                    a.total_work_units,
+                    a.confirmed_decisions,
+                    a.rejected_decisions,
+                    a.proof_count,
+                    a.execution_count
+                );
+                println!(
+                    "  ColdRoleLedgers={} ActiveRoleLedgers={} CausalLinks={} Segments={} Recipes={}",
+                    a.archived_role_ledgers,
+                    a.active_role_ledgers,
+                    a.causal_links,
+                    a.runtime_segments,
+                    a.telemetry_recipes
+                );
+                println!("  Parity Digest: {}", proj.parity_digest);
+            }
+        }
+
+        Commands::Why {
+            commit,
+            role,
+            actor,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let principal = vwl_core::CustomerPrincipal {
+                actor_id: actor,
+                role: vwl_core::CustomerRole::parse(&role)?,
+                assigned_node_ids: Vec::new(),
+            };
+            let proj = vwl_core::LedgerProjector::project(
+                &repo_root,
+                &principal,
+                &vwl_core::LedgerTarget::Commit(commit),
+            )?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&proj).unwrap());
+            } else if let Some(w) = &proj.why {
+                println!("=== [VWL /why: {}] ===", w.commit_sha);
+                println!("  {}", w.summary);
+                println!("  Parent: {}", w.parent_commit);
+                for d in &w.decisions {
+                    println!("  - Decision: {}", d);
+                }
+                for p in &w.proof_summaries {
+                    println!("  - Proofs:   {}", p);
+                }
+                println!("  Parity Digest: {}", proj.parity_digest);
+            }
+        }
+
+        Commands::Support {
+            object,
+            level,
+            sources,
+            role,
+            approve,
+            output,
+            json,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let principal = vwl_core::CustomerPrincipal {
+                actor_id: "customer-support-requester".to_string(),
+                role: vwl_core::CustomerRole::parse(&role)?,
+                assigned_node_ids: Vec::new(),
+            };
+            let parsed_level = vwl_core::SupportLevel::parse(&level)?;
+            let scope = vwl_core::SupportScope::parse(&object);
+            let preview = vwl_core::SupportBundler::preview(
+                &repo_root,
+                &principal,
+                scope,
+                parsed_level,
+                &sources,
+                get_now_secs(),
+            )?;
+            let exported_path = if approve {
+                Some(vwl_core::SupportBundler::export(
+                    &repo_root,
+                    &preview,
+                    true,
+                    output.as_deref().map(std::path::Path::new),
+                )?)
+            } else {
+                None
+            };
+            if json {
+                let payload = serde_json::json!({
+                    "preview": preview,
+                    "exported_path": exported_path,
+                });
+                println!("{}", serde_json::to_string_pretty(&payload).unwrap());
+            } else {
+                println!(
+                    "=== [VWL SUPPORT BUNDLE PREVIEW: {}] ===",
+                    preview.bundle_id
+                );
+                println!("  Scope:          {}", preview.scope_label);
+                println!("  Level:          {:?}", preview.level);
+                println!("  Sections:       {:?}", preview.included_sections);
+                println!("  Causal Objects: {:?}", preview.causal_object_ids);
+                println!("  Secrets Redacted: {}", preview.redacted_secret_count);
+                if let Some(p) = exported_path {
+                    println!("  Exported Bundle: {}", p.display());
+                } else {
+                    println!("  Preview Only: pass --approve to export sanitized bundle");
+                }
+            }
+        }
 
         Commands::Economics { cmd } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;

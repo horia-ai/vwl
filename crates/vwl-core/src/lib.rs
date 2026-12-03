@@ -18,6 +18,7 @@ pub mod incident;
 pub mod independent_verifier;
 pub mod ledger;
 pub mod market;
+pub mod observability;
 pub mod proof;
 pub mod protocol_profile;
 pub mod provenance;
@@ -100,6 +101,12 @@ pub use independent_verifier::{
 };
 pub use ledger::LocalLedger;
 pub use market::{Offer, ProjectManifest, Role};
+pub use observability::{
+    AuditSummary, CustomerCapability, CustomerLedgerProjection, CustomerPrincipal, CustomerRole,
+    ExecutionView, LedgerProjector, LedgerTarget, SourceSnippet, SupportBundle,
+    SupportBundlePreview, SupportBundler, SupportLevel, SupportScope, TraceStage, WhyExplanation,
+    WorkUnitView,
+};
 pub use proof::{
     Proof, ProofEvidence, ProofPremises, ProofType, Verdict, VerificationPlane, VisibilityProfile,
 };

@@ -3130,3 +3130,106 @@ fn test_cli_regression_analyze() {
     assert!(list_out.status.success());
     assert!(String::from_utf8_lossy(&list_out.stdout).contains("R-CLI-1"));
 }
+
+#[test]
+fn test_cli_ledger_why_and_support() {
+    let temp = tempdir().unwrap();
+    let run_git = |args: &[&str]| -> String {
+        let mut cmd = Command::new("git");
+        cmd.args(args).current_dir(temp.path());
+        for v in [
+            "GIT_DIR",
+            "GIT_INDEX_FILE",
+            "GIT_WORK_TREE",
+            "GIT_COMMON_DIR",
+        ] {
+            cmd.env_remove(v);
+        }
+        String::from_utf8_lossy(&cmd.output().unwrap().stdout)
+            .trim()
+            .to_string()
+    };
+    run_git(&["init", "-b", "main"]);
+    run_git(&["config", "user.email", "obs@vwl.local"]);
+    run_git(&["config", "user.name", "VWL Obs"]);
+    fs::write(temp.path().join("README.md"), "# Obs\n").unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "init"]);
+    let head = run_git(&["rev-parse", "HEAD"]);
+
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-hooks", "--org", "horia-ai"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "WU-CLI-OBS",
+            "--objective",
+            "CLI observability check",
+            "-a",
+            "echo ok",
+            "--base",
+            &head,
+            "--admit",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let ledger_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["ledger", "WU-CLI-OBS", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(ledger_out.status.success());
+    let l_str = String::from_utf8_lossy(&ledger_out.stdout);
+    assert!(l_str.contains("WU-CLI-OBS"));
+    assert!(l_str.contains("parity_digest"));
+
+    let audit_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["audit", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(audit_out.status.success());
+    assert!(String::from_utf8_lossy(&audit_out.stdout).contains("audit_summary"));
+
+    let why_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["why", &head, "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(why_out.status.success());
+    assert!(String::from_utf8_lossy(&why_out.stdout).contains("Git=what, VWL=why"));
+
+    let support_preview = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["support", "WU-CLI-OBS", "--level", "evidence", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(support_preview.status.success());
+    let sup_json = String::from_utf8_lossy(&support_preview.stdout);
+    assert!(sup_json.contains("CAUSAL_EVIDENCE_SLICE"));
+    assert!(sup_json.contains("\"exported_path\": null"));
+
+    let support_export = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "support",
+            "WU-CLI-OBS",
+            "--level",
+            "evidence",
+            "--approve",
+            "--json",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(support_export.status.success());
+    assert!(String::from_utf8_lossy(&support_export.stdout).contains(".vwl/support_bundles/SUP-"));
+}
