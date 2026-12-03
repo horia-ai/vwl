@@ -6,6 +6,7 @@ use crate::escalation::EscalationStore;
 use crate::factory::GatesManifest;
 use crate::git::GitInspector;
 use crate::host_provenance::HostProvenance;
+use crate::project_repo::ProjectRepo;
 use crate::protocol_profile::{NodeProtocolCapabilities, ProtocolProfile};
 use crate::provenance::HarnessCapabilityMatrix;
 use crate::queues::{QueueKind, TypedQueueStore};
@@ -201,14 +202,7 @@ impl InitPipeline {
             m
         };
 
-        let project_yaml = vwl_dir.join("project.yaml");
-        if !project_yaml.exists() {
-            let content = format!(
-                "name: \"{}\"\nrepository: \"\"\ndescription: \"VWL Decentralized Project\"\ntopics: [\"vwl-project\"]\nroles: []\n",
-                manifest.project
-            );
-            fs::write(project_yaml, content)?;
-        }
+        let _ = ProjectRepo::ensure_project_yaml_repository(repo_root, Some(&manifest.project))?;
 
         if opts.install_hooks {
             let _ = GitInspector::install_precommit_hook(repo_root);

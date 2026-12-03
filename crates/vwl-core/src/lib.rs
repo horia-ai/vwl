@@ -28,6 +28,7 @@ pub mod ledger;
 pub mod market;
 pub mod observability;
 pub mod pages;
+pub mod project_repo;
 pub mod proof;
 pub mod protocol_profile;
 pub mod provenance;
@@ -130,6 +131,7 @@ pub use pages::{
     PagesBridge, PagesConfig, PagesInstallOptions, PagesInstallResult, PagesInstaller,
     PagesManifest, RepoPagesProjection, VWL_PAGES_TEMPLATE_VERSION,
 };
+pub use project_repo::{parse_remote_url, ProjectRepo, ProjectRepoResolution, ProjectRepoSource};
 pub use proof::{
     Proof, ProofEvidence, ProofPremises, ProofType, Verdict, VerificationPlane, VisibilityProfile,
 };

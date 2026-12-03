@@ -2,6 +2,7 @@ use crate::decision::{Decision, DecisionOutcome};
 use crate::error::{Result, VwlError};
 use crate::git::GitInspector;
 use crate::ledger::LocalLedger;
+use crate::project_repo::ProjectRepo;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -139,9 +140,11 @@ impl ProjectLedgerReport {
             milestone_budgets,
         };
 
+        let resolved_repo = ProjectRepo::resolve(repo_root, None).unwrap_or_default();
+
         let contracts = vec![ContractEngagementInfo {
             engagement_id: "eng_gate0_bootstrap".to_string(),
-            project_id: "horia-ai/vwl".to_string(),
+            project_id: resolved_repo.clone(),
             milestone_id: "Gate 0 — Minimum Falsifiable VWL".to_string(),
             contributor_id: "atrifan".to_string(),
             role: "Protocol Architect".to_string(),
@@ -153,7 +156,7 @@ impl ProjectLedgerReport {
         }];
 
         Ok(Self {
-            repo_name: "horia-ai/vwl".to_string(),
+            repo_name: resolved_repo,
             canonical_head: repo_info.canonical_base.unwrap_or(repo_info.head_sha),
             total_tasks: tasks.len(),
             total_work_units: confirmed_count + rejected_count,
