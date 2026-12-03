@@ -25,6 +25,16 @@ scripts/sync-remotes.sh                # push content to the repo that is behind
 ```
 Rules: same tree = in sync; one side has no unique content = the other side's content is pushed to it; both have unique content = `DIVERGED`, refused (merge by hand, test, run again). So a PR merged on Adobe reaches `horia-ai/vwl` as a fast-forward when possible, and nothing is silently overwritten. The only intended differences are the `scripts/distributions.json` consumers: npm package name/registry and the `/report` target. Issues, labels and PR discussions stay per repo.
 
+## Issues, labels, milestones in both repos
+Planning lives in `horia-ai/vwl` (source of truth). The Adobe repo gets a one-way mirror of labels, milestones and **open** issues:
+```bash
+zsh -l                                              # DST token = your Adobe GH_TOKEN; SRC token = the PAT in the origin URL
+python3 scripts/sync-github-meta.py                 # dry run (counts only)
+python3 scripts/sync-github-meta.py --apply         # create what is missing; close mirrored issues whose source closed
+```
+It keeps `.vwl/mirror/adobe-issues.json` (source number -> Adobe number), never creates an issue twice, never touches issues that exist only on Adobe (e.g. `/report` feedback filed by Adobe users), and appends a footer `Mirrored from horia-ai/vwl#N`. Numbers written inside a mirrored body still refer to `horia-ai/vwl`. Re-run it after creating issues in the source repo.
+IaC (`vwl gh plan|apply --repo <owner/repo> --live`): safe parts (the `vwl:*` labels) apply to both repos. The `VWL Verification Gates` ruleset is intentionally NOT applied to the Adobe repo: its required checks do not exist there and would block merges; Adobe's org ruleset ("Branch Protection - Adobe Source Code Standard") already protects `main`.
+
 ## Publish (maintainers, from your own machine, never from CI secrets in the repo)
 ```bash
 scripts/publish-dist.sh internal --version 0.1.0-adobe.1 --dry-run   # build, verify, stage, pack; prints the plan, publishes nothing
