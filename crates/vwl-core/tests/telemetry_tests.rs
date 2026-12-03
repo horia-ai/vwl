@@ -232,4 +232,167 @@ fn test_telemetry_projector_zero_backend_metrics_and_association_not_causation()
     assert_eq!(node_filtered.len(), 1);
     assert_eq!(node_filtered[0].unknown_cost_count, 1);
     assert_eq!(node_filtered[0].unknown_token_count, 1);
+
+    // 1. Assert exact numeric accumulation across recipes & uses (kills +=/*=/-= and observe_use mutants)
+    let skill_filtered = TelemetryProjector::filter(
+        temp.path(),
+        TelemetryScope::Skill,
+        Some("tdd-mutation-testing"),
+    )
+    .unwrap();
+    assert_eq!(skill_filtered.len(), 1);
+    assert_eq!(skill_filtered[0].recipes_count, 2);
+    assert_eq!(skill_filtered[0].invocations, 3); // 1 from RCPT-A + 1 from RCPT-B + 1 CAP-SKILL-1
+    assert_eq!(skill_filtered[0].confirmed_count, 2);
+    assert_eq!(skill_filtered[0].failed_count, 0);
+    assert_eq!(skill_filtered[0].total_duration_ms, 1450 * 2 + 120);
+    assert_eq!(skill_filtered[0].known_cost_micros, 15_000);
+    assert_eq!(skill_filtered[0].unknown_cost_count, 1);
+    assert_eq!(skill_filtered[0].unknown_token_count, 1);
+
+    // Failed recipe + failed CapabilityUse accumulation
+    store
+        .save_recipe(&sample_recipe(
+            "RCPT-C",
+            "exec-c",
+            "WU-12",
+            "node-dev-1",
+            CostValue::UsdMicros(5_000),
+            TelemetryValue::Known(10),
+            TelemetryValue::Known(20),
+        ))
+        .unwrap();
+    let mut failed_recipe = sample_recipe(
+        "RCPT-D",
+        "exec-d",
+        "WU-13",
+        "node-dev-1",
+        CostValue::UsdMicros(2_000),
+        TelemetryValue::Known(15),
+        TelemetryValue::Known(25),
+    );
+    failed_recipe.confirmed = Some(false);
+    failed_recipe.recipe_digest = failed_recipe.compute_digest();
+    store.save_recipe(&failed_recipe).unwrap();
+
+    let cap_fail = CapabilityUse::new_redacted(
+        "CAP-SKILL-FAIL",
+        "exec-d",
+        "WU-13",
+        "node-dev-1",
+        "vwl.developer/v1",
+        CapabilityKind::Skill,
+        "tdd-mutation-testing",
+        "1.0.0",
+        "sha256:skill-tdd",
+        None,
+        &["check-fail".to_string()],
+        80,
+        CapabilityOutcome::Failed,
+        1_735_000_250,
+    )
+    .unwrap();
+    store.record_use(&cap_fail).unwrap();
+
+    let skill_after = TelemetryProjector::filter(
+        temp.path(),
+        TelemetryScope::Skill,
+        Some("tdd-mutation-testing"),
+    )
+    .unwrap();
+    assert_eq!(skill_after[0].failed_count, 2); // 1 failed recipe + 1 failed use
+    assert_eq!(skill_after[0].invocations, 6);
+    assert_eq!(skill_after[0].known_cost_micros, 22_000);
+
+    let node1_after =
+        TelemetryProjector::filter(temp.path(), TelemetryScope::Node, Some("node-dev-1")).unwrap();
+    assert_eq!(node1_after[0].confirmed_count, 2);
+    assert_eq!(node1_after[0].failed_count, 1);
+    assert_eq!(node1_after[0].known_cost_micros, 22_000);
+}
+
+#[test]
+fn test_telemetry_validation_deserialization_and_secret_rejection_edges() {
+    let temp = tempdir().unwrap();
+    let store = TelemetryStore::new(temp.path());
+
+    // CostValue::is_unknown & TelemetryValue roundtrip + invalid values
+    assert!(CostValue::Unknown.is_unknown());
+    assert!(!CostValue::UsdMicros(100).is_unknown());
+    assert!(serde_json::from_str::<CostValue>("\"unknown\"")
+        .unwrap()
+        .is_unknown());
+    assert_eq!(
+        serde_json::from_str::<CostValue>("500").unwrap(),
+        CostValue::UsdMicros(500)
+    );
+    assert!(serde_json::from_str::<CostValue>("-1").is_err());
+    assert!(serde_json::from_str::<CostValue>("\"invalid\"").is_err());
+    assert!(serde_json::from_str::<TelemetryValue>("\"unknown\"")
+        .unwrap()
+        .is_unknown());
+    assert!(serde_json::from_str::<TelemetryValue>("-5").is_err());
+    assert!(serde_json::from_str::<TelemetryValue>("\"bad\"").is_err());
+
+    // CapabilityUse::new_redacted rejects empty identifiers individually
+    for case in [
+        ("", "e", "w", "n", "c"),
+        ("id", "", "w", "n", "c"),
+        ("id", "e", "", "n", "c"),
+        ("id", "e", "w", "", "c"),
+        ("id", "e", "w", "n", ""),
+    ] {
+        assert!(CapabilityUse::new_redacted(
+            case.0,
+            case.1,
+            case.2,
+            case.3,
+            "vwl.developer/v1",
+            CapabilityKind::Tool,
+            case.4,
+            "1.0",
+            "sha256:t",
+            None,
+            &[],
+            1,
+            CapabilityOutcome::Succeeded,
+            100,
+        )
+        .is_err());
+    }
+
+    // save_recipe rejects raw secret in provider/model individually + colon secret markers
+    let mut bad_prov = sample_recipe(
+        "RCPT-SEC-P",
+        "e1",
+        "w1",
+        "n1",
+        CostValue::Unknown,
+        TelemetryValue::Unknown,
+        TelemetryValue::Unknown,
+    );
+    bad_prov.provider.requested = "sk-live-abc123456789".to_string();
+    bad_prov.recipe_digest = bad_prov.compute_digest();
+    assert!(store.save_recipe(&bad_prov).is_err());
+
+    let mut bad_model = sample_recipe(
+        "RCPT-SEC-M",
+        "e2",
+        "w2",
+        "n2",
+        CostValue::Unknown,
+        TelemetryValue::Unknown,
+        TelemetryValue::Unknown,
+    );
+    bad_model.model.requested = "API_KEY: supersecret".to_string();
+    bad_model.recipe_digest = bad_model.compute_digest();
+    assert!(store.save_recipe(&bad_model).is_err());
+
+    assert_eq!(
+        sanitize_telemetry_arg("Bearer: topsecretval"),
+        "Bearer: [REDACTED]"
+    );
+    assert!(vwl_core::contains_raw_secret("TOKEN: mytokenval"));
+    assert!(!vwl_core::contains_raw_secret("[REDACTED] safe-value"));
+    assert!(vwl_core::contains_raw_secret("[REDACTED] ghp_leaked12345"));
 }
