@@ -2479,3 +2479,5 @@ Stop/redesign if:
 
 
 VWL v6.7 key custody coverage map: see docs/wiki-llm/10-hardened-runtime-ledger-v6.5.md section 7 (issues #312-#319: keystore, key epochs, key UX, doctor key checks, same-host provenance, migration, credential lifecycle, M6 custody).
+
+VWL v6.9 coverage map and M0 exit checklist: docs/wiki-llm/10-hardened-runtime-ledger-v6.5.md section 9 (issues #326-#331: /report core+submission, sanitizer, CredentialBroker, node recovery bundle, /recovery).

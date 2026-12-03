@@ -1,0 +1,6 @@
+id: M0-REPORT-001
+objective: '/report core (#326, v6.9 354/356/358/377): vwl.report/v1 envelope, authoritative local diagnostics, sanitizer, preview, local export'
+acceptance:
+- cargo test -p vwl-core --test m0_report_envelope_tests
+- vwl verify precommit
+base: a3d31c39479ab7adeb5f31776b4810659612d133

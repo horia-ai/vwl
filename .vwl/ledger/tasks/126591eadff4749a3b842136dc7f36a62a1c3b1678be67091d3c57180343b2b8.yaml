@@ -1,0 +1,6 @@
+id: M0-REPORT-002
+objective: '/report submission (#327, v6.9 355/357/359/360): trusted distribution destination, GitHub issue, security private route, ReportID idempotency, harness discovery'
+acceptance:
+- cargo test -p vwl-core --test m0_report_submit_tests
+- vwl verify precommit
+base: a3d31c39479ab7adeb5f31776b4810659612d133

@@ -1,0 +1,69 @@
+subject: 21e58e6f4901ddd60ff087ef7ee16d00f8b6a1af
+type: work
+verdict: pass
+evidence:
+  command: cargo test -p vwl-core --test m1_acceptance_runner_tests
+  output: |
+    exit=0 timed_out=false duration_ms=17426 stdout_sha256=36af728002587701e5fcfca7928a9972396b38707a953f244752f8478c07623f
+    .3.1
+       Compiling curve25519-dalek v4.1.3
+       Compiling base64ct v1.8.3
+       Compiling getrandom v0.4.3
+       Compiling rustix v1.1.6
+       Compiling itoa v1.0.19
+       Compiling hashbrown v0.17.2
+       Compiling equivalent v1.0.3
+       Compiling serde_json v1.0.154
+       Compiling simd-adler32 v0.3.10
+       Compiling adler2 v2.0.1
+       Compiling indexmap v2.14.2
+       Compiling getrandom v0.2.17
+       Compiling cpufeatures v0.2.17
+       Compiling block-buffer v0.10.4
+       Compiling inout v0.1.4
+       Compiling miniz_oxide v0.9.1
+       Compiling rand_core v0.6.4
+       Compiling errno v0.3.15
+       Compiling crypto-common v0.1.7
+       Compiling password-hash v0.5.0
+       Compiling bitflags v2.13.2
+       Compiling unsafe-libyaml v0.2.11
+       Compiling ryu v1.0.23
+       Compiling ppv-lite86 v0.2.21
+       Compiling memchr v2.8.3
+       Compiling flate2 v1.1.11
+       Compiling digest v0.10.7
+       Compiling universal-hash v0.5.1
+       Compiling aead v0.5.2
+       Compiling rand_chacha v0.3.1
+       Compiling once_cell v1.21.4
+       Compiling syn v2.0.119
+       Compiling syn v3.0.10
+       Compiling fastrand v2.5.0
+       Compiling hex v0.4.3
+       Compiling sha2 v0.10.9
+       Compiling hmac v0.12.1
+       Compiling blake2 v0.10.6
+       Compiling rand v0.8.8
+       Compiling hkdf v0.12.4
+       Compiling poly1305 v0.8.0
+       Compiling tempfile v3.27.0
+       Compiling argon2 v0.5.3
+       Compiling serde_derive v1.0.229
+       Compiling zeroize_derive v1.5.0
+       Compiling thiserror-impl v1.0.69
+       Compiling zeroize v1.9.2
+       Compiling cipher v0.4.4
+       Compiling chacha20 v0.9.1
+       Compiling x25519-dalek v2.0.1
+       Compiling chacha20poly1305 v0.10.1
+       Compiling ed25519 v2.2.3
+       Compiling serde_yaml v0.9.34+deprecated
+       Compiling ed25519-dalek v2.2.0
+       Compiling vwl-core v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-8711-1796315978232106000/tree/crates/vwl-core)
+        Finished `test` profile [unoptimized + debuginfo] target(s) in 14.79s
+         Running tests/m1_acceptance_runner_tests.rs (target/debug/build/vwl-core/3d52507b78e0a1bc/out/m1_acceptance_runner_tests-3d52507b78e0a1bc)
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

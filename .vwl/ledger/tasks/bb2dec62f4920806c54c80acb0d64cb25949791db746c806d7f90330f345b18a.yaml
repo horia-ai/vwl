@@ -1,0 +1,6 @@
+id: M0-NODE-RECOVERY-001
+objective: vwl.node-recovery/v1 bundle, node backup/restore/migrate, host-generation fencing (#330, v6.9 365-367)
+acceptance:
+- cargo test -p vwl-core --test m0_node_recovery_tests
+- vwl verify precommit
+base: a3d31c39479ab7adeb5f31776b4810659612d133

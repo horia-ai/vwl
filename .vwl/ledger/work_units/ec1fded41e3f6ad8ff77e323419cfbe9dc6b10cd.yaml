@@ -1,0 +1,9 @@
+task: M1-VERIFY-ACCEPT-001
+commit: ec1fded41e3f6ad8ff77e323419cfbe9dc6b10cd
+base: 5a36cb1
+commits:
+- sha: ec1fded41e3f6ad8ff77e323419cfbe9dc6b10cd
+  role: implementation
+  actor: worker
+candidate: ec1fded41e3f6ad8ff77e323419cfbe9dc6b10cd
+dependency_snapshot: sha256:a1980fd9da844477ade8e0de657db90f609fe07bebefe4f3f79a37fe21b32d8d

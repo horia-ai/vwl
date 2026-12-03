@@ -1,0 +1,22 @@
+subject: ec1fded41e3f6ad8ff77e323419cfbe9dc6b10cd
+type: work
+verdict: fail
+evidence:
+  command: vwl verify precommit
+  output: |
+    exit=1 timed_out=false duration_ms=181665 stdout_sha256=2174c4d4eedfc1c7b4d091175c27d01fd7683dc8179efe0f1b2eefd0d1e7bf98
+    son/9bc4641d10274c3b/out/libserde_json-9bc4641d10274c3b.rmeta --extern serde_yaml=/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-12211-1796316382000926000/tree/target/debug/build/serde_yaml/00f7e0048d5d049d/out/libserde_yaml-00f7e0048d5d049d.rmeta --extern sha2=/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-12211-1796316382000926000/tree/target/debug/build/sha2/c180b0365334d83d/out/libsha2-c180b0365334d83d.rmeta --extern tempfile=/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-12211-1796316382000926000/tree/target/debug/build/tempfile/1b3d6b945ff2aac8/out/libtempfile-1b3d6b945ff2aac8.rmeta --extern thiserror=/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-12211-1796316382000926000/tree/target/debug/build/thiserror/4228854f9c99fee0/out/libthiserror-4228854f9c99fee0.rmeta --extern vwl_core=/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-12211-1796316382000926000/tree/target/debug/build/vwl-core/6f2c923cd178ac38/out/libvwl_core-6f2c923cd178ac38.rmeta --extern x25519_dalek=/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-12211-1796316382000926000/tree/target/debug/build/x25519-dalek/e96d4e1383ffd9b8/out/libx25519_dalek-e96d4e1383ffd9b8.rmeta --extern zeroize=/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-12211-1796316382000926000/tree/target/debug/build/zeroize/44f972767d35bca8/out/libzeroize-44f972767d35bca8.rmeta --force-warn=unused_crate_dependencies` (never executed)
+
+    Caused by:
+      Resource temporarily unavailable (os error 35)
+        Command: npm test
+        Stderr:  Resource temporarily unavailable (os error 35)
+        Command: npm run lint
+        Stderr:  Resource temporarily unavailable (os error 35)
+        Command: vwl task review --json .vwl/ledger/tasks/*.yaml 2>/dev/null || true
+        Stderr:  Resource temporarily unavailable (os error 35)
+    Error: VerificationFailed("Pre-commit validator gates failed. Fix violations before committing.")
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

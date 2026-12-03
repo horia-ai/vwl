@@ -1,0 +1,6 @@
+id: M0-SANITIZE-001
+objective: Runtime secret sanitization and scanner (#328, v6.9 376/349/379)
+acceptance:
+- cargo test -p vwl-core --test m0_sanitizer_tests
+- vwl verify precommit
+base: a3d31c39479ab7adeb5f31776b4810659612d133
