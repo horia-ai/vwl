@@ -1,0 +1,9 @@
+task: M0-CRYPTO-001
+commit: c77a21d103a1d478372520233647e7014f0ec381
+base: base_root
+commits:
+- sha: c77a21d103a1d478372520233647e7014f0ec381
+  role: implementation
+  actor: worker
+candidate: c77a21d103a1d478372520233647e7014f0ec381
+dependency_snapshot: sha256:ccf535ff1c0e109769521dd17598b1099493601bc945f5b40f99827f75568aad
