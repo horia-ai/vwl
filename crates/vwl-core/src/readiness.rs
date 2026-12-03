@@ -5,6 +5,7 @@ use crate::error::{Result, VwlError};
 use crate::escalation::EscalationStore;
 use crate::factory::GatesManifest;
 use crate::git::GitInspector;
+use crate::host_provenance::HostProvenance;
 use crate::protocol_profile::{NodeProtocolCapabilities, ProtocolProfile};
 use crate::provenance::HarnessCapabilityMatrix;
 use crate::queues::{QueueKind, TypedQueueStore};
@@ -290,12 +291,13 @@ impl InitPipeline {
 
         let registry = NodeRegistryStore::new(repo_root);
         if registry.list_nodes()?.is_empty() {
+            let host = HostProvenance::detect();
             registry.register_node(
                 "N101",
                 Mode::Developer,
                 Vec::new(),
                 "Bootstrap Developer",
-                None,
+                Some(host.host_id.clone()),
                 opts.now,
             )?;
             registry.register_node(
@@ -303,7 +305,7 @@ impl InitPipeline {
                 Mode::Validator,
                 ValidatorRole::all(),
                 "Bootstrap Validator",
-                None,
+                Some(host.host_id),
                 opts.now,
             )?;
         }

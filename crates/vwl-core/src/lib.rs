@@ -18,8 +18,10 @@ pub mod github;
 pub mod graph;
 pub mod handoff;
 pub mod harness_refresh;
+pub mod host_provenance;
 pub mod identity;
 pub mod incident;
+pub mod independence;
 pub mod independent_verifier;
 pub mod key_custody;
 pub mod ledger;
@@ -101,6 +103,7 @@ pub use harness_refresh::{
     HarnessRefreshEngine, HarnessRefreshOptions, HarnessRefreshReport, RefreshHarnessTarget,
     RefreshNodeRole,
 };
+pub use host_provenance::HostProvenance;
 pub use identity::{
     verify_signature, NodeCredential, NodeKeypair, ProjectCredential, SignedObject,
 };
@@ -109,6 +112,7 @@ pub use incident::{
     IncidentRecord, IncidentState, ObligationAssessment, RepairBarrier, RestorationClocks,
     SkillContribution, SlaMetric, ValidatorObligation, WaveProcessingOutcome,
 };
+pub use independence::{IndependencePolicy, NodeHostInfo};
 pub use independent_verifier::{
     reconcile_decision, IndependentReconciliation, IndependentVerdict,
     IndependentVerificationInput, IndependentVerifier,

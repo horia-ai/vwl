@@ -29,11 +29,13 @@ use vwl_core::{
     git::GitInspector,
     github::{resolve_github_token_with_source, GithubClient},
     graph::{Claim, DependencyKind, TaskDependency},
+    handoff::HandoffStore,
     identity::NodeCredential,
     identity::NodeKeypair,
     incident::{
         ContainmentStrategy, IncidentFrontierEngine, IncidentRecord, IncidentState, SlaMetric,
     },
+    independence::{IndependencePolicy, NodeHostInfo},
     independent_verifier::{reconcile_decision, IndependentVerificationInput, IndependentVerifier},
     ledger::LocalLedger,
     proof::{Proof, ProofType, Verdict, VerificationPlane, VisibilityProfile},
@@ -198,6 +200,9 @@ enum Commands {
         task: Option<String>,
         #[arg(long)]
         node: Option<String>,
+        /// Independence required between developer and validator: node | account | domain
+        #[arg(long, default_value = "node")]
+        require_independence: String,
     },
 
     /// Narrated, self-asserting demos of the VWL promise (no network, no LLM)
@@ -374,6 +379,10 @@ enum Commands {
         #[arg(long)]
         node: Option<String>,
 
+        /// Minimum required independence between developer and validator nodes
+        #[arg(long, default_value = "node")]
+        require_independence: String,
+
         /// Pass remaining args directly to agent process
         #[arg(last = true)]
         extra_args: Vec<String>,
@@ -395,6 +404,12 @@ enum Commands {
         /// Optional reproducer command
         #[arg(long)]
         repro: Option<String>,
+    },
+
+    /// Check whether two nodes satisfy a required independence policy
+    Independence {
+        #[command(subcommand)]
+        cmd: IndependenceCommands,
     },
 
     /// Inspect segregated VWL queues (TRIAGE_QUEUE, SPEC_QUEUE, WORK_QUEUE, etc.)
@@ -1397,6 +1412,9 @@ enum WorkerCommands {
         /// Polling interval in seconds for watch mode
         #[arg(long, default_value = "3")]
         poll_interval_secs: u64,
+        /// Minimum required independence between developer and validator nodes
+        #[arg(long, default_value = "node")]
+        require_independence: String,
         #[arg(last = true)]
         extra_args: Vec<String>,
     },
@@ -1428,6 +1446,19 @@ enum WorkerCommands {
 enum QueueCommands {
     /// List typed queue counts and pending slots
     List,
+}
+
+#[derive(Subcommand)]
+enum IndependenceCommands {
+    /// Check whether a developer/validator pair satisfies a policy
+    Check {
+        #[arg(long)]
+        developer: String,
+        #[arg(long)]
+        validator: String,
+        #[arg(long, default_value = "node")]
+        policy: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -2123,10 +2154,14 @@ fn try_main() -> Result<()> {
         Commands::Finish { task } => {
             loop_cmds::finish(&current_dir, task)?;
         }
-        Commands::Validate { task, node } => {
+        Commands::Validate {
+            task,
+            node,
+            require_independence,
+        } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)
                 .and_then(|r| GitInspector::main_checkout_root(&r))?;
-            let d = loop_cmds::validate(&repo_root, task, node)?;
+            let d = loop_cmds::validate(&repo_root, task, node, &require_independence)?;
             println!("Decision: {:?} - {}", d.outcome, d.reason);
         }
 
@@ -2798,6 +2833,7 @@ fn try_main() -> Result<()> {
             chat,
             poll_interval_secs,
             node,
+            require_independence,
             extra_args,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
@@ -2817,7 +2853,7 @@ fn try_main() -> Result<()> {
                     _ => ValidatorRole::Integration,
                 };
                 let exec = registry.mint_execution(
-                    &NodeResolutionRequest::new(node, Mode::Validator, Some(val_role)),
+                    &NodeResolutionRequest::new(node.clone(), Mode::Validator, Some(val_role)),
                     None,
                     None,
                     get_now_secs(),
@@ -2864,6 +2900,8 @@ fn try_main() -> Result<()> {
                 watch,
                 chat,
                 poll_interval_secs,
+                &require_independence,
+                node.as_deref(),
                 &extra_args,
             )?;
         }
@@ -2932,6 +2970,24 @@ fn try_main() -> Result<()> {
             );
             println!("  Routed Queue: {:?}", assessed.routed_queue);
         }
+
+        Commands::Independence { cmd } => match cmd {
+            IndependenceCommands::Check {
+                developer,
+                validator,
+                policy,
+            } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let policy = IndependencePolicy::parse(&policy)?;
+                let registry = NodeRegistryStore::new(&repo_root);
+                let developer = registry.node_host_info(&developer)?;
+                let validator = registry.node_host_info(&validator)?;
+                match policy.check(&developer, &validator) {
+                    Ok(()) => println!("PASS"),
+                    Err(reason) => return Err(VwlError::VerificationFailed(reason)),
+                }
+            }
+        },
 
         Commands::Queue { cmd } => match cmd {
             QueueCommands::List => {
@@ -4429,6 +4485,7 @@ fn try_main() -> Result<()> {
                 watch,
                 chat,
                 poll_interval_secs,
+                require_independence,
                 extra_args,
             } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
@@ -4440,6 +4497,8 @@ fn try_main() -> Result<()> {
                     watch,
                     chat,
                     poll_interval_secs,
+                    &require_independence,
+                    None,
                     &extra_args,
                 )?;
             }
@@ -4531,6 +4590,10 @@ fn try_main() -> Result<()> {
                 println!("  Signing Pub:  {}", profile.signing_public_key);
                 println!("  Encrypt Pub:  {}", profile.encryption_public_key);
                 println!("  Name:         {}", profile.display_name);
+                if let Some(host) = registry.load_host_provenance(&profile.node_id)? {
+                    println!("  Host:         {}", host.short_host_id());
+                    println!("  Account:      {}", host.os_account);
+                }
             }
 
             NodeCommands::Keys { cmd } => {
@@ -4548,13 +4611,21 @@ fn try_main() -> Result<()> {
                     println!("Registered VWL Nodes ({}):", nodes.len());
                     for n in nodes {
                         let roles: Vec<&str> = n.allowed_roles.iter().map(|r| r.as_str()).collect();
+                        let host = registry.load_host_provenance(&n.node_id)?;
+                        let host_label = host
+                            .as_ref()
+                            .map(|host| {
+                                format!("host={} account={}", host.short_host_id(), host.os_account)
+                            })
+                            .unwrap_or_else(|| "host=unknown".to_string());
                         println!(
-                            "  - {} [{}] | mode={} | roles=[{}] | name={}",
+                            "  - {} [{}] | mode={} | roles=[{}] | name={} | {}",
                             n.alias,
                             n.node_id,
                             n.mode,
                             roles.join(","),
-                            n.display_name
+                            n.display_name,
+                            host_label
                         );
                     }
                 }
@@ -5630,6 +5701,15 @@ fn handle_ops_list(json: bool) -> Result<()> {
 }
 
 fn render_cli_error(err: &VwlError, details_requested: bool) {
+    if let VwlError::VerificationFailed(reason) = err {
+        if reason.starts_with("INDEPENDENCE_UNAVAILABLE:") {
+            eprintln!("{reason}");
+            if details_requested {
+                eprintln!("Error: {:?}", err);
+            }
+            return;
+        }
+    }
     let technical_error = err.to_string();
     if let Some(message) = friendly::friendly_message(&technical_error) {
         eprintln!("{message}");
@@ -6713,15 +6793,35 @@ fn handle_developer_mode(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn execute_bounded_verifier(
     repo_root: &std::path::Path,
     wu: &WorkUnit,
     harness: &str,
     specialist: &str,
     chat: bool,
+    require_independence: IndependencePolicy,
+    validator_info: &NodeHostInfo,
     extra_args: &[String],
 ) -> Result<Decision> {
     let ledger = LocalLedger::new(repo_root)?;
+    if let Some(developer_info) = latest_developer_for_task(repo_root, &wu.task)? {
+        if let Err(reason) = require_independence.check(&developer_info, validator_info) {
+            let decision = Decision {
+                subject: wu.candidate.clone(),
+                outcome: DecisionOutcome::Pending,
+                reason,
+            };
+            ledger.append_decision(&decision)?;
+            return Err(VwlError::VerificationFailed(decision.reason));
+        }
+    } else {
+        println!(
+            "  [VWL Verifier] Note: no developer execution known for task {}; skipping independence check.",
+            wu.task
+        );
+    }
+
     let val_role = match specialist {
         "challenger" => ValidatorRole::Challenger,
         "security" => ValidatorRole::Security,
@@ -7157,9 +7257,14 @@ fn handle_verifier_mode(
     watch: bool,
     chat: bool,
     poll_interval_secs: u64,
+    require_independence: &str,
+    validator_node: Option<&str>,
     extra_args: &[String],
 ) -> Result<()> {
     let ledger = LocalLedger::new(repo_root)?;
+    let require_independence = IndependencePolicy::parse(require_independence)?;
+    let registry = NodeRegistryStore::new(repo_root);
+    let validator_info = resolve_validator_host_info(&registry, validator_node, specialist)?;
 
     // Ensure verifier node credentials exist
     let cred_path = repo_root
@@ -7196,7 +7301,16 @@ fn handle_verifier_mode(
                 VwlError::InvalidWorkUnit(format!("WorkUnit for commit '{}' not found", c))
             })?;
 
-        execute_bounded_verifier(repo_root, &wu, harness, specialist, chat, extra_args)?;
+        execute_bounded_verifier(
+            repo_root,
+            &wu,
+            harness,
+            specialist,
+            chat,
+            require_independence,
+            &validator_info,
+            extra_args,
+        )?;
         return Ok(());
     }
 
@@ -7221,7 +7335,16 @@ fn handle_verifier_mode(
                 "\n[VWL Verifier] Found unverified candidate in ledger: {} for Task {}",
                 wu.candidate, wu.task
             );
-            execute_bounded_verifier(repo_root, &wu, harness, specialist, chat, extra_args)?;
+            execute_bounded_verifier(
+                repo_root,
+                &wu,
+                harness,
+                specialist,
+                chat,
+                require_independence,
+                &validator_info,
+                extra_args,
+            )?;
 
             if !watch {
                 break;
@@ -7306,7 +7429,20 @@ fn run_worker_daemon(
                     "[Runner: Verifier Node] Picked up Candidate: {} for Task {}",
                     wu.candidate, wu.task
                 );
-                let _ = execute_bounded_verifier(repo_root, &wu, harness, "all", false, &[])?;
+                let unknown_validator = NodeHostInfo {
+                    node_id: "verifier".to_string(),
+                    host: None,
+                };
+                let _ = execute_bounded_verifier(
+                    repo_root,
+                    &wu,
+                    harness,
+                    "all",
+                    false,
+                    IndependencePolicy::Node,
+                    &unknown_validator,
+                    &[],
+                )?;
                 processed += 1;
                 println!(
                     "[Runner: Verifier Node] Completed validation for candidate {} (Total: {})",
@@ -7403,7 +7539,20 @@ fn run_worker_daemon(
                 "[Runner] Executing independent zero-chat verifier on candidate commit {}...",
                 candidate_commit
             );
-            let decision = execute_bounded_verifier(repo_root, &wu, harness, "all", false, &[])?;
+            let unknown_validator = NodeHostInfo {
+                node_id: "verifier".to_string(),
+                host: None,
+            };
+            let decision = execute_bounded_verifier(
+                repo_root,
+                &wu,
+                harness,
+                "all",
+                false,
+                IndependencePolicy::Node,
+                &unknown_validator,
+                &[],
+            )?;
             if decision.outcome == DecisionOutcome::Confirmed {
                 println!(
                     "[Runner] Successfully completed cycle for task {} (Total processed: {})",
@@ -8726,6 +8875,50 @@ fn record_cli_provenance(
     )?;
     ExecutionProvenanceStore::new(repo_root).save(&prov)?;
     Ok(())
+}
+
+fn resolve_validator_host_info(
+    registry: &NodeRegistryStore,
+    validator_node: Option<&str>,
+    specialist: &str,
+) -> Result<NodeHostInfo> {
+    if let Some(node) = validator_node {
+        return registry.node_host_info(node);
+    }
+
+    let validator_role = match specialist {
+        "triage" => ValidatorRole::Triage,
+        "skeptic" | "spec-drift" => ValidatorRole::SpecDrift,
+        "challenger" | "mutation" => ValidatorRole::Challenger,
+        "security" => ValidatorRole::Security,
+        "regression" => ValidatorRole::Regression,
+        _ => ValidatorRole::Integration,
+    };
+
+    match registry.resolve_node(&NodeResolutionRequest::new(
+        None,
+        Mode::Validator,
+        Some(validator_role),
+    )) {
+        Ok(profile) => registry.node_host_info(&profile.alias),
+        Err(_) => Ok(NodeHostInfo {
+            node_id: "verifier".to_string(),
+            host: None,
+        }),
+    }
+}
+
+fn latest_developer_for_task(repo_root: &Path, task_id: &str) -> Result<Option<NodeHostInfo>> {
+    let lineage = HandoffStore::new(repo_root).lineage(task_id)?;
+    let latest = lineage
+        .into_iter()
+        .max_by_key(|checkpoint| checkpoint.generation);
+    let Some(latest) = latest else {
+        return Ok(None);
+    };
+
+    let registry = NodeRegistryStore::new(repo_root);
+    registry.node_host_info_for_actor(&latest.node_id).map(Some)
 }
 
 /// Legacy node key (hex): secure store first, then key home, repository and main checkout.

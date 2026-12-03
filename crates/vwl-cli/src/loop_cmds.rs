@@ -311,6 +311,7 @@ pub fn validate(
     repo_root: &Path,
     target: Option<String>,
     node: Option<String>,
+    require_independence: &str,
 ) -> Result<Decision> {
     let node = resolve_node_alias(repo_root, node);
     let nodes = NodeRegistryStore::new(repo_root)
@@ -357,5 +358,16 @@ pub fn validate(
         wu.task,
         &wu.candidate[..wu.candidate.len().min(12)]
     );
-    crate::execute_bounded_verifier(repo_root, &wu, "validator", "all", false, &[])
+    let policy = vwl_core::IndependencePolicy::parse(require_independence)?;
+    let validator_info = NodeRegistryStore::new(repo_root).node_host_info(&actor)?;
+    crate::execute_bounded_verifier(
+        repo_root,
+        &wu,
+        "validator",
+        "all",
+        false,
+        policy,
+        &validator_info,
+        &[],
+    )
 }

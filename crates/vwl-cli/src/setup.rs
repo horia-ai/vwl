@@ -10,7 +10,7 @@ use vwl_core::readiness::{
     AutonomyMode, DoctorEngine, DoctorStatus, GitHubPrincipal, InitOptions, InitPipeline,
 };
 use vwl_core::taxonomy::{Mode, NodeRegistryStore, ValidatorRole};
-use vwl_core::{HarnessRefreshEngine, HarnessRefreshOptions, Result, VwlError};
+use vwl_core::{HarnessRefreshEngine, HarnessRefreshOptions, HostProvenance, Result, VwlError};
 
 const TOTAL_STEPS: usize = 8;
 
@@ -217,6 +217,7 @@ fn ensure_required_nodes(repo_root: &Path, now: u64) -> Result<Vec<String>> {
     let nodes = registry.list_nodes()?;
     let mut used_aliases: HashSet<String> = nodes.iter().map(|node| node.alias.clone()).collect();
     let mut created = Vec::new();
+    let host = HostProvenance::detect();
 
     for mode in [Mode::SpecWriter, Mode::Developer, Mode::Validator] {
         if nodes.iter().any(|node| node.mode == mode) {
@@ -231,7 +232,7 @@ fn ensure_required_nodes(repo_root: &Path, now: u64) -> Result<Vec<String>> {
                 _ => Vec::new(),
             },
             display_name(mode),
-            None,
+            Some(host.host_id.clone()),
             now,
         )?;
         used_aliases.insert(alias.clone());
