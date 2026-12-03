@@ -1,0 +1,6 @@
+id: M0-CUSTODY-JOURNEY-001
+objective: 'Client-safe custody journey (#341, v7.1 382-395): first-start explanation, plain-language recovery center, recovery verification, lost-device drill'
+acceptance:
+- cargo test -p vwl-core --test m0_custody_journey_tests
+- vwl verify precommit
+base: 5ab1fa4f340e4227deb76ae1daff47e32fe66a7d

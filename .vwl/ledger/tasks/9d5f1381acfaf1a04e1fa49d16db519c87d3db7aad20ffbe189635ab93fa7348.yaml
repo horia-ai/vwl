@@ -1,0 +1,6 @@
+id: M6-ECONUX-001
+objective: Economic customer journey on testnet (#342, v7.1 396-413)
+acceptance:
+- cargo test -p vwl-core --test m6_econux_tests
+- vwl verify precommit
+base: 5ab1fa4f340e4227deb76ae1daff47e32fe66a7d

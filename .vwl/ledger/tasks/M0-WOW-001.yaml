@@ -1,0 +1,6 @@
+id: M0-WOW-001
+objective: 'Replayable zero-backend WOW demo (#340): vwl demo wow runs install, 3 nodes, spec, quota handoff, stale-fence rejection, real acceptance (reject then confirm), canonicalize, replay in fresh clone, ledger/why/lineage, pages, report preview; plus init writes .gitignore protecting private keys'
+acceptance:
+- cargo test -p vwl-cli test_cli_demo_wow_runs_end_to_end
+- vwl verify precommit
+base: 5ab1fa4f340e4227deb76ae1daff47e32fe66a7d
