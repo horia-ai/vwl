@@ -24,6 +24,7 @@ pub mod incident;
 pub mod independence;
 pub mod independent_verifier;
 pub mod key_custody;
+pub mod kit;
 pub mod ledger;
 pub mod market;
 pub mod observability;

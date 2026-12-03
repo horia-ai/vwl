@@ -1561,6 +1561,7 @@ fn test_cli_bootstrap_workflow() {
 
     // Verify filesystem state
     assert!(temp.path().join(".vwl/gates.yaml").exists());
+    assert!(temp.path().join(".vwl/kit/manifest.yaml").exists());
     assert!(temp.path().join(".vwl/project.yaml").exists());
     assert!(temp.path().join(".vwl/identity/credential.yaml").exists());
     assert!(temp.path().join(".git/hooks/pre-commit").exists());
@@ -3017,6 +3018,7 @@ fn test_cli_setup_wizard() {
         "{}",
         first_stdout
     );
+    assert!(temp.path().join(".vwl/kit/manifest.yaml").exists());
 
     let node_list = Command::new(env!("CARGO_BIN_EXE_vwl"))
         .args(["node", "list"])
@@ -5585,4 +5587,164 @@ fn test_cli_session_node_decides_the_role_without_arguments() {
     let (_, out, _) = vwl(&[("VWL_NODE", "N101")], &["whoami"]);
     assert!(out.contains("N101"), "{out}");
     assert!(!vwl(&[], &["use", "N999"]).0);
+}
+
+#[test]
+fn test_cli_install_status_capabilities_and_kit_tamper_detection() {
+    let temp = tempdir().unwrap();
+    let home = tempdir().unwrap();
+    let global = tempdir().unwrap();
+    let repo = temp.path();
+
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_COMMON_DIR")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+
+    git(&["init", "-q", "-b", "main"]);
+    git(&["config", "user.email", "kit@vwl.local"]);
+    git(&["config", "user.name", "VWL Kit Test"]);
+    fs::write(
+        repo.join("Cargo.toml"),
+        "[package]\nname = \"kit_test\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(repo.join("src")).unwrap();
+    fs::write(repo.join("src/lib.rs"), "pub fn ready() -> bool { true }\n").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "init"]);
+
+    let global_skill_dir = global.path().join("skills").join("global-skill");
+    fs::create_dir_all(&global_skill_dir).unwrap();
+    fs::write(
+        global_skill_dir.join("SKILL.md"),
+        "---\nname: global-skill\ndescription: global skill\n---\nUse the globally installed skill.\n",
+    )
+    .unwrap();
+    fs::write(
+        global.path().join("opencode.json"),
+        r#"{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "global-mcp": {
+      "type": "local",
+      "command": ["node", "global-mcp.js"],
+      "enabled": true
+    }
+  }
+}
+"#,
+    )
+    .unwrap();
+
+    let vwl = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(repo)
+            .env("VWL_HOME", home.path())
+            .env("VWL_GLOBAL_CONFIG_DIR", global.path())
+            .output()
+            .unwrap();
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).to_string(),
+            String::from_utf8_lossy(&out.stderr).to_string(),
+        )
+    };
+
+    let (ok, out, err) = vwl(&["init", "--no-hooks", "--harness", "opencode"]);
+    assert!(ok, "{out}{err}");
+    assert!(repo.join(".vwl/kit/manifest.yaml").exists());
+
+    let expected_backend = vwl_core::key_custody::key_status(repo).backend;
+    let (ok, out, err) = vwl(&["install", "status"]);
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("Binary Digest:"), "{out}");
+    assert!(out.contains("Credential Backend:"), "{out}");
+    assert!(out.contains(&expected_backend), "{out}");
+    for skill in [
+        "vwl-triage",
+        "vwl-spec",
+        "vwl-developer",
+        "vwl-validator",
+        "vwl-factory",
+    ] {
+        assert!(out.contains(skill), "missing {skill} in {out}");
+    }
+    assert!(out.contains("OK"), "{out}");
+
+    let (ok, out, err) = vwl(&["capabilities", "--json"]);
+    assert!(ok, "{out}{err}");
+    let caps: serde_json::Value = serde_json::from_str(&out).expect("parse capabilities json");
+    let items = caps
+        .as_array()
+        .expect("capabilities should be a JSON array");
+    for skill in [
+        "vwl-triage",
+        "vwl-spec",
+        "vwl-developer",
+        "vwl-validator",
+        "vwl-factory",
+    ] {
+        assert!(items.iter().any(|item| {
+            item["name"] == skill && item["kind"] == "skill" && item["source"] == "mandatory"
+        }));
+    }
+    let global_skill = items
+        .iter()
+        .find(|item| item["name"] == "global-skill" && item["source"] == "global")
+        .expect("global skill capability");
+    assert_eq!(global_skill["kind"], "skill");
+    assert_eq!(global_skill["authorized"], false);
+
+    let global_mcp = items
+        .iter()
+        .find(|item| item["name"] == "global-mcp" && item["source"] == "global")
+        .expect("global mcp capability");
+    assert_eq!(global_mcp["kind"], "mcp");
+    assert_eq!(global_mcp["authorized"], false);
+
+    let validator_path = repo.join(".vwl/kit/skills/vwl-validator/SKILL.md");
+    let original = fs::read_to_string(&validator_path).unwrap();
+    fs::write(&validator_path, format!("{original}\n<!-- tampered -->\n")).unwrap();
+
+    let (ok, out, err) = vwl(&["install", "status"]);
+    assert!(ok, "{out}{err}");
+    assert!(
+        out.contains("vwl-validator") && out.contains("MODIFIED"),
+        "{out}"
+    );
+
+    let (ok, out, err) = vwl(&["doctor"]);
+    assert!(ok, "{out}{err}");
+    assert!(
+        out.contains("[FATAL]") && out.contains("vwl-validator"),
+        "{out}"
+    );
+
+    let tampered = fs::read_to_string(&validator_path).unwrap();
+    let (ok, out, err) = vwl(&["install", "kit"]);
+    assert!(ok, "{out}{err}");
+    assert_eq!(fs::read_to_string(&validator_path).unwrap(), tampered);
+
+    let (ok, out, err) = vwl(&["install", "kit", "--repair"]);
+    assert!(ok, "{out}{err}");
+    assert_eq!(fs::read_to_string(&validator_path).unwrap(), original);
+
+    let (ok, out, err) = vwl(&["install", "status"]);
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("vwl-validator") && out.contains("OK"), "{out}");
 }
