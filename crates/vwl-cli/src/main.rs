@@ -4,6 +4,7 @@ use std::fs;
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
+mod demo;
 use vwl_core::{
     canonicalizer::{
         CanonicalAdvanceOutcome, Canonicalizer, CanonicalizerStore, GitPublicationPolicy,
@@ -132,6 +133,12 @@ enum Commands {
     Feedback {
         #[command(subcommand)]
         cmd: FeedbackCommands,
+    },
+
+    /// Narrated, self-asserting demos of the VWL promise (no network, no LLM)
+    Demo {
+        #[command(subcommand)]
+        cmd: DemoCommands,
     },
 
     /// Redact secrets/credentials and home paths from stdin (or fail with --check if any secret is found)
@@ -1182,6 +1189,18 @@ enum WorkUnitCommands {
 }
 
 #[derive(Subcommand, Debug, Clone)]
+enum DemoCommands {
+    /// Install -> nodes -> spec -> quota handoff -> real verification -> canonicalize -> replay -> report
+    Wow {
+        /// Run in this (empty or new) directory and keep it (default: temp dir, removed unless --keep)
+        #[arg(long)]
+        dir: Option<PathBuf>,
+        #[arg(long)]
+        keep: bool,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
 enum FeedbackCommands {
     /// Assemble a vwl.report/v1 envelope from local state, sanitize it, preview it and export it under .vwl/reports/
     Prepare {
@@ -1697,6 +1716,7 @@ fn main() -> Result<()> {
                 no_mcp,
                 json,
             } => {
+                let _ = vwl_core::key_custody::ensure_private_material_ignored(&repo_root);
                 let opts = vwl_core::HarnessRefreshOptions {
                     harness,
                     role,
@@ -1963,6 +1983,10 @@ fn main() -> Result<()> {
                 }
             }
         }
+
+        Commands::Demo { cmd } => match cmd {
+            DemoCommands::Wow { dir, keep } => demo::run_wow(dir, keep)?,
+        },
 
         Commands::Sanitize { check, json } => {
             use std::io::Read;
@@ -4280,6 +4304,9 @@ fn main() -> Result<()> {
                 alias,
                 validator_roles,
             } => {
+                if let Ok(root) = GitInspector::find_repo_root(&current_dir) {
+                    let _ = vwl_core::key_custody::ensure_private_material_ignored(&root);
+                }
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
                 let mode = Mode::from_str_flexible(&role)?;
                 let parsed_roles: Vec<ValidatorRole> = validator_roles
@@ -5485,6 +5512,7 @@ fn handle_bootstrap(
     force: bool,
     commit: bool,
 ) -> Result<()> {
+    let _ = vwl_core::key_custody::ensure_private_material_ignored(repo_root);
     println!("=== VWL REPOSITORY BOOTSTRAP INITIALIZER ===");
     println!("  Repository Root: {}", repo_root.display());
     println!("  Target Harness:  {}", harness);

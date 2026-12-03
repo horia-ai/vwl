@@ -334,3 +334,68 @@ pub fn restore_keys(repo_root: &Path, passphrase: &str, bundle_path: &Path) -> R
     }
     Ok(restored)
 }
+
+const GITIGNORE_START: &str = "# VWL:PRIVATE:START (managed; do not edit)";
+const GITIGNORE_END: &str = "# VWL:PRIVATE:END";
+const GITIGNORE_RULES: &[&str] = &[
+    "*.key",
+    ".vwl/identity/node.key",
+    ".vwl/nodes/*/signing.key",
+    ".vwl/nodes/*/encryption.key",
+    ".vwl/org/",
+    ".vwl/worktrees/",
+    ".vwl/spawn/",
+];
+
+/// Make sure private key material and transient worktrees can never be committed by accident
+/// (`git add -A` on a fresh project). Adds a fenced block; user rules are preserved. Returns whether
+/// the file changed. `.gitignore` is a convenience guard, not the security boundary (§349).
+pub fn ensure_private_material_ignored(repo_root: &Path) -> Result<bool> {
+    let path = repo_root.join(".gitignore");
+    let existing = fs::read_to_string(&path).unwrap_or_default();
+    let block = format!(
+        "{}\n{}\n{}\n",
+        GITIGNORE_START,
+        GITIGNORE_RULES.join("\n"),
+        GITIGNORE_END
+    );
+    let updated = match (existing.find(GITIGNORE_START), existing.find(GITIGNORE_END)) {
+        (Some(s), Some(e)) if e > s => {
+            let end = e + GITIGNORE_END.len();
+            let tail = existing[end..]
+                .strip_prefix('\n')
+                .unwrap_or(&existing[end..]);
+            format!("{}{}{}", &existing[..s], block, tail)
+        }
+        _ => {
+            let mut base = existing.clone();
+            if !base.is_empty() && !base.ends_with('\n') {
+                base.push('\n');
+            }
+            format!("{base}{block}")
+        }
+    };
+    if updated == existing {
+        return Ok(false);
+    }
+    fs::write(&path, updated)?;
+    Ok(true)
+}
+
+/// Private key files that are currently tracked by git (`CRITICAL_SECRET_EXPOSURE` candidates).
+pub fn tracked_private_material(repo_root: &Path) -> Vec<String> {
+    let out = Command::new("git")
+        .args(["ls-files", "-z"])
+        .current_dir(repo_root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .output();
+    let Ok(out) = out else {
+        return Vec::new();
+    };
+    String::from_utf8_lossy(&out.stdout)
+        .split('\0')
+        .filter(|p| p.ends_with(".key") || p.ends_with(".pem"))
+        .map(str::to_string)
+        .collect()
+}

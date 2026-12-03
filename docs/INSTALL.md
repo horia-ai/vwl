@@ -1,5 +1,12 @@
 # Installing VWL in a project (verified on a fresh repo)
 
+**See it work first (60 seconds, no LLM, no network, no account):**
+```bash
+vwl demo wow          # 10 asserted steps; transcript in docs/demo/WOW.md; non-zero exit if anything regresses
+```
+It installs VWL into a throwaway repo, registers three nodes (keys stay out of git), admits a task, lets a harness run out of quota and hands off to another one (STALE_FENCE on the old harness), rejects a bad candidate and confirms the fix with real acceptance proofs, canonicalizes to `agent-main`, replays the state from a fresh clone, explains it (`why`, lineage, Pages) and prepares a sanitized `/report`.
+
+
 ```bash
 cargo install --path crates/vwl-cli --force        # or: npx @horia-ai/vwl <cmd> (wrapper delegates to the native binary)
 cd <your-repo>
@@ -12,6 +19,8 @@ vwl pages install --with-workflow && vwl pages sync   # docs/vwl/ projection + .
 vwl doctor                                         # READY_FOR_GOVERNED_WORK
 ```
 Enable GitHub Pages (Settings -> Pages -> Source: GitHub Actions) so the generated workflow publishes `docs/vwl/`. `vwl pages status` shows parity; re-run `vwl pages sync` after ledger changes.
+
+`vwl init`, `vwl node init` and `vwl harness refresh` also add a managed block to `.gitignore` (`*.key`, `.vwl/org/`, `.vwl/worktrees/`, ...) so `git add -A` cannot commit private keys; `vwl doctor` prints `CRITICAL_SECRET_EXPOSURE` if a key file is tracked anyway. This is a convenience guard, not the security boundary: keep keys in the key home and back them up.
 
 ## Telemetry / metrics
 Zero-backend: ExecutionRecipes and secret-free CapabilityUse events are written to the ledger when Executions run. Read with `vwl metrics [all|node|wu|skill|mcp|tool|model|roleplan] [id] [--json]` (association, not causation; cost/tokens are `UNKNOWN` unless the provider exposes them). No server or collector to install.
