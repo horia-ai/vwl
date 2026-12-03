@@ -387,6 +387,12 @@ enum Commands {
         cmd: NodeCommands,
     },
 
+    /// Hierarchical causal-tree Regression Validator search & RegressionAttributionProof
+    Regression {
+        #[command(subcommand)]
+        cmd: RegressionCommands,
+    },
+
     /// Manage local economic state machine, WORK balances, and budget reservation (Gate 5)
     Economics {
         #[command(subcommand)]
@@ -1155,6 +1161,48 @@ enum NodeCommands {
         #[arg(long)]
         force: bool,
         /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum RegressionCommands {
+    /// Run isolated hierarchical causal-tree regression analysis between known-good and known-bad commits
+    Analyze {
+        /// Regression report ID (e.g. R-91)
+        #[arg(long)]
+        id: String,
+        /// Known-good canonical commit SHA
+        #[arg(long)]
+        known_good: String,
+        /// Known-bad canonical commit SHA
+        #[arg(long)]
+        known_bad: String,
+        /// Reproducible test command run inside isolated temporary worktrees
+        #[arg(long)]
+        test_cmd: String,
+        /// Optional path to hierarchical CausalNode JSON file
+        #[arg(long)]
+        tree: Option<String>,
+        /// Maximum dependency-prioritized interaction probes within budget
+        #[arg(long, default_value_t = 16)]
+        max_interaction_probes: usize,
+        /// Number of deterministic stability runs per probe
+        #[arg(long, default_value_t = 2)]
+        stability_runs: u32,
+        /// Output JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// List recorded RegressionAttributionProof entries
+    List {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show a specific RegressionAttributionProof
+    Show {
+        id: String,
         #[arg(long)]
         json: bool,
     },
@@ -3903,6 +3951,133 @@ fn main() -> Result<()> {
                             res.execution_id.as_deref().unwrap_or("-")
                         );
                     }
+                }
+            }
+        },
+
+        Commands::Regression { cmd } => match cmd {
+            RegressionCommands::Analyze {
+                id,
+                known_good,
+                known_bad,
+                test_cmd,
+                tree,
+                max_interaction_probes,
+                stability_runs,
+                json,
+            } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let causal_tree = if let Some(tree_path) = tree {
+                    let raw = std::fs::read_to_string(&tree_path)?;
+                    serde_json::from_str::<vwl_core::CausalNode>(&raw)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                } else {
+                    let links =
+                        vwl_core::CanonicalizerStore::new(&repo_root).list_causal_links()?;
+                    if !links.is_empty() {
+                        vwl_core::CausalNode::from_causal_links(&links, "CanonicalCausalLinks")
+                    } else {
+                        let rev_out = std::process::Command::new("git")
+                            .args([
+                                "rev-list",
+                                "--reverse",
+                                &format!("{}..{}", known_good, known_bad),
+                            ])
+                            .env_remove("GIT_DIR")
+                            .env_remove("GIT_INDEX_FILE")
+                            .env_remove("GIT_WORK_TREE")
+                            .env_remove("GIT_COMMON_DIR")
+                            .current_dir(&repo_root)
+                            .output()?;
+                        let commits: Vec<String> = String::from_utf8_lossy(&rev_out.stdout)
+                            .lines()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_string)
+                            .collect();
+                        let children = commits
+                            .into_iter()
+                            .map(|sha| {
+                                vwl_core::CausalNode::leaf(
+                                    format!("COMMIT-{}", &sha[..7.min(sha.len())]),
+                                    sha,
+                                    Vec::new(),
+                                    Vec::new(),
+                                )
+                            })
+                            .collect();
+                        vwl_core::CausalNode {
+                            node_id: "ROOT".to_string(),
+                            label: "LinearWindow".to_string(),
+                            work_unit_id: None,
+                            commit_sha: None,
+                            dependencies: Vec::new(),
+                            touched_files: Vec::new(),
+                            children,
+                        }
+                    }
+                };
+                let test = vwl_core::RegressionTest::new(&id, test_cmd, stability_runs);
+                let evaluator = vwl_core::GitWorktreeProbeEvaluator::new(&repo_root);
+                let proof = vwl_core::RegressionValidator::analyze(
+                    &repo_root,
+                    &id,
+                    known_good,
+                    known_bad,
+                    &causal_tree,
+                    &test,
+                    &evaluator,
+                    &vwl_core::RegressionSearchConfig {
+                        max_interaction_probes,
+                        stability_runs,
+                        now: get_now_secs(),
+                    },
+                )?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&proof).unwrap());
+                } else {
+                    println!(
+                        "=== [VWL REGRESSION ATTRIBUTION: {}] ===",
+                        proof.regression_id
+                    );
+                    println!("  Class:      {:?}", proof.attribution.class);
+                    println!("  WorkUnits:  {:?}", proof.attribution.work_units);
+                    println!(
+                        "  Probes:     {} isolated, {} interaction",
+                        proof.probes.len(),
+                        proof.interaction_probes.len()
+                    );
+                    println!("  Digest:     {}", proof.proof_digest);
+                }
+            }
+            RegressionCommands::List { json } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let list = vwl_core::RegressionStore::new(&repo_root).list()?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&list).unwrap());
+                } else {
+                    for p in list {
+                        println!(
+                            "{}: {:?} {:?}",
+                            p.regression_id, p.attribution.class, p.attribution.work_units
+                        );
+                    }
+                }
+            }
+            RegressionCommands::Show { id, json } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let proof = vwl_core::RegressionStore::new(&repo_root)
+                    .load(&id)?
+                    .ok_or_else(|| {
+                        VwlError::InvalidTask(format!("Regression proof '{}' not found", id))
+                    })?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&proof).unwrap());
+                } else {
+                    println!(
+                        "{} -> {:?} ({:?})",
+                        proof.regression_id, proof.attribution.class, proof.attribution.work_units
+                    );
                 }
             }
         },

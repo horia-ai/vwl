@@ -1,0 +1,6 @@
+id: M0-REG-001
+objective: Implement hierarchical causal-tree Regression Validator search in isolated sandboxes with RegressionAttributionProof and composition interaction fallback (#290)
+acceptance:
+- cargo test -p vwl-core --test m0_reg_tests
+- cargo test -p vwl-cli test_cli_regression_analyze
+base: 6e64b1e5c012bd5a1a4f15dec353c5de560b6fea

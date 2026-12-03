@@ -3055,3 +3055,78 @@ fn test_cli_node_run_and_autonomy() {
     assert!(auto_str.contains("\"executed\": true"));
     assert!(auto_str.contains("WU-CLI-AUTO-1"));
 }
+
+#[test]
+fn test_cli_regression_analyze() {
+    let temp = tempdir().unwrap();
+    let run_git = |args: &[&str]| -> String {
+        let mut cmd = Command::new("git");
+        cmd.args(args).current_dir(temp.path());
+        for v in [
+            "GIT_DIR",
+            "GIT_INDEX_FILE",
+            "GIT_WORK_TREE",
+            "GIT_COMMON_DIR",
+        ] {
+            cmd.env_remove(v);
+        }
+        let out = cmd.output().unwrap();
+        assert!(out.status.success(), "git {:?} failed", args);
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    run_git(&["init", "-b", "main"]);
+    run_git(&["config", "user.email", "cli@vwl.local"]);
+    run_git(&["config", "user.name", "VWL CLI"]);
+
+    fs::write(temp.path().join("val.txt"), "ok\n").unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "good"]);
+    let good = run_git(&["rev-parse", "HEAD"]);
+
+    fs::write(temp.path().join("other.txt"), "fine\n").unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "unrelated"]);
+
+    fs::write(temp.path().join("val.txt"), "bad_value\n").unwrap();
+    run_git(&["add", "."]);
+    run_git(&["commit", "-m", "bad"]);
+    let bad = run_git(&["rev-parse", "HEAD"]);
+
+    let out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "regression",
+            "analyze",
+            "--id",
+            "R-CLI-1",
+            "--known-good",
+            &good,
+            "--known-bad",
+            &bad,
+            "--test-cmd",
+            "grep -q ok val.txt",
+            "--json",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "regression analyze failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("\"class\": \"INTRODUCED\""),
+        "unexpected regression analyze stdout: {}",
+        stdout
+    );
+    assert!(stdout.contains(&format!("COMMIT-{}", &bad[..7])));
+
+    let list_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["regression", "list", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(list_out.status.success());
+    assert!(String::from_utf8_lossy(&list_out.stdout).contains("R-CLI-1"));
+}

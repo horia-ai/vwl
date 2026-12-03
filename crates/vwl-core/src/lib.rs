@@ -24,6 +24,7 @@ pub mod provenance;
 pub mod queues;
 pub mod readiness;
 pub mod receipt_verifier;
+pub mod regression;
 pub mod replay;
 pub mod repometer;
 pub mod role_plan;
@@ -124,6 +125,12 @@ pub use readiness::{
 pub use receipt_verifier::{
     ReceiptExpectation, ReceiptQuarantineStore, ReceiptSecurityEvent, ReceiptVerdictKind,
     ReceiptVerificationResult, ReceiptVerifier,
+};
+pub use regression::{
+    CausalNode, GitWorktreeProbeEvaluator, ProbeAction, ProbeEvaluator, ProbeOutcome, ProbeResult,
+    RegressionAttribution, RegressionAttributionClass, RegressionAttributionProof, RegressionProbe,
+    RegressionReproduction, RegressionSearchConfig, RegressionStore, RegressionTest,
+    RegressionValidator, SEARCH_STRATEGY_VERSION,
 };
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{
