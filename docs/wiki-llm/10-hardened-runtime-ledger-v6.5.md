@@ -93,3 +93,39 @@ M0 exit gate additions (§353): multiple local Nodes with unique IDs and separat
 ## 8. Deterministic Acceptance Runner (`M1-VERIFY-ACCEPT-001` #321)
 
 `vwl verify acceptance <task> [--candidate <sha>] [--timeout-secs N] [--json]` (`vwl-core::acceptance::AcceptanceRunner`): detached `git worktree` at the candidate (never the live working tree), each acceptance command run via `sh -c` with `SCRUBBED_SENSITIVE_ENV_VARS` and `GIT_*` removed, per-command timeout with process-group kill, real exit codes, `stdout_sha256`, stderr tail, temp worktree always removed. One `Proof` per command (gate `acceptance`, deterministic plane, verdict from exit code) plus a `Decision`; any failure/timeout/empty acceptance list rejects. `vwl verify run` remains a placeholder and prints that.
+
+## 9. v6.9 Customer Custody, Recovery & `/report` — Coverage and M0 Exit Checklist (§354–381)
+
+New in v6.9 (all M0-required unless noted):
+
+| v6.9 requirement | Status | Tracked in |
+|---|---|---|
+| `/report`: `vwl.report/v1` envelope, authoritative diagnostics, sanitizer, preview, local export (§354, §356, §377) | **Gap** | #326 M0-REPORT-001 |
+| `/report` submission: trusted distribution target, GitHub issue, private security route, ReportID idempotency, harness discovery (§355, §357, §359–361) | **Gap** | #327 M0-REPORT-002 |
+| Runtime secret sanitization + scanner at every disclosure boundary (§376) | **Gap** | #328 M0-SANITIZE-001 |
+| `CredentialStore` native adapters + `CredentialBroker`: agents never get private keys; scoped bearer injection (§374, §375) | **Gap** | #329 M0-BROKER-001 (#312 narrowed) |
+| `vwl.node-recovery/v1`, `/node backup|restore|migrate`, host-generation fencing, hardware = migrate by rotation (§365–367) | **Gap** (interim: project-wide encrypted bundle, #309) | #330 M0-NODE-RECOVERY-001 (#317 narrowed to fleet scale) |
+| `/recovery` map + ODK/PDK recovery export/verify/rotate (§368, §369, §378) | **Gap** | #331 M0-RECOVERY-001 |
+| Additional `/doctor` checks (§379) | **Gap** | #315 (extended) |
+| Org/Project/Node wallet custody, Engagement refs (§370–373) | M6 | #319 |
+
+Name collision: the existing `vwl report` command is the Gate 4/5 contributor-effectiveness report; the product-feedback command is `vwl report issue`/`vwl feedback` and the harness slash command stays `/report`.
+
+### M0 exit checklist (what "people can easily start, run, report, extend" needs)
+| Capability | State |
+|---|---|
+| Install, init, nodes, harness refresh, Pages, doctor (docs/INSTALL.md) | Works (verified on fresh repo) |
+| Governed loop claim -> begin -> work -> submit | Works |
+| Real verification (`vwl verify acceptance`) | Works (#321, merged); first dogfood run on our own candidate: REJECTED on a clean checkout (missing deps), then CONFIRMED with `--setup` |
+| Durable handoff on quota exhaustion | Core done (#308 remaining: auto-detect/fallback policy/§337 demo) |
+| Key custody | Interim file store (#309); target #312/#329/#330/#331 |
+| `/report` | Open (#326, #327) |
+| Own skills / prompts / MCPs registry | Open (#323) |
+| Sandbox / project-scoped spawn | Open (#322) |
+| Pages + metrics | Works; Pages reporting UI M1-M3 |
+| One-command onboarding | Open (#324) |
+
+### Dogfood findings recorded in the ledger
+- `vwl verify acceptance` in a clean checkout needs dependency bootstrap (`--setup "npm ci"`): without it node-tests fail with `vitest: not found`.
+- Gates run from a pre-commit hook must scrub `GIT_*`: in a linked worktree the inherited absolute `GIT_DIR` let tests corrupt the real repo (`core.bare=true`, junk commits, `user.name`); fixed in #321's PR (`m1_gate_env_hermetic_tests`).
+- Host contention (other tooling forking heavily, sccache failures) produces spurious verifier rejections; verifier infrastructure should distinguish INFRASTRUCTURE_ERROR from task FAIL (follow-up on #321).

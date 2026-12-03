@@ -1,0 +1,6 @@
+id: M0-RECOVERY-001
+objective: /recovery map and ODK/PDK recovery export/verify/rotate (#331, v6.9 368/369/378)
+acceptance:
+- cargo test -p vwl-core --test m0_recovery_tests
+- vwl verify precommit
+base: a3d31c39479ab7adeb5f31776b4810659612d133

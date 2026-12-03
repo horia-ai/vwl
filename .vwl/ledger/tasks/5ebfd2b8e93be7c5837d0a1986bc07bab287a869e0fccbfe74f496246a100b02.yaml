@@ -1,0 +1,6 @@
+id: M0-BROKER-001
+objective: 'CredentialStore + CredentialBroker (#329, v6.9 374/375): agents never receive private keys'
+acceptance:
+- cargo test -p vwl-core --test m0_broker_tests
+- vwl verify precommit
+base: a3d31c39479ab7adeb5f31776b4810659612d133
