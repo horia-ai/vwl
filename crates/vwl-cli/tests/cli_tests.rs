@@ -2423,7 +2423,12 @@ fn test_cli_claim_lease_fencing_blocks_stale_submit() {
         .output()
         .unwrap();
     assert!(!bad_submit.status.success());
-    assert!(String::from_utf8_lossy(&bad_submit.stderr).contains("STALE_FENCE"));
+    let bad_submit_stderr = String::from_utf8_lossy(&bad_submit.stderr).to_lowercase();
+    assert!(
+        bad_submit_stderr.contains("another") || bad_submit_stderr.contains("newer"),
+        "{}",
+        String::from_utf8_lossy(&bad_submit.stderr)
+    );
 
     let ok_submit = Command::new(env!("CARGO_BIN_EXE_vwl"))
         .args(["submit", "T-FENCE-1", "--fence", "1", "--actor", "N101"])
@@ -3685,7 +3690,7 @@ fn test_cli_wu_checkpoint_and_handoff() {
     ]);
     assert!(!ok);
     assert!(
-        err.contains("still active") || err.contains("CLAIM_CONFLICT"),
+        err.to_lowercase().contains("another") || err.to_lowercase().contains("active"),
         "{err}"
     );
 
@@ -3831,7 +3836,12 @@ fn test_cli_sanitize_redacts_and_check_mode_rejects_secrets() {
 
     let dirty = run(&["sanitize", "--check"], &format!("x {token}"));
     assert!(!dirty.status.success());
-    assert!(String::from_utf8_lossy(&dirty.stderr).contains("SECRET_DETECTED"));
+    let dirty_stderr = String::from_utf8_lossy(&dirty.stderr).to_lowercase();
+    assert!(
+        dirty_stderr.contains("secret") || dirty_stderr.contains("sanitize"),
+        "{}",
+        String::from_utf8_lossy(&dirty.stderr)
+    );
     let clean = run(&["sanitize", "--check"], "nothing secret here /Users/alice");
     assert!(clean.status.success());
 }
@@ -3907,7 +3917,12 @@ fn test_cli_feedback_prepare_is_local_sanitized_and_verifiable() {
         .output()
         .unwrap();
     assert!(!bad.status.success());
-    assert!(String::from_utf8_lossy(&bad.stderr).contains("REPORT_DIGEST_MISMATCH"));
+    let bad_stderr = String::from_utf8_lossy(&bad.stderr).to_lowercase();
+    assert!(
+        bad_stderr.contains("preview") || bad_stderr.contains("fresh"),
+        "{}",
+        String::from_utf8_lossy(&bad.stderr)
+    );
 
     let bad_cat = Command::new(env!("CARGO_BIN_EXE_vwl"))
         .args(["feedback", "prepare", "--category", "nonsense"])
@@ -4188,7 +4203,7 @@ fn test_cli_demo_wow_runs_end_to_end() {
     for marker in [
         "QUOTA_EXHAUSTED",
         "generation 2",
-        "STALE_FENCE",
+        "friendly stale-fence guidance",
         "REJECTED",
         "Confirmed",
         "agent-main",
@@ -4210,6 +4225,191 @@ fn test_cli_demo_wow_runs_end_to_end() {
         .output()
         .unwrap();
     assert!(!again.status.success());
+}
+
+#[test]
+fn test_cli_ops_catalog_and_friendly_errors() {
+    let ops_output = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["ops", "list", "--json"])
+        .output()
+        .expect("Failed to execute vwl ops list --json");
+    assert!(
+        ops_output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ops_output.stderr)
+    );
+
+    let catalog: serde_json::Value = serde_json::from_slice(&ops_output.stdout).unwrap();
+    let items = catalog
+        .as_array()
+        .expect("ops catalog should be a JSON array");
+    let names: std::collections::HashSet<&str> = items
+        .iter()
+        .filter_map(|item| item.get("name").and_then(|v| v.as_str()))
+        .collect();
+    for required in [
+        "create-node",
+        "backup-keys",
+        "key-status",
+        "show-recovery",
+        "report-problem",
+        "verify-acceptance",
+        "handoff-workunit",
+        "sanitize-text",
+    ] {
+        assert!(names.contains(required), "missing operation {required}");
+    }
+
+    for item in items {
+        let command = item
+            .get("command")
+            .and_then(|v| v.as_str())
+            .expect("command string");
+        assert!(
+            command.starts_with("vwl "),
+            "bad command template: {command}"
+        );
+        let words: Vec<&str> = command.split_whitespace().collect();
+        assert!(words.len() >= 2, "command template too short: {command}");
+        let mut resolved = false;
+        if words.len() >= 3 && !words[2].starts_with('<') && !words[2].starts_with("--") {
+            let help = Command::new(env!("CARGO_BIN_EXE_vwl"))
+                .args([words[1], words[2], "--help"])
+                .output()
+                .expect("failed to resolve two-part command path");
+            resolved = help.status.success();
+        }
+        if !resolved {
+            let help = Command::new(env!("CARGO_BIN_EXE_vwl"))
+                .args([words[1], "--help"])
+                .output()
+                .expect("failed to resolve top-level command path");
+            assert!(
+                help.status.success(),
+                "command path did not resolve for template '{}': {}",
+                command,
+                String::from_utf8_lossy(&help.stderr)
+            );
+        }
+    }
+
+    let temp = tempdir().unwrap();
+    let repo = temp.path();
+    let git = |args: &[&str]| {
+        let out = Command::new("git")
+            .args(args)
+            .current_dir(repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&out.stderr)
+        );
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["config", "user.email", "t@example.com"]);
+    git(&["config", "user.name", "t"]);
+    fs::write(repo.join("README.md"), "# Friendly Failure Test\n").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "init"]);
+
+    let spec = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "T-FRIENDLY-1",
+            "--objective",
+            "Exercise friendly stale fence handling",
+            "-a",
+            "true",
+            "--non-interactive",
+        ])
+        .current_dir(repo)
+        .env("VWL_HOME", "off")
+        .output()
+        .unwrap();
+    assert!(
+        spec.status.success(),
+        "{}",
+        String::from_utf8_lossy(&spec.stderr)
+    );
+
+    let claim = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "claim",
+            "T-FRIENDLY-1",
+            "--actor",
+            "N101",
+            "--ttl-secs",
+            "120",
+        ])
+        .current_dir(repo)
+        .env("VWL_HOME", "off")
+        .output()
+        .unwrap();
+    assert!(
+        claim.status.success(),
+        "{}",
+        String::from_utf8_lossy(&claim.stderr)
+    );
+
+    let bad_submit = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "wu",
+            "submit",
+            "T-FRIENDLY-1",
+            "--fence",
+            "99",
+            "--actor",
+            "N101",
+        ])
+        .current_dir(repo)
+        .env("VWL_HOME", "off")
+        .output()
+        .unwrap();
+    assert!(!bad_submit.status.success());
+    let stderr = String::from_utf8_lossy(&bad_submit.stderr);
+    let stderr_lower = stderr.to_lowercase();
+    assert!(
+        stderr_lower.contains("another") || stderr_lower.contains("newer"),
+        "friendly stale-fence guidance missing: {stderr}"
+    );
+    assert!(
+        !stderr.contains("LedgerError("),
+        "raw technical error should stay hidden without details: {stderr}"
+    );
+
+    let detailed = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "wu",
+            "submit",
+            "T-FRIENDLY-1",
+            "--fence",
+            "99",
+            "--actor",
+            "N101",
+        ])
+        .current_dir(repo)
+        .env("VWL_HOME", "off")
+        .env("VWL_DETAILS", "1")
+        .output()
+        .unwrap();
+    assert!(!detailed.status.success());
+    let detailed_stderr = String::from_utf8_lossy(&detailed.stderr);
+    let detailed_lower = detailed_stderr.to_lowercase();
+    assert!(
+        detailed_lower.contains("another") || detailed_lower.contains("newer"),
+        "friendly stale-fence guidance missing with details enabled: {detailed_stderr}"
+    );
+    assert!(
+        detailed_stderr.contains("LedgerError("),
+        "technical details should be shown when VWL_DETAILS=1: {detailed_stderr}"
+    );
 }
 
 #[test]
