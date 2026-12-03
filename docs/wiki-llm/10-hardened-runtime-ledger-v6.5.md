@@ -51,3 +51,9 @@
 - **Role-Scoped Secret Isolation (`.vwl/mcp/*.json` & Harness MCPs)**:
   - Generates separate profiles for `spec-writer.json` (`github` MCP via `${GH_TOKEN}`), `developer.json` (zero payment/recovery secrets), `validator.json` (zero implementer memory/payment secrets), and `operator-treasury.json` (`vwl-stripe`, isolated for Treasury/Operator profiles only).
   - Merges non-destructively into `.mcp.json` (Claude), `opencode.json` (OpenCode), `.vscode/mcp.json` (Copilot), `.codex/config.toml` (Codex), and `.vwl/mcp/gemini-mcp.json` (Gemini/Antigravity).
+
+## 5. Node Key Custody & Linked Worktrees
+
+- **Never committed**: `.vwl/identity/node.key`, `.vwl/nodes/*/signing.key`, `.vwl/nodes/*/encryption.key`, and `.vwl/org/` (recovery key) are gitignored. Public `credential.yaml` / `profile.yaml` stay tracked so other nodes can verify signatures.
+- **Worktree reuse**: a linked worktree (e.g. `.vwl/worktrees/<task>`) does not contain ignored files. Key lookups (`NodeRegistryStore::load_keypair`, `vwl node sign`, treasury/engagement signing) fall back to the main checkout resolved via `git rev-parse --git-common-dir` (`GitInspector::main_checkout_root`) only when the local key is absent. Never run `vwl node init` inside a worktree; it would mint a different identity.
+- **Isolation unchanged**: `ContextBuilder` still strips `signing.key` paths from sandboxed/verifier contexts; the fallback applies only to the operator's own trusted CLI process.

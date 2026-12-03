@@ -31,6 +31,28 @@ impl GitInspector {
         Ok(PathBuf::from(root_str))
     }
 
+    /// Root of the main checkout even when `start_dir` is inside a linked worktree.
+    /// Private node keys are gitignored, so they only exist in the main checkout.
+    pub fn main_checkout_root(start_dir: &Path) -> Result<PathBuf> {
+        let output = Command::new("git")
+            .args(["rev-parse", "--path-format=absolute", "--git-common-dir"])
+            .current_dir(start_dir)
+            .output()
+            .map_err(|e| VwlError::GitCommandFailed(e.to_string()))?;
+        if !output.status.success() {
+            return Err(VwlError::NotAGitRepository(
+                start_dir.to_string_lossy().to_string(),
+            ));
+        }
+        let common = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim());
+        match common.parent() {
+            Some(parent) if common.file_name().is_some_and(|n| n == ".git") => {
+                Ok(parent.to_path_buf())
+            }
+            _ => Self::find_repo_root(start_dir),
+        }
+    }
+
     pub fn inspect(start_dir: &Path) -> Result<GitRepoInfo> {
         let root = Self::find_repo_root(start_dir)?;
 

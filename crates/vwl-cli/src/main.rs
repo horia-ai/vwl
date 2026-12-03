@@ -4062,7 +4062,7 @@ fn main() -> Result<()> {
 
             NodeCommands::Sign { message } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
-                let key_path = repo_root.join(".vwl").join("identity").join("node.key");
+                let key_path = resolve_node_key_path(&repo_root);
                 if !key_path.exists() {
                     return Err(VwlError::InvalidTask(
                         "Node key not found. Run 'vwl node init' first.".to_string(),
@@ -4650,7 +4650,7 @@ fn main() -> Result<()> {
                     amount_work,
                     vesting_secs,
                 } => {
-                    let key_path = repo_root.join(".vwl").join("identity").join("node.key");
+                    let key_path = resolve_node_key_path(&repo_root);
                     let proj_key = if key_path.exists() {
                         let hex_str = fs::read_to_string(&key_path)?.trim().to_string();
                         NodeKeypair::from_hex(&hex_str)?
@@ -4777,7 +4777,7 @@ fn main() -> Result<()> {
                     ))
                 })?;
 
-                let key_path = repo_root.join(".vwl").join("identity").join("node.key");
+                let key_path = resolve_node_key_path(&repo_root);
                 let cred_path = repo_root
                     .join(".vwl")
                     .join("identity")
@@ -7804,4 +7804,20 @@ fn record_cli_provenance(
     )?;
     ExecutionProvenanceStore::new(repo_root).save(&prov)?;
     Ok(())
+}
+
+/// Local legacy node key, falling back to the main checkout when running in a linked worktree
+/// (private keys are gitignored and therefore absent from worktrees).
+fn resolve_node_key_path(repo_root: &Path) -> PathBuf {
+    let local = repo_root.join(".vwl").join("identity").join("node.key");
+    if local.exists() {
+        return local;
+    }
+    if let Ok(main) = GitInspector::main_checkout_root(repo_root) {
+        let shared = main.join(".vwl").join("identity").join("node.key");
+        if shared.exists() {
+            return shared;
+        }
+    }
+    local
 }
