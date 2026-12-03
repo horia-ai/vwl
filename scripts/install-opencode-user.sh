@@ -1,9 +1,25 @@
 #!/usr/bin/env bash
 # Idempotent user-level OpenCode install of VWL: skills, role subagents, slash commands, AGENTS.md block.
 # Source of truth is the repo's generated .opencode/ (run `vwl harness refresh --harness opencode` first).
+# NOTE: user-level install makes VWL skills/agents/commands visible in EVERY project. The default and
+# recommended model is project-scoped (.opencode/ in the repo via `vwl harness refresh`). Use --uninstall to remove.
 set -euo pipefail
+MODE="${1:-install}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 CFG="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}"
+if [ "$MODE" = "--uninstall" ]; then
+  for m in "$CFG"/skills/*/.vwl-managed; do [ -f "$m" ] && rm -rf "$(dirname "$m")"; done
+  rm -f "$CFG"/agent/vwl-*.md "$CFG"/command/vwl-*.md
+  if [ -f "$CFG/AGENTS.md" ]; then
+    python3 - "$CFG/AGENTS.md" <<'PY'
+import sys,re
+p=sys.argv[1]; t=open(p).read()
+t=re.sub(r"\n*<!-- BEGIN VWL -->.*?<!-- END VWL -->\n?","\n",t,flags=re.S)
+open(p,"w").write(t.rstrip("\n")+"\n")
+PY
+  fi
+  echo "VWL removed from OpenCode user config in $CFG"; exit 0
+fi
 mkdir -p "$CFG/skills" "$CFG/agent" "$CFG/command"
 
 for d in "$REPO"/.opencode/skills/*/; do

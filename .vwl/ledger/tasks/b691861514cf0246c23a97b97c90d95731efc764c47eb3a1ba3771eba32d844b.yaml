@@ -1,0 +1,6 @@
+id: M1-EXTREG-001
+objective: Project-defined skills/prompts/MCPs registry with role allowlists and digest pins (#323)
+acceptance:
+- cargo test -p vwl-core --test m1_extension_registry_tests
+- vwl verify precommit
+base: 8bf894ed432dfc3a15868dde9d44f439fa6305f0

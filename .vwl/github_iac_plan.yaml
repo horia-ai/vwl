@@ -1,5 +1,5 @@
-org_id: horia-ai
-repo_id: vwl
+org_id: org:horia-ai
+repo_id: repo:horia-ai/vwl
 actions:
 - resource_kind: label
   name: vwl:triaged
