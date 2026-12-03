@@ -227,3 +227,31 @@ Findings made while mapping v7.6 to the code (not in the wiki):
 - **Isolation bug:** `vwl spec from-issue`, `vwl dev --sync` and `vwl gh ...` default/hardcode `horia-ai/vwl`; a customer Project would read/sync the VWL source repo's issues. Fix: #389 M0-PROJREPO-001 (single repo resolver, no silent default).
 - **Distribution gap:** `@horia-ai/vwl` is not on npm (404) and there is no GitHub Release, so every `npx @horia-ai/vwl` line fails for other people; generated AGENTS.md/hooks/CI embed it. Fix: #390 M0-DIST-001. Until then install from the repo (`docs/GETTING-STARTED.md`).
 - Docs: `docs/GETTING-STARTED.md` (step by step for newcomers) and `docs/MIGRATION.md` (what changes when the Project repo or the VWL source repo moves, and why `/report` keeps working).
+
+## 23. v7.7 Multi-OS Sandboxed Provenance and Scoped Factory — Coverage and M0 Scope
+
+Two v7.7 files exist: `...Multi_OS_Sandboxed_Provenance...` (§553–§597: assurance, sandbox backends, M0 = HARNESS_OBSERVED) and `VWL_v7.7_Canonical_System_Wiki_Scoped_Factory.md` (same base plus **factory scope**: the autonomous loop is driven by governed *demand scopes*, not by "starting Nodes").
+
+### Assurance / sandbox (§553–§597)
+| Requirement | Issue | Milestone |
+|---|---|---|
+| HARNESS_OBSERVED record: Git base/candidate/delta provenance, observable receipts, `/why` gaps, no overclaim (§569, §570, §587, §588) | #397 M0-ASSURE-001 (core: M0-ASSURE-002 by a real agent) | M0 |
+| Org/Project/work-type minimum assurance profile | #398 | M1 |
+| Portable SandboxBackend/ExecutionObserver (Linux/macOS/Windows/OCI), probe, EvidenceChunks/root, backpressure | #399 | M2 |
+| Adversarial + performance gate | #400 | M3 |
+| D0 compares harness telemetry with experimental runtime observations | #369 | D0 |
+
+### Scoped factory (v7.7 §466 and related sections)
+| Requirement | Issue |
+|---|---|
+| `/factory start|status|pause|resume` with typed selectors issue/milestone/project/wu + configured default; scope = demand; pause closes NEW autonomous Claims, in-flight drains; admission predicate rechecked inside the atomic Claim; overlapping scopes; lineage not text decides membership | #410 M0-SCOPE-001 (base loop: #375 / M0-FACTORY-002) |
+| Node autonomy + states MANUAL_ONLY / ACTIVE_AUTONOMOUS / PAUSED_DRAIN / PAUSED_NOW; capacity; slot counted once | #411 M0-NODEAUTO-001 |
+| Wake sources (schedule, CI, alert, custom, daemon poll), dedupe, no self-loop on VWL projections | #412 M0-WAKE-001 |
+| Governed GitHub intake, Triage/Spec/Developer/Validation/Composition slots, `/review` alias | #413 M0-INTAKE-001 |
+| M0 exit evidence: real dogfood on this repo, not a canned demo | #414 M0-WOW-002 |
+| Distributed scope/Claim ordering across hosts | #274 (M2) |
+
+Rules worth remembering: manual `/dev` `/validate` never auto-start a scope (§467); manual and autonomous work compete for the same slot under the same Claim/lease/fence; scope pause and Node pause are separate controls; a Node in ACTIVE_AUTONOMOUS still needs matching active demand; GitHub is intake/projection only.
+
+### Status of the v7.x M0 build (this repo, dogfooded)
+Merged and validated: harness-first loop, same-host independence, kit/capabilities, project repo identity, support target + feedback target, validation slots (core), ReviewTarget (core), install matrix, two distributions (`@aep/vwl` published to Artifactory, `docs/DISTRIBUTIONS.md`), runner auto-setup. In progress (real agents): factory base loop, regression chain, assurance record.

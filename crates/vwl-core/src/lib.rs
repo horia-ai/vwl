@@ -1,5 +1,6 @@
 pub mod acceptance;
 pub mod analytics;
+pub mod assurance;
 pub mod autonomy;
 pub mod canonicalizer;
 pub mod challenger;
@@ -37,6 +38,7 @@ pub mod queues;
 pub mod readiness;
 pub mod receipt_verifier;
 pub mod regression;
+pub mod regression_chain;
 pub mod replay;
 pub mod repometer;
 pub mod report;
@@ -61,6 +63,10 @@ pub mod work_unit;
 pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,
+};
+pub use assurance::{
+    capture_git_provenance, AssuranceObserver, AssuranceProfile, AssuranceRecord, AssuranceStore,
+    ClassAssurance, EffectClass, Enforcement, GitProvenance, Observation, UntrackedManifestEntry,
 };
 pub use autonomy::{
     AutonomyStore, GithubEventIngress, GithubIntakeEvent, GithubIntakeOutcome, LocalAutonomyMode,
@@ -169,6 +175,11 @@ pub use regression::{
     RegressionAttribution, RegressionAttributionClass, RegressionAttributionProof, RegressionProbe,
     RegressionReproduction, RegressionSearchConfig, RegressionStore, RegressionTest,
     RegressionValidator, SEARCH_STRATEGY_VERSION,
+};
+pub use regression_chain::{
+    CrossReference, Regression, RegressionIntake, RegressionSignal, RegressionSignalSource,
+    RegressionStatus, RepairSpec, SubmitOutcome, TriageDecision,
+    TriageResult as RegressionChainTriageResult,
 };
 pub use replay::{ReplayEngine, ReplayState};
 pub use repometer::{
