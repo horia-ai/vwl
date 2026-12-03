@@ -501,6 +501,7 @@ const GITIGNORE_RULES: &[&str] = &[
     ".vwl/org/",
     ".vwl/worktrees/",
     ".vwl/spawn/",
+    ".vwl/active_node",
 ];
 
 /// Make sure private key material and transient worktrees can never be committed by accident

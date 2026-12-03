@@ -1,5 +1,14 @@
 # Installing VWL in a project (verified on a fresh repo)
 
+**Daily use is harness-first (no terminals to juggle).** Register your Nodes once (`vwl setup --yes` does it), start each harness session as one Node, and use the slash commands:
+```bash
+VWL_NODE=N001 opencode     # spec writer session    -> /spec   (admit tasks with runnable acceptance commands)
+VWL_NODE=N101 opencode     # developer session      -> /dev    (vwl take ... work in the worktree ... vwl finish)
+VWL_NODE=N201 opencode     # validator session      -> /validate (vwl validate: real acceptance, never your own work)
+```
+In any session `/next` (= `vwl next`, `vwl whoami`) tells you which loop you are in and the one thing to do. The Node decides the role: a developer Node gets the `/dev` loop, a validator Node the `/validate` loop. Identity resolution: `--node`, then `VWL_NODE`, then `vwl node use <alias>`, then the only registered Node. The same Node cannot validate its own work (`INDEPENDENCE_UNAVAILABLE`). If a harness runs out of quota, start another session as the same Node (or another developer Node) and `/dev` again: the ledger hands the work over with notes.
+
+
 **See it work first (60 seconds, no LLM, no network, no account):**
 ```bash
 vwl demo wow          # 10 asserted steps; transcript in docs/demo/WOW.md; non-zero exit if anything regresses

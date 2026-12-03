@@ -167,3 +167,22 @@ First real `vwl dev --task` run (opencode, FULL isolation) exposed three defects
 ## 18. CredentialStore: OS Secure Store for Node Keys (`M0-KEYSTORE-001` #312, spec v6.7 §341/§342, v6.9 §364)
 
 `vwl-core::credential_store`: `CredentialStore` trait with `MacKeychain` (`security -i`, secret via stdin, hex-encoded), `SecretService` (`secret-tool`, stdin), `DirStore` (secure-labelled directory store for tests/headless mounts) and `FileStore` (dev-only fallback). `select_store` honours `VWL_CREDENTIAL_STORE`. `key_custody` now reads/writes through it (`read_key_bytes`, `mirror_to_key_home`, `collect_keys`, `migrate_to_secure_store(purge)`); `register_node`, `vwl init`, `vwl node init` and `vwl dev` stop writing plaintext key files under `.vwl/` or the key home when a secure store is active; backup/restore operate on the store; `vwl node keys status` reports the backend and per-key location. Verified against the real macOS Keychain (node init, status, sign, zero key files on disk, cleaned up). Open: Windows adapter, Org recovery key into the store, key epochs/rotation (#313), per-process CredentialBroker (#329).
+
+## 19. Roadmap v7.3: Milestone Renumbering and New Layers (§430–§463)
+
+`B0-B5 -> M0 (WOW demo) -> D0 (dogfood/harden, a release gate, not an authority layer) -> M1 org governance -> M2 fleet autonomy -> M3 scale+security -> M4 quality/Outcomes/REP -> M5 VERIFIED JOBS / CHAT (new) -> M6 network/marketplace -> M7 commercial licensing/economics -> M8 industrial scale`. This supersedes all earlier post-M4 numbering. GitHub milestones/labels/issue titles were renumbered accordingly (old -> new): M5 -> M6, M6 -> M7, M7 -> M8; `phase:m5|m6|m7` -> `phase:m6|m7|m8`; new `D0` and `M5` milestones. Immutable ledger task ids keep their original names (`M6-ECONUX-001`, `M6-CARD-001`, `M6-MOBILE-001`, `M6-ADMIN-UX-001`, `M6-CUSTODY-001` are now issues #342/#343/#353/#354/#319 under M7).
+
+| v7.3 requirement | Tracked in |
+|---|---|
+| One capability model (Skill/MCP/Tool), sources, ceiling resolution, semantic WU requirements, CapabilityRequest, global Skills stay available per policy (§433–§438) | #368 M0-CAPS-001 (extends #323/#322) |
+| D0 dogfood/harden phase (§430–§432) | #369 D0-DOGFOOD-001 (milestone D0) |
+| Project-contributed Skills through validated proposals (§435) | #370 D0-PROJSKILL-001 |
+| Verified Jobs on the same primitives, local JobLedger (§439–§442) | #371 M5-JOBS-001 |
+| Chat plugin shape, MCP surface (`vwl.execution.*`, `vwl.ledger.read`, `vwl.why`), isolation, egress (§443–§455) | #372 M5-CHATPLUGIN-001; local form = #367 harness-first loop (`vwl next|take|finish|validate`) |
+| Chat monetization / locally verifiable entitlement (§457–§462) | #373 M5-MONETIZE-001 |
+
+Finding from this review: today's opencode FULL spawn isolation drops ALL global Skills/MCPs, whereas §436 wants permitted global capabilities available in the Factory; M0-CAPS-001 adds the ceiling resolver that admits only the authorized ones.
+
+## 20. Harness-First Role Loop (`M0-LOOP-001` #367, v7.3 §444)
+
+`crates/vwl-cli/src/loop_cmds.rs`: `vwl next|whoami|use|take|finish|validate`. A session is a registered Node (`--node` > `VWL_NODE` > `.vwl/active_node` > the only Node); the Node's mode picks the loop: developer `/dev` (`take` = lease + Execution + claim + isolated worktree + TASK.md with handoff notes; `finish` = submit the commits as the candidate WorkUnit, refuses without a commit), validator `/validate` (`validate` = real acceptance on the candidate in a clean checkout, refuses when the validator Node produced the work), `/next` for the single recommended action. Slash commands `/next /dev /validate` are generated for every harness by `harness refresh` next to `/spec`. This is the local-CLI form of the conceptual chat MCP operations (`vwl.execution.next/start/complete`, `vwl.ledger.read`) so M5 can expose the same operations over MCP. Refactor: `prepare_task_worktree` and `finalize_candidate` are shared by `vwl dev` and the loop; the candidate's commit actor is now the Node (it was the harness name).

@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 mod demo;
 mod dev_session;
 mod friendly;
+mod loop_cmds;
 mod setup;
 use vwl_core::{
     canonicalizer::{
@@ -153,6 +154,50 @@ enum Commands {
     Feedback {
         #[command(subcommand)]
         cmd: FeedbackCommands,
+    },
+
+    /// What should I do next? Role-aware next action (developer / validator / spec)
+    Next {
+        /// Node alias (decides the role); omit to see every role
+        #[arg(long)]
+        node: Option<String>,
+        /// developer | validator | spec
+        #[arg(long)]
+        role: Option<String>,
+    },
+
+    /// Which Node (and therefore which loop: /dev, /validate or /spec) is this session?
+    Whoami {
+        #[arg(long)]
+        node: Option<String>,
+    },
+
+    /// Make this checkout act as a Node (per session prefer VWL_NODE=<alias>)
+    Use { alias: String },
+
+    /// Developer: claim the next ready task as a Node, create its isolated worktree, print where to work
+    Take {
+        #[arg(long)]
+        task: Option<String>,
+        #[arg(long)]
+        node: Option<String>,
+        #[arg(long, default_value = "opencode")]
+        harness: String,
+    },
+
+    /// Developer: submit the commits made in the task worktree as the candidate WorkUnit
+    Finish {
+        #[arg(long)]
+        task: Option<String>,
+    },
+
+    /// Validator: independently run the acceptance of the next unverified candidate and record the decision
+    Validate {
+        /// Task id or candidate sha (default: the next waiting candidate)
+        #[arg(long)]
+        task: Option<String>,
+        #[arg(long)]
+        node: Option<String>,
     },
 
     /// Narrated, self-asserting demos of the VWL promise (no network, no LLM)
@@ -2049,6 +2094,40 @@ fn try_main() -> Result<()> {
                     println!("OK {} digest verified", env.report_id);
                 }
             }
+        }
+
+        Commands::Next { node, role } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            loop_cmds::next(&repo_root, node, role)?;
+        }
+        Commands::Whoami { node } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            loop_cmds::whoami(&repo_root, node)?;
+        }
+        Commands::Use { alias } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            loop_cmds::use_node(&repo_root, &alias)?;
+        }
+        Commands::Take {
+            task,
+            node,
+            harness,
+        } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            loop_cmds::take(&repo_root, task, node, &harness)?;
+        }
+        Commands::Finish { task } => {
+            loop_cmds::finish(&current_dir, task)?;
+        }
+        Commands::Validate { task, node } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)
+                .and_then(|r| GitInspector::main_checkout_root(&r))?;
+            let d = loop_cmds::validate(&repo_root, task, node)?;
+            println!("Decision: {:?} - {}", d.outcome, d.reason);
         }
 
         Commands::Demo { cmd } => match cmd {
@@ -6218,7 +6297,6 @@ fn execute_bounded_developer(
     extra_args: &[String],
     dep_snapshot: Option<String>,
 ) -> Result<WorkUnit> {
-    let ledger = LocalLedger::new(repo_root)?;
     println!("=== [Developer Worker Node: Bounded Execution] ===");
     println!("  Node Invariant: ZERO CONVERSATIONAL HISTORY (0 tokens)");
     println!("  Task ID:        {}", task.id);
@@ -6231,68 +6309,7 @@ fn execute_bounded_developer(
     }
 
     // Step 1: Create isolated worktree directory
-    let worktree_dir = repo_root.join(".vwl").join("worktrees").join(&task.id);
-    if !worktree_dir.exists() {
-        fs::create_dir_all(&worktree_dir)?;
-        let _ = std::process::Command::new("git")
-            .args([
-                "worktree",
-                "add",
-                "-B",
-                &format!("task/{}", task.id),
-                worktree_dir.to_str().unwrap(),
-                &task.base,
-            ])
-            .current_dir(repo_root)
-            .output();
-    }
-    println!(
-        "  Isolated worktree initialized at {}",
-        worktree_dir.display()
-    );
-
-    // Write bounded TASK.md via ContextBuilder (PDK-free, held-out-free Developer projection)
-    let dev_exec = ExecutionIdentity {
-        execution_id: format!("exec-dev-{}", task.id),
-        parent_execution_id: None,
-        node_id: "local-dev".to_string(),
-        mode: Mode::Developer,
-        validator_role: None,
-        project_id: None,
-        started_at: get_now_secs(),
-        signature: "local-projection".to_string(),
-    };
-    let dev_input = ProjectionInput {
-        task_id: task.id.clone(),
-        objective: task.objective.clone(),
-        acceptance: task.acceptance.clone(),
-        worktree_path: worktree_dir.to_string_lossy().into_owned(),
-        allowed_doc_paths: Vec::new(),
-        relevant_files: Vec::new(),
-        ledger_entries: Vec::new(),
-        held_out_cases: Vec::new(),
-        implementer_chat_log: None,
-        candidate_sha: None,
-        receipt_digests: Vec::new(),
-        org_recovery_key_ref: None,
-        other_node_key_refs: Vec::new(),
-    };
-    let dev_projection = ContextBuilder::build_projection(
-        None,
-        &dev_exec,
-        &dev_input,
-        &ContextVisibilityPolicy::default(),
-    )?;
-    let task_md = format!(
-        "{}\n## Canonical Base\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
-        dev_projection.render_markdown(),
-        task.base
-    );
-    let task_md = match dev_session::handoff_context_markdown(repo_root, &task.id) {
-        Some(ctx) => format!("{task_md}{ctx}"),
-        None => task_md,
-    };
-    let _ = fs::write(worktree_dir.join("TASK.md"), task_md);
+    let worktree_dir = prepare_task_worktree(repo_root, task)?;
 
     // Step 2: Developer Phase (Bounded context)
     println!(
@@ -6389,10 +6406,88 @@ fn execute_bounded_developer(
         }
     }
 
+    let wu = finalize_candidate(repo_root, task, &worktree_dir, harness, dep_snapshot)?;
+    Ok(wu)
+}
+
+fn prepare_task_worktree(repo_root: &std::path::Path, task: &Task) -> Result<PathBuf> {
+    let worktree_dir = repo_root.join(".vwl").join("worktrees").join(&task.id);
+    if !worktree_dir.exists() {
+        fs::create_dir_all(&worktree_dir)?;
+        let _ = std::process::Command::new("git")
+            .args([
+                "worktree",
+                "add",
+                "-B",
+                &format!("task/{}", task.id),
+                worktree_dir.to_str().unwrap(),
+                &task.base,
+            ])
+            .current_dir(repo_root)
+            .output();
+    }
+    println!(
+        "  Isolated worktree initialized at {}",
+        worktree_dir.display()
+    );
+
+    // Write bounded TASK.md via ContextBuilder (PDK-free, held-out-free Developer projection)
+    let dev_exec = ExecutionIdentity {
+        execution_id: format!("exec-dev-{}", task.id),
+        parent_execution_id: None,
+        node_id: "local-dev".to_string(),
+        mode: Mode::Developer,
+        validator_role: None,
+        project_id: None,
+        started_at: get_now_secs(),
+        signature: "local-projection".to_string(),
+    };
+    let dev_input = ProjectionInput {
+        task_id: task.id.clone(),
+        objective: task.objective.clone(),
+        acceptance: task.acceptance.clone(),
+        worktree_path: worktree_dir.to_string_lossy().into_owned(),
+        allowed_doc_paths: Vec::new(),
+        relevant_files: Vec::new(),
+        ledger_entries: Vec::new(),
+        held_out_cases: Vec::new(),
+        implementer_chat_log: None,
+        candidate_sha: None,
+        receipt_digests: Vec::new(),
+        org_recovery_key_ref: None,
+        other_node_key_refs: Vec::new(),
+    };
+    let dev_projection = ContextBuilder::build_projection(
+        None,
+        &dev_exec,
+        &dev_input,
+        &ContextVisibilityPolicy::default(),
+    )?;
+    let task_md = format!(
+        "{}\n## Canonical Base\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
+        dev_projection.render_markdown(),
+        task.base
+    );
+    let task_md = match dev_session::handoff_context_markdown(repo_root, &task.id) {
+        Some(ctx) => format!("{task_md}{ctx}"),
+        None => task_md,
+    };
+    let _ = fs::write(worktree_dir.join("TASK.md"), task_md);
+    Ok(worktree_dir)
+}
+
+fn finalize_candidate(
+    repo_root: &std::path::Path,
+    task: &Task,
+    worktree_dir: &std::path::Path,
+    actor: &str,
+    dep_snapshot: Option<String>,
+) -> Result<WorkUnit> {
+    let ledger = LocalLedger::new(repo_root)?;
     // Inspect real git commits in worktree
     let head_output = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
-        .current_dir(&worktree_dir)
+        .current_dir(worktree_dir)
         .output();
 
     let candidate_commit = match head_output {
@@ -6418,7 +6513,7 @@ fn execute_bounded_developer(
     let mut commits = Vec::new();
     let log_output = std::process::Command::new("git")
         .args(["log", "--format=%H", &format!("{}..HEAD", task.base)])
-        .current_dir(&worktree_dir)
+        .current_dir(worktree_dir)
         .output();
 
     if let Ok(out) = log_output {
@@ -6437,7 +6532,7 @@ fn execute_bounded_developer(
                 commits.push(CommitEntry {
                     sha,
                     role: role.to_string(),
-                    actor: harness.to_string(),
+                    actor: actor.to_string(),
                 });
             }
         }
@@ -6448,12 +6543,12 @@ fn execute_bounded_developer(
             CommitEntry {
                 sha: format!("test_{}", candidate_commit),
                 role: "unit-test".to_string(),
-                actor: harness.to_string(),
+                actor: actor.to_string(),
             },
             CommitEntry {
                 sha: candidate_commit.clone(),
                 role: "implementation".to_string(),
-                actor: harness.to_string(),
+                actor: actor.to_string(),
             },
         ];
     }
