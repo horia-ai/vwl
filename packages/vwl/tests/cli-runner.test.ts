@@ -145,4 +145,18 @@ describe("@horia-ai/vwl NPX CLI Runner", () => {
       rmSync(tempDir, { recursive: true, force: true });
     }
   });
+
+  it("verifies compiled Rust vwl binary SHA-256 digest and version contract", async () => {
+    const { findVwlBinary, inspectVwlBinary, verifyBinaryContract, runCli } = await import("../bin/vwl.js");
+    const bin = findVwlBinary();
+    if (bin) {
+      const info = inspectVwlBinary(bin);
+      expect(info).not.toBeNull();
+      expect(info.sha256).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(info.authority).toBe("rust-vwl-core");
+      expect(verifyBinaryContract(bin, { sha256: info.sha256 }).valid).toBe(true);
+      expect(verifyBinaryContract(bin, { sha256: "sha256:deadbeef" }).valid).toBe(false);
+      expect(runCli(["--npx-info"])).toBe(0);
+    }
+  });
 });

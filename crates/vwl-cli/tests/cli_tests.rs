@@ -2734,3 +2734,79 @@ fn test_cli_init_pipeline_and_doctor_ready() {
     );
     assert!(String::from_utf8_lossy(&doc_out.stdout).contains("READY_FOR_GOVERNED_WORK"));
 }
+
+#[test]
+fn test_cli_metrics_and_telemetry() {
+    let temp = tempdir().unwrap();
+    for args in [
+        &["init"][..],
+        &["config", "user.email", "test@vwl.local"][..],
+        &["config", "user.name", "VWL Test"][..],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "# Metrics Test\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    let store = vwl_core::TelemetryStore::new(temp.path());
+    let recipe = vwl_core::ExecutionRecipe::new(
+        "RCPT-CLI-1",
+        "exec-cli-1",
+        "WU-CLI-1",
+        "node-dev-cli",
+        "vwl.developer/v1",
+        "sha256:plan-dev",
+        "opencode",
+        vwl_core::ProviderProvenance::new("anthropic", Some("anthropic".to_string())),
+        vwl_core::ModelProvenance::new("claude-sonnet", None, None),
+        vwl_core::ReasoningProvenance::new(None, None, None),
+        vec![vwl_core::SkillUseRecord {
+            skill_id: "tdd-mutation-testing".to_string(),
+            version: "1.0.0".to_string(),
+            content_digest: "sha256:skill".to_string(),
+            invocations: 1,
+        }],
+        vec![],
+        vec![],
+        500,
+        vwl_core::TelemetryValue::Unknown,
+        vwl_core::TelemetryValue::Unknown,
+        vwl_core::CostValue::Unknown,
+        Some(true),
+        1_735_000_500,
+    )
+    .unwrap();
+    store.save_recipe(&recipe).unwrap();
+
+    let metrics_all = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["metrics", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(metrics_all.status.success());
+    let json_text = String::from_utf8_lossy(&metrics_all.stdout);
+    assert!(json_text.contains("\"unknown_cost_recipes\": 1"));
+    assert!(json_text.contains("ASSOCIATION_ONLY_NOT_CAUSATION"));
+
+    let metrics_skill = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["metrics", "skill", "tdd-mutation-testing"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(metrics_skill.status.success());
+    let skill_stdout = String::from_utf8_lossy(&metrics_skill.stdout);
+    assert!(skill_stdout.contains("tdd-mutation-testing [UsedIn]"));
+}

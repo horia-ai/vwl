@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync, readFileSync, chmodSync, statSync, readdirSync } from "node:fs";
 import { resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -655,6 +656,45 @@ jobs:
   return 1;
 }
 
+export function inspectVwlBinary(binaryPath) {
+  if (!binaryPath || !existsSync(binaryPath)) {
+    return null;
+  }
+  const bytes = readFileSync(binaryPath);
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const verRes = spawnSync(binaryPath, ["--version"], { encoding: "utf-8" });
+  const version = verRes.status === 0 ? verRes.stdout.trim() : "unknown";
+  return {
+    binaryPath,
+    sha256: `sha256:${sha256}`,
+    sizeBytes: bytes.length,
+    version,
+    authority: "rust-vwl-core",
+  };
+}
+
+export function verifyBinaryContract(binaryPath, expected = {}) {
+  const info = inspectVwlBinary(binaryPath);
+  if (!info) {
+    return { valid: false, reason: "MISSING_BINARY", info: null };
+  }
+  if (expected.sha256 && info.sha256 !== expected.sha256) {
+    return {
+      valid: false,
+      reason: `DIGEST_MISMATCH: expected ${expected.sha256}, got ${info.sha256}`,
+      info,
+    };
+  }
+  if (expected.versionPrefix && !info.version.includes(expected.versionPrefix)) {
+    return {
+      valid: false,
+      reason: `VERSION_MISMATCH: expected '${expected.versionPrefix}' in '${info.version}'`,
+      info,
+    };
+  }
+  return { valid: true, reason: "OK", info };
+}
+
 export function runCli(args = process.argv.slice(2)) {
   const cmd = args[0];
   if (cmd === "postinstall") {
@@ -662,8 +702,20 @@ export function runCli(args = process.argv.slice(2)) {
   }
 
   const binary = findVwlBinary();
+  if (cmd === "--npx-info") {
+    const verification = binary
+      ? verifyBinaryContract(binary)
+      : { valid: false, reason: "FALLBACK_NO_NATIVE_BINARY", info: null };
+    console.log(JSON.stringify({ launcher: "@horia-ai/vwl", ...verification }, null, 2));
+    return 0;
+  }
 
   if (binary) {
+    const check = verifyBinaryContract(binary);
+    if (!check.valid) {
+      console.error(`VWL Launcher Error: ${check.reason}`);
+      return 1;
+    }
     const res = spawnSync(binary, args, { stdio: "inherit" });
     return res.status ?? 0;
   }

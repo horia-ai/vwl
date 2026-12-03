@@ -170,6 +170,20 @@ enum Commands {
         json: bool,
     },
 
+    /// Query zero-backend ledger-derived capability & provenance metrics (/metrics)
+    Metrics {
+        /// Dimension scope: all, node, wu, skill, mcp, tool, model, roleplan
+        #[arg(default_value = "all")]
+        scope: String,
+
+        /// Optional target key filter within the chosen scope
+        id: Option<String>,
+
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+
     /// Ingest and validate immutable task specification (WU-G0-003)
     Task {
         #[command(subcommand)]
@@ -1417,6 +1431,73 @@ fn main() -> Result<()> {
                 );
             }
         },
+
+        Commands::Metrics { scope, id, json } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            let parsed_scope = vwl_core::TelemetryScope::parse(&scope)?;
+            let summary = vwl_core::TelemetryProjector::project(&repo_root)?;
+            if parsed_scope == vwl_core::TelemetryScope::All && id.is_none() {
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&summary).unwrap());
+                } else {
+                    println!("=== [VWL ZERO-BACKEND METRICS (/metrics)] ===");
+                    println!(
+                        "  Note:                    {}",
+                        vwl_core::ASSOCIATION_DISCLAIMER
+                    );
+                    println!("  ExecutionRecipes:        {}", summary.total_recipes);
+                    println!(
+                        "  CapabilityUses:          {}",
+                        summary.total_capability_uses
+                    );
+                    println!("  Known Cost (USD micros): {}", summary.known_cost_micros);
+                    println!(
+                        "  Unknown Cost Recipes:    {}",
+                        summary.unknown_cost_recipes
+                    );
+                    println!(
+                        "  Unknown Token Recipes:   {}",
+                        summary.unknown_token_recipes
+                    );
+                    println!(
+                        "  Dimensions:              nodes={} wus={} skills={} mcps={} tools={} models={} roleplans={}",
+                        summary.by_node.len(),
+                        summary.by_wu.len(),
+                        summary.by_skill.len(),
+                        summary.by_mcp.len(),
+                        summary.by_tool.len(),
+                        summary.by_model.len(),
+                        summary.by_roleplan.len()
+                    );
+                }
+            } else {
+                let metrics =
+                    vwl_core::TelemetryProjector::filter(&repo_root, parsed_scope, id.as_deref())?;
+                if json {
+                    println!("{}", serde_json::to_string_pretty(&metrics).unwrap());
+                } else {
+                    println!("=== [VWL METRICS: {:?}] ===", parsed_scope);
+                    if metrics.is_empty() {
+                        println!("  (no recorded telemetry entries for scope)");
+                    }
+                    for m in &metrics {
+                        println!(
+                            "  • {} [{:?}] recipes={} inv={} confirmed={} failed={} cost_micros={} unknown_cost={} unknown_tokens={} ({})",
+                            m.key,
+                            m.relation,
+                            m.recipes_count,
+                            m.invocations,
+                            m.confirmed_count,
+                            m.failed_count,
+                            m.known_cost_micros,
+                            m.unknown_cost_count,
+                            m.unknown_token_count,
+                            m.disclaimer
+                        );
+                    }
+                }
+            }
+        }
 
         Commands::Report {
             gh_pages,
