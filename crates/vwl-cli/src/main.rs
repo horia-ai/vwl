@@ -59,7 +59,7 @@ use vwl_core::{
     triage::{IssueIntakeProofStore, TriageEngine, TriageInput},
     verify_signature,
     work_unit::{CommitEntry, WorkUnit},
-    Result, VwlError,
+    ProjectRepo, ProjectRepoResolution, Result, VwlError,
 };
 
 pub const RETRO_ROBOT_BANNER: &str = r#"
@@ -144,6 +144,12 @@ enum Commands {
         /// Local setup profile to explain in status output (default: solo)
         #[arg(long, default_value = "solo")]
         profile: String,
+    },
+
+    /// Inspect or persist project-scoped repository metadata
+    Project {
+        #[command(subcommand)]
+        cmd: ProjectCommands,
     },
 
     /// Run all 12 operational readiness predicates and report READY_FOR_GOVERNED_WORK
@@ -919,9 +925,9 @@ enum GhCommands {
     },
     /// List repository issues from GitHub API
     Issues {
-        /// Repository in owner/repo format (default: horia-ai/vwl)
-        #[arg(long, default_value = "horia-ai/vwl")]
-        repo: String,
+        /// Repository in owner/repo format (defaults to this project's resolved repository)
+        #[arg(long)]
+        repo: Option<String>,
         /// Filter by issue state: open, closed, or all (default: open)
         #[arg(long, default_value = "open")]
         state: String,
@@ -931,9 +937,9 @@ enum GhCommands {
     },
     /// Sync local ledger tasks and decisions with GitHub issues
     Sync {
-        /// Repository in owner/repo format (default: horia-ai/vwl)
-        #[arg(long, default_value = "horia-ai/vwl")]
-        repo: String,
+        /// Repository in owner/repo format (defaults to this project's resolved repository)
+        #[arg(long)]
+        repo: Option<String>,
         /// Dry run without writing to GitHub API
         #[arg(long)]
         dry_run: bool,
@@ -942,9 +948,9 @@ enum GhCommands {
     Create {
         /// Issue title
         title: String,
-        /// Repository in owner/repo format (default: horia-ai/vwl)
-        #[arg(long, default_value = "horia-ai/vwl")]
-        repo: String,
+        /// Repository in owner/repo format (defaults to this project's resolved repository)
+        #[arg(long)]
+        repo: Option<String>,
         /// Issue description / body (markdown)
         #[arg(long)]
         body: Option<String>,
@@ -954,9 +960,9 @@ enum GhCommands {
     },
     /// Generate non-destructive declarative GitHub IaC plan (KEEP/ADOPT/EXTEND/CONFLICT/CREATE)
     Plan {
-        /// Repository in owner/repo format (default: horia-ai/vwl)
-        #[arg(long, default_value = "horia-ai/vwl")]
-        repo: String,
+        /// Repository in owner/repo format (defaults to this project's resolved repository)
+        #[arg(long)]
+        repo: Option<String>,
         /// Fetch live repository state via GitHub REST API instead of offline snapshot
         #[arg(long)]
         live: bool,
@@ -966,9 +972,9 @@ enum GhCommands {
     },
     /// Apply non-destructive GitHub IaC plan against snapshot or live GitHub API (skips CONFLICT cleanly)
     Apply {
-        /// Repository in owner/repo format (default: horia-ai/vwl)
-        #[arg(long, default_value = "horia-ai/vwl")]
-        repo: String,
+        /// Repository in owner/repo format (defaults to this project's resolved repository)
+        #[arg(long)]
+        repo: Option<String>,
         /// Apply Create/Extend label changes via live GitHub REST API
         #[arg(long)]
         live: bool,
@@ -1050,6 +1056,24 @@ enum MarketCommands {
     },
     /// Scan repositories matching topic:vwl-project
     Scan,
+}
+
+#[derive(Subcommand)]
+enum ProjectCommands {
+    /// Show or set the GitHub repository associated with this project
+    Repo {
+        /// Explicit repository in owner/repo format
+        #[arg(long)]
+        repo: Option<String>,
+        #[command(subcommand)]
+        cmd: Option<ProjectRepoCommands>,
+    },
+}
+
+#[derive(Subcommand)]
+enum ProjectRepoCommands {
+    /// Persist the project repository in .vwl/project.yaml
+    Set { repo: String },
 }
 
 #[derive(Subcommand)]
@@ -1140,11 +1164,11 @@ enum SpecCommands {
     },
     /// Ingest and translate a GitHub issue directly into a task specification
     FromIssue {
-        /// Issue number or GitHub issue URL (e.g. 235 or https://github.com/horia-ai/vwl/issues/235)
+        /// Issue number or GitHub issue URL (e.g. 235 or https://github.com/acme/shop/issues/235)
         issue: String,
-        /// GitHub repository in format owner/repo (defaults to horia-ai/vwl)
-        #[arg(long, default_value = "horia-ai/vwl")]
-        repo: String,
+        /// GitHub repository in format owner/repo (defaults to this project's resolved repository)
+        #[arg(long)]
+        repo: Option<String>,
         /// Automatically admit to ledger if Skeptic review passes
         #[arg(long, default_value_t = true)]
         admit: bool,
@@ -1707,6 +1731,35 @@ fn get_now_secs() -> u64 {
         .as_secs()
 }
 
+fn resolve_project_repo_arg(repo_root: &Path, flag: Option<&str>) -> Result<String> {
+    ProjectRepo::resolve(repo_root, flag)
+}
+
+fn resolve_project_repo_with_source(
+    repo_root: &Path,
+    flag: Option<&str>,
+) -> Result<ProjectRepoResolution> {
+    ProjectRepo::resolve_with_source(repo_root, flag)
+}
+
+fn split_owner_repo(repo: &str) -> Result<(String, String)> {
+    let normalized = ProjectRepo::validate_owner_repo(repo)?;
+    let (owner, repo_name) = normalized.split_once('/').ok_or_else(|| {
+        VwlError::InvalidTask(format!("Invalid repository '{repo}'. Expected owner/repo."))
+    })?;
+    Ok((owner.to_string(), repo_name.to_string()))
+}
+
+fn maybe_sync_resolved_project_repo(repo_root: &Path) -> Result<()> {
+    match resolve_project_repo_arg(repo_root, None) {
+        Ok(repo) => handle_gh_sync(repo_root, &repo, false),
+        Err(err) => {
+            println!("[VWL Developer] GitHub sync skipped: {err}");
+            Ok(())
+        }
+    }
+}
+
 fn main() {
     let details_requested = std::env::args().any(|arg| arg == "--details")
         || std::env::var("VWL_DETAILS").as_deref() == Ok("1");
@@ -1750,9 +1803,11 @@ fn try_main() -> Result<()> {
                 state,
                 offline,
             } => {
+                let repo = resolve_project_repo_arg(&repo_root, repo.as_deref())?;
                 handle_gh_issues(&repo, &state, offline)?;
             }
             GhCommands::Sync { repo, dry_run } => {
+                let repo = resolve_project_repo_arg(&repo_root, repo.as_deref())?;
                 handle_gh_sync(&repo_root, &repo, dry_run)?;
             }
             GhCommands::Create {
@@ -1761,19 +1816,21 @@ fn try_main() -> Result<()> {
                 body,
                 label,
             } => {
+                let repo = resolve_project_repo_arg(&repo_root, repo.as_deref())?;
                 handle_gh_create(&title, &repo, body.as_deref(), &label)?;
             }
             GhCommands::Plan { repo, live, json } => {
-                let (org, r) = repo.split_once('/').unwrap_or(("horia-ai", repo.as_str()));
+                let repo = resolve_project_repo_arg(&repo_root, repo.as_deref())?;
+                let (org, r) = split_owner_repo(&repo)?;
                 let snapshot = if live {
                     let client = vwl_core::github::GithubClient::from_env_or_gh_cli()?;
-                    let state = client.fetch_live_iac_state(org, r)?;
+                    let state = client.fetch_live_iac_state(&org, &r)?;
                     state.save(&repo_root)?;
                     state
                 } else {
                     vwl_core::ExistingGithubState::load_or_default(&repo_root)?
                 };
-                let plan = vwl_core::GithubIacPlanner::plan(&repo_root, org, r, &snapshot)?;
+                let plan = vwl_core::GithubIacPlanner::plan(&repo_root, &org, &r, &snapshot)?;
                 if json {
                     println!("{}", serde_json::to_string_pretty(&plan).unwrap());
                 } else {
@@ -1793,17 +1850,18 @@ fn try_main() -> Result<()> {
                 }
             }
             GhCommands::Apply { repo, live, json } => {
-                let (org, r) = repo.split_once('/').unwrap_or(("horia-ai", repo.as_str()));
+                let repo = resolve_project_repo_arg(&repo_root, repo.as_deref())?;
+                let (org, r) = split_owner_repo(&repo)?;
                 let mut snapshot = if live {
                     let client = vwl_core::github::GithubClient::from_env_or_gh_cli()?;
-                    client.fetch_live_iac_state(org, r)?
+                    client.fetch_live_iac_state(&org, &r)?
                 } else {
                     vwl_core::ExistingGithubState::load_or_default(&repo_root)?
                 };
-                let plan = vwl_core::GithubIacPlanner::plan(&repo_root, org, r, &snapshot)?;
+                let plan = vwl_core::GithubIacPlanner::plan(&repo_root, &org, &r, &snapshot)?;
                 let report = if live {
                     let client = vwl_core::github::GithubClient::from_env_or_gh_cli()?;
-                    let live_report = client.apply_live_iac_plan(org, r, &plan)?;
+                    let live_report = client.apply_live_iac_plan(&org, &r, &plan)?;
                     let _ = vwl_core::GithubIacPlanner::apply(&repo_root, &plan, &mut snapshot)?;
                     live_report
                 } else {
@@ -1999,6 +2057,8 @@ fn try_main() -> Result<()> {
                     now: get_now_secs(),
                 },
             )?;
+            let _ =
+                ProjectRepo::ensure_project_yaml_repository(&repo_root, Some(&manifest.project))?;
 
             println!("=== VWL REPOSITORY INITIALIZATION COMPLETE ===");
             println!("  Project Name:      {}", manifest.project);
@@ -2073,6 +2133,31 @@ fn try_main() -> Result<()> {
         } => {
             setup::run(&current_dir, yes, &harness, &profile)?;
         }
+
+        Commands::Project { cmd } => match cmd {
+            ProjectCommands::Repo { repo, cmd } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                match cmd {
+                    Some(ProjectRepoCommands::Set { repo: repo_to_set }) => {
+                        let default_name = repo_root.file_name().and_then(|name| name.to_str());
+                        ProjectRepo::write_project_yaml_repository(
+                            &repo_root,
+                            &repo_to_set,
+                            default_name,
+                        )?;
+                        let resolved = resolve_project_repo_with_source(&repo_root, None)?;
+                        println!("Resolved Repository: {}", resolved.repo);
+                        println!("Source: {}", resolved.source);
+                    }
+                    None => {
+                        let resolved =
+                            resolve_project_repo_with_source(&repo_root, repo.as_deref())?;
+                        println!("Resolved Repository: {}", resolved.repo);
+                        println!("Source: {}", resolved.source);
+                    }
+                }
+            }
+        },
 
         Commands::Feedback { cmd } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
@@ -2400,13 +2485,8 @@ fn try_main() -> Result<()> {
             } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
                 if let Some(iss) = issue {
-                    handle_spec_from_issue(
-                        &repo_root,
-                        &iss,
-                        "horia-ai/vwl",
-                        admit,
-                        non_interactive,
-                    )?;
+                    let repo = resolve_project_repo_arg(&repo_root, None)?;
+                    handle_spec_from_issue(&repo_root, &iss, &repo, admit, non_interactive)?;
                 } else {
                     handle_spec_new(
                         &repo_root,
@@ -2566,13 +2646,8 @@ fn try_main() -> Result<()> {
             } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
                 if let Some(iss) = issue {
-                    handle_spec_from_issue(
-                        &repo_root,
-                        &iss,
-                        "horia-ai/vwl",
-                        admit,
-                        non_interactive,
-                    )?;
+                    let repo = resolve_project_repo_arg(&repo_root, None)?;
+                    handle_spec_from_issue(&repo_root, &iss, &repo, admit, non_interactive)?;
                 } else {
                     handle_spec_new(
                         &repo_root,
@@ -2593,6 +2668,7 @@ fn try_main() -> Result<()> {
                 non_interactive,
             } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let repo = resolve_project_repo_arg(&repo_root, repo.as_deref())?;
                 handle_spec_from_issue(&repo_root, &issue, &repo, admit, non_interactive)?;
             }
             SpecCommands::Repair { incident_id, admit } => {
@@ -2786,7 +2862,7 @@ fn try_main() -> Result<()> {
 
             if sync && resolve_github_token_with_source().is_some() {
                 println!("[VWL Developer] Syncing latest GitHub issues with local ledger...");
-                let _ = handle_gh_sync(&repo_root, "horia-ai/vwl", false);
+                maybe_sync_resolved_project_repo(&repo_root)?;
             }
 
             let resolved_task_id = if let Some(iss) = issue {
@@ -2799,13 +2875,8 @@ fn try_main() -> Result<()> {
                         || t.objective.contains(&format!("#{}", iss))
                 }) {
                     println!("[VWL Developer] Task for issue #{} not found in ledger. Ingesting with spec-writer...", iss);
-                    handle_spec_from_issue(
-                        &repo_root,
-                        &iss.to_string(),
-                        "horia-ai/vwl",
-                        true,
-                        true,
-                    )?;
+                    let repo = resolve_project_repo_arg(&repo_root, None)?;
+                    handle_spec_from_issue(&repo_root, &iss.to_string(), &repo, true, true)?;
                 }
                 Some(target_tid)
             } else {
@@ -5769,12 +5840,7 @@ fn handle_gh_issues(repo: &str, state: &str, offline: bool) -> Result<()> {
         return Ok(());
     }
 
-    let parts: Vec<&str> = repo.split('/').collect();
-    let (owner, repo_name) = if parts.len() == 2 {
-        (parts[0], parts[1])
-    } else {
-        ("horia-ai", "vwl")
-    };
+    let (owner, repo_name) = split_owner_repo(repo)?;
 
     let client = match GithubClient::from_env() {
         Ok(c) => c,
@@ -5787,7 +5853,7 @@ fn handle_gh_issues(repo: &str, state: &str, offline: bool) -> Result<()> {
         }
     };
 
-    match client.list_issues(owner, repo_name, Some(state)) {
+    match client.list_issues(&owner, &repo_name, Some(state)) {
         Ok(issues) => {
             println!("GitHub Issues for {} (State: {}):", repo, state);
             for issue in issues.iter().take(15) {
@@ -5814,12 +5880,7 @@ fn handle_gh_issues(repo: &str, state: &str, offline: bool) -> Result<()> {
 }
 
 fn handle_gh_sync(repo_root: &std::path::Path, repo: &str, dry_run: bool) -> Result<()> {
-    let parts: Vec<&str> = repo.split('/').collect();
-    let (owner, repo_name) = if parts.len() == 2 {
-        (parts[0], parts[1])
-    } else {
-        ("horia-ai", "vwl")
-    };
+    let (owner, repo_name) = split_owner_repo(repo)?;
 
     println!(
         "Synchronizing local ledger with GitHub repository {}...",
@@ -5840,7 +5901,7 @@ fn handle_gh_sync(repo_root: &std::path::Path, repo: &str, dry_run: bool) -> Res
 
     match GithubClient::from_env() {
         Ok(client) => {
-            let summary = client.sync_ledger_to_github(repo_root, owner, repo_name)?;
+            let summary = client.sync_ledger_to_github(repo_root, &owner, &repo_name)?;
             println!("Sync Complete: {}", summary.message);
         }
         Err(e) => {
@@ -6078,15 +6139,7 @@ The Verifier runs in a fresh context with Zero Implementer Chat (0 conversationa
         let _ = fs::write(&agents_md, agents_doc);
     }
 
-    // Ensure project.yaml exists
-    let project_yaml = vwl_dir.join("project.yaml");
-    if !project_yaml.exists() {
-        let manifest_content = format!(
-            "name: \"{}\"\nrepository: \"\"\ndescription: \"VWL Decentralized Project\"\ntopics: [\"vwl-project\"]\nroles: []\n",
-            manifest.project
-        );
-        let _ = fs::write(project_yaml, manifest_content);
-    }
+    let _ = ProjectRepo::ensure_project_yaml_repository(repo_root, Some(&manifest.project))?;
 
     // Optional automated baseline git commit
     if commit {
@@ -6351,15 +6404,10 @@ fn handle_gh_create(title: &str, repo: &str, body: Option<&str>, label: &str) ->
         println!("  Authentication: OK ({})", src);
         println!("  Target Repo:    {}", repo);
         println!("  Issue Title:    {}", title);
-        let parts: Vec<&str> = repo.split('/').collect();
-        if parts.len() != 2 {
-            return Err(VwlError::LedgerError(
-                "Invalid repo format. Expected owner/repo".to_string(),
-            ));
-        }
+        let (owner, repo_name) = split_owner_repo(repo)?;
         let client = GithubClient::new(Some(token));
         let labels = [label];
-        let issue = client.create_issue(parts[0], parts[1], title, body, &labels)?;
+        let issue = client.create_issue(&owner, &repo_name, title, body, &labels)?;
         println!("  Issue Created:  #{} - {}", issue.number, issue.title);
         println!("  URL:            {}", issue.html_url);
     } else {
@@ -6763,7 +6811,7 @@ fn handle_developer_mode(
             println!("[VWL Developer] Work Frontier is idle. Watching for new tasks or issues (polling every 5s)...");
             std::thread::sleep(std::time::Duration::from_secs(5));
             if resolve_github_token_with_source().is_some() {
-                let _ = handle_gh_sync(repo_root, "horia-ai/vwl", false);
+                maybe_sync_resolved_project_repo(repo_root)?;
             }
             continue;
         }
@@ -8193,19 +8241,14 @@ fn handle_spec_from_issue(
             .map_err(|_| VwlError::InvalidTask(format!("Invalid issue number: {}", issue_ref)))?
     };
 
-    let parts: Vec<&str> = repo.split('/').collect();
-    let (owner, repo_name) = if parts.len() == 2 {
-        (parts[0], parts[1])
-    } else {
-        ("horia-ai", "vwl")
-    };
+    let (owner, repo_name) = split_owner_repo(repo)?;
 
     println!("=== [SPEC WRITER: INGEST GITHUB ISSUE #{}] ===", issue_num);
     println!("  Repository: {}/{}", owner, repo_name);
 
     let client = GithubClient::from_env();
     let issue = match client {
-        Ok(c) => match c.get_issue(owner, repo_name, issue_num) {
+        Ok(c) => match c.get_issue(&owner, &repo_name, issue_num) {
             Ok(iss) => iss,
             Err(e) => {
                 println!(
