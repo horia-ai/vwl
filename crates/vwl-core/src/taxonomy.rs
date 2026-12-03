@@ -424,13 +424,28 @@ impl NodeRegistryStore {
 
         let node_dir = self.nodes_dir.join(&profile.node_id);
         fs::create_dir_all(&node_dir)?;
-        fs::write(node_dir.join("signing.key"), signing_kp.to_hex())?;
-        enc_kp.save_to_path(&node_dir.join("encryption.key"))?;
-        // Permanent per-user copy so every worktree/clone on this machine can reuse the identity.
-        for file in ["signing.key", "encryption.key"] {
+        let signing_bytes = signing_kp.to_hex().into_bytes();
+        let encryption_bytes = enc_kp.to_storage_bytes()?;
+        // With an OS secure store no private key file is written under .vwl/ at all; the plaintext
+        // repo-local copy exists only for the dev-only file fallback.
+        if !crate::key_custody::secure_store_active(&self.repo_root) {
+            fs::write(node_dir.join("signing.key"), &signing_bytes)?;
+            fs::write(node_dir.join("encryption.key"), &encryption_bytes)?;
+        }
+        // Permanent per-user custody so every worktree/clone on this machine can reuse the identity.
+        for (file, contents) in [
+            ("signing.key", &signing_bytes),
+            ("encryption.key", &encryption_bytes),
+        ] {
             let rel = format!("nodes/{}/{}", profile.node_id, file);
-            let contents = fs::read(node_dir.join(file))?;
-            let _ = crate::key_custody::mirror_to_key_home(&self.repo_root, &rel, &contents);
+            crate::key_custody::mirror_to_key_home(&self.repo_root, &rel, contents).map_err(
+                |e| {
+                    VwlError::InvalidTask(format!(
+                        "Cannot store {file} for {}: {e}",
+                        profile.node_id
+                    ))
+                },
+            )?;
         }
         let profile_yaml = serde_yaml::to_string(&profile)
             .map_err(|e| VwlError::SerializationError(e.to_string()))?;
@@ -461,19 +476,19 @@ impl NodeRegistryStore {
 
     pub fn load_keypair(&self, node_id: &str) -> Result<NodeKeypair> {
         let rel = format!("nodes/{}/signing.key", node_id);
-        if let Some(key_path) = crate::key_custody::find_key(&self.repo_root, &rel) {
-            let hex_key = fs::read_to_string(&key_path)?;
-            return NodeKeypair::from_hex(hex_key.trim());
+        if let Some(bytes) = crate::key_custody::read_key_bytes(&self.repo_root, &rel) {
+            return NodeKeypair::from_hex(String::from_utf8_lossy(&bytes).trim());
         }
-        let legacy_key = crate::key_custody::find_key(&self.repo_root, "identity/node.key")
-            .unwrap_or_else(|| self.legacy_identity_dir.join("node.key"));
         let legacy_cred = self.legacy_identity_dir.join("credential.yaml");
-        if legacy_key.exists() && legacy_cred.exists() {
-            let cred: NodeCredential = serde_yaml::from_str(&fs::read_to_string(&legacy_cred)?)
-                .map_err(|e| VwlError::SerializationError(e.to_string()))?;
-            if cred.node_id == node_id {
-                let hex_key = fs::read_to_string(&legacy_key)?;
-                return NodeKeypair::from_hex(hex_key.trim());
+        if legacy_cred.exists() {
+            if let Some(bytes) =
+                crate::key_custody::read_key_bytes(&self.repo_root, "identity/node.key")
+            {
+                let cred: NodeCredential = serde_yaml::from_str(&fs::read_to_string(&legacy_cred)?)
+                    .map_err(|e| VwlError::SerializationError(e.to_string()))?;
+                if cred.node_id == node_id {
+                    return NodeKeypair::from_hex(String::from_utf8_lossy(&bytes).trim());
+                }
             }
         }
         Err(VwlError::InvalidTask(format!(

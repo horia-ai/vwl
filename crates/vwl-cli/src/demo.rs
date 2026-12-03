@@ -51,7 +51,10 @@ impl Demo {
 
     fn vwl_in(&self, cwd: &Path, home: &Path, args: &[&str]) -> Out {
         let mut cmd = Command::new(&self.exe);
-        cmd.args(args).current_dir(cwd).env("VWL_HOME", home);
+        cmd.args(args).current_dir(cwd).env("VWL_HOME", home).env(
+            "VWL_CREDENTIAL_STORE",
+            format!("dir:{}", self.home.join("secure-store").display()),
+        );
         for var in [
             "GH_TOKEN",
             "GITHUB_TOKEN",
@@ -208,12 +211,12 @@ pub fn run_wow(dir: Option<PathBuf>, keep: bool) -> Result<()> {
     for n in ["N001", "N101", "N201"] {
         d.expect(nodes.stdout.contains(n), &format!("node {n} registered"))?;
     }
-    let keys = count_signing_keys(&d.home);
+    let keys = count_signing_keys(&d.home.join("secure-store"));
     d.expect(
         keys >= 3,
         &format!(
-            "{keys} distinct signing keys live in the key home {} (not in git)",
-            d.home.display()
+            "{keys} distinct signing keys live in the credential store {} (not in git)",
+            d.home.join("secure-store").display()
         ),
     )?;
     d.git(&dir, &["add", "-A"])?;

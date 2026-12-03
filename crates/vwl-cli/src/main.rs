@@ -1268,8 +1268,12 @@ enum FeedbackCommands {
 enum KeysCommands {
     /// Show where node keys live (key home vs repository) and backup/recovery risks
     Status,
-    /// Copy repository-local node keys into the permanent per-user key home
-    Migrate,
+    /// Move node keys into the OS secure store (or, with the file fallback, the per-user key home)
+    Migrate {
+        /// After a verified copy into the secure store, delete the plaintext key files
+        #[arg(long)]
+        purge: bool,
+    },
     /// Write a passphrase-encrypted key backup (passphrase from VWL_BACKUP_PASSPHRASE)
     Backup {
         #[arg(long)]
@@ -2630,7 +2634,9 @@ fn try_main() -> Result<()> {
                     let identity_dir = repo_root.join(".vwl").join("identity");
                     fs::create_dir_all(&identity_dir)?;
                     let keypair = NodeKeypair::generate();
-                    fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+                    if !vwl_core::key_custody::secure_store_active(&repo_root) {
+                        fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+                    }
                     let _ = vwl_core::key_custody::mirror_to_key_home(
                         &repo_root,
                         "identity/node.key",
@@ -4420,7 +4426,9 @@ fn try_main() -> Result<()> {
                 if !legacy_cred_path.exists() {
                     fs::create_dir_all(&identity_dir)?;
                     let kp = registry.load_keypair(&profile.node_id)?;
-                    fs::write(identity_dir.join("node.key"), kp.to_hex())?;
+                    if !vwl_core::key_custody::secure_store_active(&repo_root) {
+                        fs::write(identity_dir.join("node.key"), kp.to_hex())?;
+                    }
                     let _ = vwl_core::key_custody::mirror_to_key_home(
                         &repo_root,
                         "identity/node.key",
@@ -4585,13 +4593,11 @@ fn try_main() -> Result<()> {
 
             NodeCommands::Sign { message } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
-                let key_path = resolve_node_key_path(&repo_root);
-                if !key_path.exists() {
+                let Some(hex_str) = read_node_key_hex(&repo_root) else {
                     return Err(VwlError::InvalidTask(
                         "Node key not found. Run 'vwl node init' first.".to_string(),
                     ));
-                }
-                let hex_str = fs::read_to_string(&key_path)?.trim().to_string();
+                };
                 let keypair = NodeKeypair::from_hex(&hex_str)?;
                 let sig = keypair.sign_message(message.as_bytes());
                 println!("{}", sig);
@@ -5173,9 +5179,7 @@ fn try_main() -> Result<()> {
                     amount_work,
                     vesting_secs,
                 } => {
-                    let key_path = resolve_node_key_path(&repo_root);
-                    let proj_key = if key_path.exists() {
-                        let hex_str = fs::read_to_string(&key_path)?.trim().to_string();
+                    let proj_key = if let Some(hex_str) = read_node_key_hex(&repo_root) {
                         NodeKeypair::from_hex(&hex_str)?
                     } else {
                         NodeKeypair::generate()
@@ -5347,18 +5351,16 @@ fn try_main() -> Result<()> {
                     ))
                 })?;
 
-                let key_path = resolve_node_key_path(&repo_root);
+                let key_hex = read_node_key_hex(&repo_root);
                 let cred_path = repo_root
                     .join(".vwl")
                     .join("identity")
                     .join("credential.yaml");
-                if !key_path.exists() || !cred_path.exists() {
+                let Some(hex_str) = key_hex.filter(|_| cred_path.exists()) else {
                     return Err(VwlError::InvalidTask(
                         "Node identity not found. Run 'vwl node init' first.".to_string(),
                     ));
-                }
-
-                let hex_str = fs::read_to_string(&key_path)?.trim().to_string();
+                };
                 let keypair = NodeKeypair::from_hex(&hex_str)?;
                 let cred_str = fs::read_to_string(&cred_path)?;
                 let cred: NodeCredential = serde_yaml::from_str(&cred_str)
@@ -5838,12 +5840,14 @@ fn handle_bootstrap(
     let identity_dir = vwl_dir.join("identity");
     let cred_path = identity_dir.join("credential.yaml");
     let key_path = identity_dir.join("node.key");
-    if cred_path.exists() && key_path.exists() {
+    if cred_path.exists() && read_node_key_hex(repo_root).is_some() {
         println!("      Active node identity already initialized at .vwl/identity/credential.yaml");
     } else {
         fs::create_dir_all(&identity_dir)?;
         let keypair = NodeKeypair::generate();
-        fs::write(&key_path, keypair.to_hex())?;
+        if !vwl_core::key_custody::secure_store_active(repo_root) {
+            fs::write(&key_path, keypair.to_hex())?;
+        }
         let _ = vwl_core::key_custody::mirror_to_key_home(
             repo_root,
             "identity/node.key",
@@ -7071,7 +7075,9 @@ fn handle_verifier_mode(
         let identity_dir = repo_root.join(".vwl").join("identity");
         fs::create_dir_all(&identity_dir)?;
         let keypair = NodeKeypair::generate();
-        fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+        if !vwl_core::key_custody::secure_store_active(repo_root) {
+            fs::write(identity_dir.join("node.key"), keypair.to_hex())?;
+        }
         let _ = vwl_core::key_custody::mirror_to_key_home(
             repo_root,
             "identity/node.key",
@@ -8627,11 +8633,11 @@ fn record_cli_provenance(
     Ok(())
 }
 
-/// Legacy node key: permanent key home first, then the repository, then the main checkout
-/// (private keys are gitignored and therefore absent from linked worktrees and fresh clones).
-fn resolve_node_key_path(repo_root: &Path) -> PathBuf {
-    vwl_core::key_custody::find_key(repo_root, "identity/node.key")
-        .unwrap_or_else(|| repo_root.join(".vwl").join("identity").join("node.key"))
+/// Legacy node key (hex): secure store first, then key home, repository and main checkout.
+fn read_node_key_hex(repo_root: &Path) -> Option<String> {
+    vwl_core::key_custody::read_key_bytes(repo_root, "identity/node.key")
+        .map(|b| String::from_utf8_lossy(&b).trim().to_string())
+        .filter(|s| !s.is_empty())
 }
 
 fn handle_node_keys(repo_root: &Path, cmd: KeysCommands) -> Result<()> {
@@ -8649,25 +8655,28 @@ fn handle_node_keys(repo_root: &Path, cmd: KeysCommands) -> Result<()> {
             let report = kc::key_status(repo_root);
             println!("=== [VWL NODE KEY CUSTODY] ===");
             println!("  Project key id: {}", report.project_id);
+            println!("  Backend:        {}", report.backend);
             println!(
                 "  Key home:       {}",
                 report.key_home.as_deref().unwrap_or("(disabled)")
             );
             for e in &report.entries {
-                let loc = if e.in_key_home {
-                    "key-home"
-                } else {
-                    "repo-only"
-                };
-                println!("  [{}] {}", loc, e.rel_path);
+                println!("  [{}] {}", e.location, e.rel_path);
             }
             for w in &report.warnings {
                 println!("  ! {}", w);
             }
         }
-        KeysCommands::Migrate => {
-            let migrated = kc::migrate_to_key_home(repo_root)?;
-            println!("Migrated {} key file(s) into the key home", migrated.len());
+        KeysCommands::Migrate { purge } => {
+            let migrated = if kc::secure_store_active(repo_root) {
+                kc::migrate_to_secure_store(repo_root, purge)?
+            } else {
+                kc::migrate_to_key_home(repo_root)?
+            };
+            println!(
+                "Migrated {} key(s) into the active credential store",
+                migrated.len()
+            );
             for m in migrated {
                 println!("  {}", m);
             }

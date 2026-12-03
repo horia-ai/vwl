@@ -5084,3 +5084,118 @@ fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
         "{out}{err}"
     );
 }
+
+#[test]
+fn test_cli_node_keys_use_secure_store_and_migrate_purges_plaintext() {
+    let temp = tempdir().unwrap();
+    let repo = temp.path().join("p");
+    let store = temp.path().join("secure");
+    fs::create_dir_all(&repo).unwrap();
+    let g = |args: &[&str]| {
+        assert!(Command::new("git")
+            .args(args)
+            .current_dir(&repo)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .status()
+            .unwrap()
+            .success());
+    };
+    g(&["init", "-q", "-b", "main"]);
+    g(&["config", "user.email", "t@example.com"]);
+    g(&["config", "user.name", "t"]);
+    fs::write(repo.join("a"), "x").unwrap();
+    g(&["add", "."]);
+    g(&["commit", "-q", "-m", "i"]);
+    let home = temp.path().join("home");
+    let run = |store_env: &str, args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_vwl"))
+            .args(args)
+            .current_dir(&repo)
+            .env("VWL_HOME", &home)
+            .env("VWL_CREDENTIAL_STORE", store_env)
+            .output()
+            .unwrap();
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+            String::from_utf8_lossy(&o.stderr).to_string(),
+        )
+    };
+    let keys_in = |dir: &std::path::Path| {
+        let mut n = 0;
+        fn walk(p: &std::path::Path, n: &mut usize) {
+            if let Ok(rd) = fs::read_dir(p) {
+                for e in rd.flatten() {
+                    let q = e.path();
+                    if q.is_dir() {
+                        walk(&q, n)
+                    } else if q.extension().is_some_and(|x| x == "key") {
+                        *n += 1
+                    }
+                }
+            }
+        }
+        walk(dir, &mut n);
+        n
+    };
+
+    // File fallback: keys are files, status says dev-only.
+    assert!(
+        run(
+            "file",
+            &[
+                "node",
+                "init",
+                "--role",
+                "developer",
+                "--name",
+                "D",
+                "--alias",
+                "N7"
+            ]
+        )
+        .0
+    );
+    let (_, out, _) = run("file", &["node", "keys", "status"]);
+    assert!(out.contains("file (dev-only fallback)"), "{out}");
+    assert!(keys_in(&repo.join(".vwl")) > 0 || keys_in(&home) > 0);
+
+    // Switch to a secure store and migrate with purge: plaintext gone, signing still works.
+    let sec = format!("dir:{}", store.display());
+    let (ok, out, err) = run(&sec, &["node", "keys", "migrate", "--purge"]);
+    assert!(ok, "{out}{err}");
+    assert_eq!(
+        keys_in(&repo.join(".vwl").join("nodes")),
+        0,
+        "plaintext node keys must be purged"
+    );
+    assert_eq!(keys_in(&home), 0, "key-home files must be purged");
+    assert!(keys_in(&store) >= 2);
+    let (ok, sig, err) = run(&sec, &["node", "sign", "payload"]);
+    assert!(ok && sig.trim().len() == 128, "{sig}{err}");
+    let (_, out, _) = run(&sec, &["node", "keys", "status"]);
+    assert!(
+        out.contains("secure-store") && out.contains("[secure-store]"),
+        "{out}"
+    );
+
+    // A node created while the secure store is active never writes private key files.
+    assert!(
+        run(
+            &sec,
+            &[
+                "node",
+                "init",
+                "--role",
+                "validator",
+                "--name",
+                "V",
+                "--alias",
+                "N8"
+            ]
+        )
+        .0
+    );
+    assert_eq!(keys_in(&repo.join(".vwl").join("nodes")), 0);
+}
