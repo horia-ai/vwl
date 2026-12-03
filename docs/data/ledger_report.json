@@ -1,17 +1,17 @@
 {
   "repo_name": "horia-ai/vwl",
-  "canonical_head": "87b2d613d579b433f1b98d19e2213a82ab5ccd04",
-  "total_tasks": 31,
-  "total_work_units": 31,
+  "canonical_head": "2493000f25bbf255eba07548a894016915fd2eee",
+  "total_tasks": 32,
+  "total_work_units": 32,
   "contributors": [
     {
       "contributor_id": "atrifan (Alex Trifan)",
       "role": "Lead Protocol Architect",
-      "confirmed_wus": 31,
+      "confirmed_wus": 32,
       "rejected_wus": 0,
       "first_pass_rate": 100.0,
       "effectiveness_score": 100.0,
-      "rep_earned": 360.0,
+      "rep_earned": 370.0,
       "paid_work": 50000,
       "pending_vesting_work": 25000,
       "reserved_work": 25000
@@ -25,9 +25,9 @@
     "unallocated_balance": 900000,
     "milestone_budgets": {
       "Gate 5 — Local Economic State Machine": 200000,
-      "Gate 7 — Testnet Contracts": 200000,
       "Gate 1 — Node and Project Identity": 100000,
       "Gate 0 — Minimum Falsifiable VWL": 100000,
+      "Gate 7 — Testnet Contracts": 200000,
       "Gate 10 — DEX Liquidity": 400000
     }
   },
