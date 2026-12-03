@@ -13,6 +13,7 @@ pub mod factory;
 pub mod git;
 pub mod github;
 pub mod graph;
+pub mod handoff;
 pub mod harness_refresh;
 pub mod identity;
 pub mod incident;

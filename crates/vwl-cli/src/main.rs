@@ -1074,6 +1074,68 @@ enum WorkUnitCommands {
         #[arg(long)]
         actor: Option<String>,
     },
+    /// Start Execution EX-1 for a claimed WorkUnit (durable handoff lineage)
+    Begin {
+        task_id: String,
+        #[arg(long)]
+        node: String,
+        #[arg(long, default_value = "opencode")]
+        harness: String,
+        #[arg(long)]
+        model: Option<String>,
+        /// Canonical base commit (default: HEAD)
+        #[arg(long)]
+        base: Option<String>,
+    },
+    /// Persist the active Execution with an interruption reason (e.g. QUOTA_EXHAUSTED) and release its lease
+    Checkpoint {
+        task_id: String,
+        #[arg(long, default_value = "MANUAL_PAUSE")]
+        reason: String,
+        /// Receipt-backed completed predicate as name=receipt_digest (repeatable)
+        #[arg(long = "verified")]
+        verified: Vec<String>,
+        /// Partially done predicate (context only, repeatable)
+        #[arg(long = "partial")]
+        partial: Vec<String>,
+        /// External operation with unknown outcome as op_id=description (repeatable)
+        #[arg(long = "unknown-effect")]
+        unknown_effect: Vec<String>,
+        /// Free-form context note for the successor (repeatable)
+        #[arg(long = "note")]
+        note: Vec<String>,
+    },
+    /// Resume an interrupted WorkUnit as a new Execution generation with a new fence (cross-harness/node)
+    Handoff {
+        task_id: String,
+        #[arg(long)]
+        node: String,
+        #[arg(long)]
+        harness: String,
+        #[arg(long)]
+        model: Option<String>,
+        /// Current canonical base commit (default: HEAD)
+        #[arg(long)]
+        base: Option<String>,
+        #[arg(long)]
+        ttl_secs: Option<u64>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Record the reconciled outcome of an outstanding external effect
+    Reconcile {
+        task_id: String,
+        op_id: String,
+        /// applied | not-applied
+        #[arg(long)]
+        status: String,
+    },
+    /// Show the Execution lineage and handoff telemetry for a WorkUnit
+    Lineage {
+        task_id: String,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand, Debug, Clone)]
@@ -3082,6 +3144,7 @@ fn main() -> Result<()> {
                         actor.as_deref(),
                     )?;
                 }
+                other => handle_wu_handoff(&repo_root, other)?,
             }
         }
 
@@ -7916,6 +7979,210 @@ fn handle_node_keys(repo_root: &Path, cmd: KeysCommands) -> Result<()> {
             let restored = kc::restore_keys(repo_root, &passphrase()?, &file)?;
             println!("Restored {} key file(s) into the key home", restored.len());
         }
+    }
+    Ok(())
+}
+
+fn head_sha(repo_root: &Path) -> Result<String> {
+    let out = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(repo_root)
+        .output()
+        .map_err(|e| VwlError::GitCommandFailed(e.to_string()))?;
+    if !out.status.success() {
+        return Err(VwlError::GitCommandFailed(
+            "git rev-parse HEAD failed".to_string(),
+        ));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+fn handle_wu_handoff(repo_root: &Path, cmd: WorkUnitCommands) -> Result<()> {
+    use vwl_core::handoff::{
+        EffectStatus, HandoffStore, InterruptionClass, OutstandingEffect, PredicateStatus,
+        ResumeRequest, DEFAULT_DEVELOPER_PREDICATES,
+    };
+    let store = HandoffStore::new(repo_root);
+    let now = get_now_secs();
+    let split = |raw: &str| -> Result<(String, String)> {
+        raw.split_once('=')
+            .map(|(a, b)| (a.trim().to_string(), b.trim().to_string()))
+            .filter(|(a, b)| !a.is_empty() && !b.is_empty())
+            .ok_or_else(|| VwlError::InvalidTask(format!("Expected name=value, got '{raw}'")))
+    };
+    match cmd {
+        WorkUnitCommands::Begin {
+            task_id,
+            node,
+            harness,
+            model,
+            base,
+        } => {
+            let base = base.map(Ok).unwrap_or_else(|| head_sha(repo_root))?;
+            let cp = store.begin_execution(
+                &task_id,
+                &node,
+                &harness,
+                model,
+                &base,
+                DEFAULT_DEVELOPER_PREDICATES,
+                now,
+            )?;
+            println!(
+                "Started {} (generation {}, node {}, harness {}, fence {})",
+                cp.execution_id, cp.generation, cp.node_id, cp.harness, cp.fence
+            );
+        }
+        WorkUnitCommands::Checkpoint {
+            task_id,
+            reason,
+            verified,
+            partial,
+            unknown_effect,
+            note,
+        } => {
+            let mut cp = store.latest(&task_id)?.ok_or_else(|| {
+                VwlError::InvalidTask(format!(
+                    "No active Execution for '{task_id}'; run 'vwl wu begin'"
+                ))
+            })?;
+            for raw in &verified {
+                let (name, receipt) = split(raw)?;
+                let p = cp
+                    .predicates
+                    .iter_mut()
+                    .find(|p| p.name == name)
+                    .ok_or_else(|| VwlError::InvalidTask(format!("Unknown predicate '{name}'")))?;
+                p.status = PredicateStatus::Verified;
+                p.receipt_digest = Some(receipt);
+            }
+            for name in &partial {
+                let p = cp
+                    .predicates
+                    .iter_mut()
+                    .find(|p| &p.name == name)
+                    .ok_or_else(|| VwlError::InvalidTask(format!("Unknown predicate '{name}'")))?;
+                if p.status != PredicateStatus::Verified {
+                    p.status = PredicateStatus::Partial;
+                }
+            }
+            for raw in &unknown_effect {
+                let (op_id, description) = split(raw)?;
+                cp.effects.push(OutstandingEffect {
+                    op_id,
+                    description,
+                    status: EffectStatus::Unknown,
+                });
+            }
+            cp.context_notes.extend(note);
+            let class = InterruptionClass::parse(&reason)?;
+            let cp = store.interrupt(cp, class)?;
+            println!(
+                "Checkpointed {} ({}); lease released at fence {}",
+                cp.execution_id,
+                class.as_str(),
+                cp.fence
+            );
+        }
+        WorkUnitCommands::Handoff {
+            task_id,
+            node,
+            harness,
+            model,
+            base,
+            ttl_secs,
+            json,
+        } => {
+            let base = base.map(Ok).unwrap_or_else(|| head_sha(repo_root))?;
+            let plan = store.resume(&ResumeRequest {
+                work_unit_id: task_id,
+                successor_node_id: node,
+                harness,
+                model,
+                current_base_sha: base,
+                ttl_secs,
+                now,
+            })?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&plan)
+                        .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                );
+            } else {
+                println!("=== [VWL HANDOFF] {} ===", plan.execution_id);
+                println!("  Generation:        {}", plan.generation);
+                println!("  Fence:             {}", plan.fence);
+                println!("  Stale parent:      {}", plan.stale_parent);
+                println!("  Reused (verified): {}", plan.reused_predicates.join(", "));
+                println!(
+                    "  Re-execute:        {}",
+                    plan.reexecute_predicates.join(", ")
+                );
+                println!(
+                    "  Continue from:     {}",
+                    plan.first_unsatisfied.as_deref().unwrap_or("(complete)")
+                );
+                for n in &plan.context_notes {
+                    println!("  Context (unverified): {}", n);
+                }
+            }
+        }
+        WorkUnitCommands::Reconcile {
+            task_id,
+            op_id,
+            status,
+        } => {
+            let status = match status.as_str() {
+                "applied" => EffectStatus::Applied,
+                "not-applied" | "not_applied" => EffectStatus::NotApplied,
+                other => {
+                    return Err(VwlError::InvalidTask(format!(
+                        "status must be 'applied' or 'not-applied', got '{other}'"
+                    )))
+                }
+            };
+            store.reconcile_effect(&task_id, &op_id, status)?;
+            println!("Reconciled {} on {}", op_id, task_id);
+        }
+        WorkUnitCommands::Lineage { task_id, json } => {
+            let lineage = store.lineage(&task_id)?;
+            let summary = store.summary(&task_id)?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "lineage": lineage,
+                        "summary": summary,
+                    }))
+                    .map_err(|e| VwlError::SerializationError(e.to_string()))?
+                );
+            } else {
+                println!("=== [VWL EXECUTION LINEAGE] {} ===", task_id);
+                for cp in &lineage {
+                    println!(
+                        "  {} gen={} node={} harness={} model={} fence={} {}",
+                        cp.execution_id,
+                        cp.generation,
+                        cp.node_id,
+                        cp.harness,
+                        cp.model.as_deref().unwrap_or("-"),
+                        cp.fence,
+                        cp.interruption
+                            .map(|i| format!("INTERRUPTED({})", i.as_str()))
+                            .unwrap_or_else(|| "ACTIVE".to_string())
+                    );
+                }
+                println!(
+                    "  handoffs={} verified_reused={} reexecuted={} stale_parent={}",
+                    summary.handoffs,
+                    summary.verified_steps_reused,
+                    summary.steps_reexecuted,
+                    summary.stale_parent_handoffs
+                );
+            }
+        }
+        _ => unreachable!("handled by handle_work_unit_*"),
     }
     Ok(())
 }

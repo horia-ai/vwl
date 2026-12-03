@@ -251,6 +251,15 @@ VWL_BACKUP_PASSPHRASE=... vwl node keys backup --out keys.vwlbackup   # encrypte
 VWL_BACKUP_PASSPHRASE=... vwl node keys restore keys.vwlbackup        # on a new machine
 ```
 
+### Handoff when a harness runs out of quota
+```bash
+vwl claim WU-101 --actor N101 && vwl wu begin WU-101 --node N101 --harness opencode
+vwl wu checkpoint WU-101 --reason QUOTA_EXHAUSTED --verified prove_RED=sha256:<receipt> --partial implement
+vwl wu handoff WU-101 --node N101 --harness claude    # new Execution generation + new fence
+vwl wu lineage WU-101
+```
+Verified (receipt-backed) steps are reused only on an unchanged base; partial work is context only.
+
 ### What Gets Installed & What to Expect: **OpenCode**
 1. Run `npx @horia-ai/vwl init --harness opencode --org <your-org>`.
 2. **What gets installed**:
