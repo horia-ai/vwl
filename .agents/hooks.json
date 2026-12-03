@@ -1,0 +1,11 @@
+{
+  "vwl-readiness-check": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "cd .. && command -v vwl >/dev/null 2>&1 && vwl doctor || echo 'VWL: run cargo install --path crates/vwl-cli --force && vwl init'",
+        "timeout": 15
+      }
+    ]
+  }
+}

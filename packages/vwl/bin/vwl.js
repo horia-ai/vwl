@@ -1,39 +1,96 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, writeFileSync, readFileSync, chmodSync, statSync, readdirSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  chmodSync,
+  statSync,
+  readdirSync,
+  realpathSync,
+  openSync,
+  readSync,
+  closeSync,
+} from "node:fs";
+import { homedir } from "node:os";
 import { resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+const SELF_REALPATH = (() => {
+  try {
+    return realpathSync(__filename);
+  } catch {
+    return __filename;
+  }
+})();
+
+export function isNativeVwlBinary(candidatePath) {
+  if (!candidatePath || !existsSync(candidatePath)) {
+    return false;
+  }
+  try {
+    const resolved = realpathSync(candidatePath);
+    if (resolved === SELF_REALPATH || resolved.endsWith(".js")) {
+      return false;
+    }
+    const stat = statSync(resolved);
+    if (!stat.isFile() || stat.size < 4) {
+      return false;
+    }
+    const buf = Buffer.alloc(2);
+    const fd = openSync(resolved, "r");
+    try {
+      readSync(fd, buf, 0, 2, 0);
+    } finally {
+      closeSync(fd);
+    }
+    // Skip shebang script wrappers (#!) so we never recurse onto npm/shell shims
+    if (buf[0] === 0x23 && buf[1] === 0x21) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function findVwlBinary() {
-  // 1. Check if vwl is available in PATH
-  const whichResult = spawnSync("which", ["vwl"], { encoding: "utf-8" });
-  if (whichResult.status === 0 && whichResult.stdout.trim()) {
-    return whichResult.stdout.trim();
+  const candidates = [];
+
+  // 1. Collect all `vwl` hits on PATH (skipping self/npm symlinks via isNativeVwlBinary)
+  const whichAll = spawnSync("which", ["-a", "vwl"], { encoding: "utf-8" });
+  if (whichAll.status === 0 && whichAll.stdout.trim()) {
+    for (const line of whichAll.stdout.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed) candidates.push(trimmed);
+    }
   }
 
-  // 2. Check workspace target/release or target/debug, preferring the newest
+  // 2. Also include cargo install bin & workspace release/debug targets
   const workspaceRoot = resolve(__dirname, "../../..");
-  const candidatePaths = [
+  candidates.push(
+    resolve(homedir(), ".cargo/bin/vwl"),
     resolve(workspaceRoot, "target/release/vwl"),
-    resolve(workspaceRoot, "target/debug/vwl"),
-  ];
+    resolve(workspaceRoot, "target/debug/vwl")
+  );
 
   let newestPath = null;
-  let newestMtime = 0;
-  for (const path of candidatePaths) {
-    if (existsSync(path)) {
-      try {
-        const stat = statSync(path);
-        if (stat.mtimeMs > newestMtime) {
-          newestMtime = stat.mtimeMs;
-          newestPath = path;
-        }
-      } catch { }
+  let newestMtime = -1;
+  for (const candidate of candidates) {
+    if (!isNativeVwlBinary(candidate)) {
+      continue;
     }
+    try {
+      const stat = statSync(realpathSync(candidate));
+      if (stat.mtimeMs > newestMtime) {
+        newestMtime = stat.mtimeMs;
+        newestPath = candidate;
+      }
+    } catch { }
   }
 
   return newestPath;
@@ -733,7 +790,16 @@ export function runCli(args = process.argv.slice(2)) {
   return runNodeFallback(args);
 }
 
-if (process.argv[1] === __filename) {
+const invokedRealpath = (() => {
+  if (!process.argv[1]) return null;
+  try {
+    return realpathSync(process.argv[1]);
+  } catch {
+    return process.argv[1];
+  }
+})();
+
+if (invokedRealpath === SELF_REALPATH) {
   const exitCode = runCli();
   process.exit(exitCode);
 }

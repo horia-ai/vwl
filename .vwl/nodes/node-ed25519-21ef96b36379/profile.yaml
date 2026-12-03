@@ -1,0 +1,9 @@
+node_id: node-ed25519-21ef96b36379
+alias: N101
+mode: developer
+allowed_roles: []
+display_name: Bootstrap Developer
+signing_public_key: 21ef96b3637961e53038e4ebfea9683e4a0df4cd0039b9130e5ebdd5c8b113f1
+encryption_public_key: 4e72b185d62eadc9b34b04795bdc6b39187992ddb838ed3e6fc6776ed4ab2e20
+created_at: 1796285199
+signature: 69769fedbc916891e44d8c482d59e3c8a2a4921ef9a0e1cebab9aceb6bb3eb1bf748e21f2a315f2c1b1c8c9405ce2e1114ac8b7d0453ef6649cd3fc1707e3209

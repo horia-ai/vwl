@@ -182,7 +182,48 @@ Every PR must strictly follow the **Red $\to$ Green $\to$ Refactor $\to$ Mutate*
 1. **Red**: Write unit and integration tests first. Verify they fail.
 2. **Green**: Implement minimal production code to pass tests.
 3. **Refactor**: Clean up, ensure zero compiler/clippy warnings and strict type adherence.
-4. **Mutate**: Execute Stryker mutation testing (`npm run test:mutate`). Must achieve a **mutation score $\ge 80\%$** with zero surviving mutants on core business logic.
+4. **Mutate**: Execute Stryker mutation testing (`npm run test:mutate` for TypeScript) and `cargo mutants --package vwl-core --file <path> --no-times` (for Rust). Must achieve a **mutation score $\ge 80\%$**.
+
+See [FEATURES.md](FEATURES.md) for the live feature inventory (built vs ongoing M0 vs planned M1–M7) and current limitations.
+
+---
+
+## 📦 Installing from This Repo (`npx`, Cargo & Antigravity IDE)
+
+1. **Install the native Rust CLI (`vwl`) and link the `@horia-ai/vwl` npm wrapper**:
+   ```bash
+   cargo install --path crates/vwl-cli --force
+   npm install
+   (cd packages/vwl && npm link)
+   ```
+2. **Verify `npx` uses the compiled Rust binary (`rust-vwl-core`)**:
+   ```bash
+   npx --no-install @horia-ai/vwl --npx-info
+   ```
+   > [!NOTE]
+   > When `@horia-ai/vwl` is invoked via `npx` on a machine **without** a compiled `vwl` binary or `cargo` toolchain, `packages/vwl/bin/vwl.js` drops into `runNodeFallback` (supporting `--help`, `status`, `spec`, `wu`, `wallet`/`rep`, `init`, `bootstrap`, and `verify precommit`). Commands backed by encrypted ledgers (`doctor`, `metrics`, `verify independent`, `verifier`, `github plan|apply`, `promote`) require the native Rust binary. Also note that npm environments blocking lifecycle scripts skip `postinstall`; run `npx @horia-ai/vwl init` explicitly in any target repository.
+3. **Initialize a repository & wire Antigravity IDE / harness skills**:
+   ```bash
+   vwl init --org horia-ai
+   vwl doctor                                  # Target: READY_FOR_GOVERNED_WORK
+   vwl skill install <skill> --harness all     # Installs into .vwl/, .opencode/, .claude/, .gemini/, .github/
+   ```
+   Workspace customization hooks & skills for **Antigravity IDE** live in [`.agents/hooks.json`](.agents/hooks.json) (`SessionStart` readiness check) and `.agents/skills/`.
+
+---
+
+## 🚢 Publishing `@horia-ai/vwl` to npm
+
+Publishing is automated via [`.github/workflows/publish-package.yml`](.github/workflows/publish-package.yml) against `https://registry.npmjs.org/` (`publishConfig.access = "public"`, `--provenance`):
+- **Trigger on Release / Version Tag**: Pushing a tag `v*.*.*` or publishing a GitHub Release runs `cargo build --release -p vwl-cli`, `npm test`, `cargo test --all`, and `npm publish --access public --provenance` from `packages/vwl/` using `secrets.NPM_TOKEN`.
+- **Dry-Run Verification**:
+  ```bash
+  # Local tarball dry-run (from packages/vwl)
+  npm publish --workspace=@horia-ai/vwl --access public --dry-run
+  # Or trigger GitHub Actions workflow_dispatch with dry_run=true
+  ```
+  > [!IMPORTANT]
+  > Today `publish-package.yml` publishes the Node wrapper tarball (`packages/vwl/bin/vwl.js` + `README.md`) without bundling cross-OS Rust binaries inside the npm archive; downstream users need either `cargo` on `$PATH` or a preinstalled `vwl` binary for full Rust ledger subcommands.
 
 ---
 
