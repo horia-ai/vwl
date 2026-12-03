@@ -19,9 +19,16 @@ Pick the route that matches where you got VWL. All routes give the same `vwl` co
 ### A. Inside Adobe (internal npm, `@aep/vwl`)
 Repo: `Adobe-Experience-Platform/vwl`. `/report` goes to that repo's Issues.
 ```bash
-npm config set @aep:registry https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/   # once per machine (needs your usual Artifactory login in ~/.npmrc)
+npm config set @aep:registry https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/   # once per machine
 npx @aep/vwl setup            # in your project; or: npm i -g @aep/vwl && vwl setup
 ```
+Artifactory must also know your credentials for that registry path. Add these two lines to `~/.npmrc` (they read your Artifactory token from the environment, so no secret is stored in the file) and check with `npm whoami --registry https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/`:
+```
+//artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/:_authToken=${ARTIFACTORY_API_TOKEN}
+//artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release-local/:_authToken=${ARTIFACTORY_API_TOKEN}
+```
+A host-level entry (`//artifactory.corp.adobe.com/:_authToken=...`) is not matched for these paths and gives `ENEEDAUTH`/404.
+
 The package bundles the native binary for the platform it was published from (see the package page for the platform list); on other platforms build from the repo (route C).
 
 ### B. Public (`horia-ai/vwl`)

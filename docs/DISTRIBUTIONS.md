@@ -31,5 +31,14 @@ scripts/publish-dist.sh internal --version 0.1.0-adobe.1 --dry-run   # build, ve
 scripts/publish-dist.sh internal --version 0.1.0-adobe.1             # real publish to npm-aep-release-local (tag next for prereleases)
 scripts/publish-dist.sh external --dry-run                           # npmjs; only allowed from a horia-ai/vwl checkout
 ```
-What it does: builds the release binary for your platform with the distribution's support target baked in; runs the binary and refuses if `vwl feedback target` is not the distribution's target; stages `packages/vwl` in a temp dir (your working tree is untouched) with the right name/registry and the binary + SHA-256 manifest; `npm pack`; checks the version does not already exist; publishes with a temporary `.npmrc` (internal uses your `~/.npmrc` or `$ARTIFACTORY_API_TOKEN`; external uses `$NPM_TOKEN`). Tokens are never printed or written into the repo. The package contains only the binary for the platform you built on; publish from each platform you want to support, or users on other platforms install from a clone.
+What it does: builds the release binary for your platform with the distribution's support target baked in; runs the binary and refuses if `vwl feedback target` is not the distribution's target; stages `packages/vwl` in a temp dir (your working tree is untouched) with the right name/registry and the binary + SHA-256 manifest; `npm pack`; checks the version does not already exist; publishes with a temporary `.npmrc` (internal uses `$ARTIFACTORY_API_TOKEN` written on the registry path, else your `~/.npmrc`; external uses `$NPM_TOKEN`). Tokens are never printed or written into the repo. The package contains only the binary for the platform you built on; publish from each platform you want to support, or users on other platforms install from a clone.
 Verify after publishing: `npm view @aep/vwl --registry https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/`.
+
+## One-time maintainer setup and troubleshooting
+- Environment: `ARTIFACTORY_API_TOKEN` (internal) and `NPM_TOKEN` (external, from the horia-ai account) must be exported in your login shell; run the scripts from `zsh -l` / a login shell.
+- Optional, so plain `npm publish`/`npm i` also work: add the two `${ARTIFACTORY_API_TOKEN}` lines from `docs/GETTING-STARTED.md` to `~/.npmrc`. Check with `npm whoami --registry <registry>`.
+- `ENEEDAUTH` on `npm publish`: the token is not set for the registry path (see above) or `ARTIFACTORY_API_TOKEN` is not exported.
+- `REFUSING: working tree has uncommitted changes`: commit or stash tracked changes (validation runs modify `.vwl/ledger/*`).
+- `REFUSING: binary support target ...`: you used `--skip-build` with a binary built for the other distribution; rebuild without it.
+- `already exists`: bump `--version` (registries are immutable).
+- Current internal release: `@aep/vwl@0.1.0-adobe.1` (tag `next`, darwin-arm64 binary).
