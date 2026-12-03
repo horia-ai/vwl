@@ -1,0 +1,20 @@
+{
+  "internal": {
+    "package": "@aep/vwl",
+    "publishRegistry": "https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release-local/",
+    "installRegistry": "https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/",
+    "supportRepo": "Adobe-Experience-Platform/vwl",
+    "repositoryUrl": "git+https://github.com/Adobe-Experience-Platform/vwl.git",
+    "access": "restricted",
+    "provenance": false
+  },
+  "external": {
+    "package": "@horia-ai/vwl",
+    "publishRegistry": "https://registry.npmjs.org/",
+    "installRegistry": "https://registry.npmjs.org/",
+    "supportRepo": "horia-ai/vwl",
+    "repositoryUrl": "git+https://github.com/horia-ai/vwl.git",
+    "access": "public",
+    "provenance": false
+  }
+}
