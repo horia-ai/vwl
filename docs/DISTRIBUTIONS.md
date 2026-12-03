@@ -36,7 +36,11 @@ Verify after publishing: `npm view @aep/vwl --registry https://artifactory.corp.
 
 ## One-time maintainer setup and troubleshooting
 - Environment: `ARTIFACTORY_API_TOKEN` (internal) and `NPM_TOKEN` (external, from the horia-ai account) must be exported in your login shell; run the scripts from `zsh -l` / a login shell.
-- Optional, so plain `npm publish`/`npm i` also work: add the two `${ARTIFACTORY_API_TOKEN}` lines from `docs/GETTING-STARTED.md` to `~/.npmrc`. Check with `npm whoami --registry <registry>`.
+- Optional, so plain `npm publish`/`npm i` also work: add these two lines to `~/.npmrc` (the token is read from the environment, never stored), then check with `npm whoami --registry <registry>`:
+```
+//artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/:_authToken=${ARTIFACTORY_API_TOKEN}
+//artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release-local/:_authToken=${ARTIFACTORY_API_TOKEN}
+```
 - `ENEEDAUTH` on `npm publish`: the token is not set for the registry path (see above) or `ARTIFACTORY_API_TOKEN` is not exported.
 - `REFUSING: working tree has uncommitted changes`: commit or stash tracked changes (validation runs modify `.vwl/ledger/*`).
 - `REFUSING: binary support target ...`: you used `--skip-build` with a binary built for the other distribution; rebuild without it.
