@@ -41,7 +41,7 @@ fn confirmed_or_rejected(ledger: &LocalLedger) -> Result<(HashSet<String>, HashS
 }
 
 /// Tasks whose dependencies are met, not yet confirmed, and not actively held by another Node.
-fn ready_tasks(repo_root: &Path, actor: &str) -> Result<(Vec<Task>, Vec<Task>)> {
+pub(crate) fn ready_tasks(repo_root: &Path, actor: &str) -> Result<(Vec<Task>, Vec<Task>)> {
     let ledger = LocalLedger::new(repo_root)?;
     let graph = ledger.get_task_graph()?;
     let (confirmed, _) = confirmed_or_rejected(&ledger)?;
@@ -62,7 +62,7 @@ fn ready_tasks(repo_root: &Path, actor: &str) -> Result<(Vec<Task>, Vec<Task>)> 
 }
 
 /// Candidate WorkUnits that have no Confirmed/Rejected decision yet.
-fn undecided(repo_root: &Path) -> Result<Vec<WorkUnit>> {
+pub(crate) fn undecided(repo_root: &Path) -> Result<Vec<WorkUnit>> {
     let ledger = LocalLedger::new(repo_root)?;
     let (_, decided) = confirmed_or_rejected(&ledger)?;
     Ok(ledger

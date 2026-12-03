@@ -96,8 +96,10 @@ pub use escalation::{
     ResumeToken,
 };
 pub use factory::{
-    Challenge, ChangeProfile, GateDefinition, GateRunResult, GatesManifest, RiskLevel, RiskProfile,
-    ShadowTrafficContract, TestIntegrityGate, VerificationPlan, VerifierArtifact, WiringGate,
+    pick_action, round_robin_order, Action, Challenge, ChangeProfile, FactoryState, FactoryStatus,
+    FactoryStore, GateDefinition, GateRunResult, GatesManifest, NodeActivity, RiskLevel,
+    RiskProfile, ShadowTrafficContract, TestIntegrityGate, VerificationPlan, VerifierArtifact,
+    WiringGate,
 };
 pub use git::{GitInspector, GitRepoInfo};
 pub use github::{
