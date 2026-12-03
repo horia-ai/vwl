@@ -1,0 +1,16 @@
+event_id: CAP-VAL-f07e6cad88e4-1
+execution_id: exec-val-M0-DOCS-003
+work_unit_id: M0-DOCS-003
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:b1720c5a03a096dec3b2aef80beb455ba50b2b06dc5540a2e8363bfe239eac6d
+command_class: deterministic
+sanitized_args:
+- grep -q '@aep/vwl' README.md
+args_digest: sha256:a13f46e2693edd8cdcdaa20a34854f10cf513b096202e1acd0fee4f442102e8f
+duration_ms: 70
+outcome: SUCCEEDED
+recorded_at: 1796337635

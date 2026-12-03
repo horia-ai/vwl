@@ -1,0 +1,42 @@
+recipe_id: RCPT-VAL-727c3bac6403
+execution_id: exec-val-M0-FACTORY-002
+work_unit_id: M0-FACTORY-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+role_plan_digest: unknown
+harness: validator
+provider:
+  requested: validator
+  resolved: UNKNOWN
+model:
+  requested: UNKNOWN
+  resolved: UNKNOWN
+  family: UNKNOWN
+reasoning:
+  resolved_effort: UNKNOWN
+skills:
+- skill_id: bounded-verifier
+  version: 0.1.0
+  content_digest: unknown
+  invocations: 1
+mcps: []
+tools:
+- tool_id: acceptance
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: acceptance
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: acceptance
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+duration_ms: 184022
+input_tokens: unknown
+output_tokens: unknown
+cost: unknown
+confirmed: true
+recorded_at: 1796341396
+recipe_digest: sha256:4748f6187d8bed37d6a9bf51bda29b6e5f831449490ee4e6ad0426807f23055b

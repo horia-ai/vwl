@@ -1,0 +1,16 @@
+event_id: CAP-VAL-727c3bac6403-1
+execution_id: exec-val-M0-FACTORY-002
+work_unit_id: M0-FACTORY-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:4748f6187d8bed37d6a9bf51bda29b6e5f831449490ee4e6ad0426807f23055b
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli test_cli_factory_autonomous_loop
+args_digest: sha256:192d0afe227d1e345a399e4f001d11ca17c25d77f07bd4f4d2e124fc81262fea
+duration_ms: 21811
+outcome: SUCCEEDED
+recorded_at: 1796341396

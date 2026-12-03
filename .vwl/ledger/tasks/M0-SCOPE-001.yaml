@@ -1,0 +1,5 @@
+id: M0-SCOPE-001
+objective: Factory scope with typed selectors, pause semantics and admission predicate in Claim (#410, v7.7 466)
+acceptance:
+- cargo test -p vwl-core --test m0_factory_scope_tests
+base: ff3103ddd4608faa96efaac86b12120ecec4c2f4

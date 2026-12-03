@@ -1,0 +1,3 @@
+subject: 5fb5cbcc5f535180d76382b2eb7bd993c92a147d
+outcome: rejected
+reason: 'Proof for Work failed with command: grep -q ''npm-aep-release-local/:_authToken'' docs/DISTRIBUTIONS.md'

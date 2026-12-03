@@ -1,0 +1,9 @@
+task: M0-DIST-005
+commit: 7b4ff2254511481d20db35e3b1dd6da63ec55142
+base: 8c335ccacf0344d7524e15cbeca7c937da2e2aee
+commits:
+- sha: 7b4ff2254511481d20db35e3b1dd6da63ec55142
+  role: unit-test
+  actor: N101
+candidate: 7b4ff2254511481d20db35e3b1dd6da63ec55142
+spec_digest: 15ddaa4ac1ebcadf3472f8300a70d06f0a971ed29a382e9af2c56967b3866c6d
