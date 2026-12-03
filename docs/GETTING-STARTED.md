@@ -13,7 +13,10 @@ This guide is for someone who has never seen VWL. Every command below was run fo
 | One harness CLI (optional but recommended) | the agent that does the work: `opencode`, `claude`, `codex`, `gemini` or `copilot` | `opencode --version` |
 | `gh` (optional) | GitHub issues/PRs | `gh auth status` |
 
-## 1. Install VWL from the repo
+## 1. Install VWL
+**Fastest (once a release exists, #390):** `curl -fsSL https://raw.githubusercontent.com/horia-ai/vwl/main/scripts/install.sh | sh` downloads the binary for your OS/CPU, verifies its SHA-256 and installs it to `~/.local/bin` (no sudo, refuses on mismatch). If no release exists yet it falls back to `cargo install --git`.
+
+**From a clone (works today):**
 ```bash
 git clone https://github.com/horia-ai/vwl.git
 cd vwl
