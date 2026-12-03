@@ -87,18 +87,23 @@ impl EncryptionKeypair {
         hex::encode(self.public_bytes)
     }
 
-    pub fn save_to_path(&self, path: &Path) -> Result<()> {
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
+    /// Serialized private key (YAML) for storage in a credential store; treat as secret.
+    pub fn to_storage_bytes(&self) -> Result<Vec<u8>> {
         let stored = StoredEncryptionKey {
             domain: self.domain,
             secret_hex: hex::encode(self.secret),
             public_hex: self.public_key_hex(),
         };
-        let yaml = serde_yaml::to_string(&stored)
-            .map_err(|e| VwlError::SerializationError(e.to_string()))?;
-        fs::write(path, yaml)?;
+        serde_yaml::to_string(&stored)
+            .map(String::into_bytes)
+            .map_err(|e| VwlError::SerializationError(e.to_string()))
+    }
+
+    pub fn save_to_path(&self, path: &Path) -> Result<()> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(path, self.to_storage_bytes()?)?;
         Ok(())
     }
 

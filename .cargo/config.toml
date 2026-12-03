@@ -2,3 +2,4 @@
 # Set VWL_HOME explicitly (or install the binary) to use the permanent per-user key home.
 [env]
 VWL_HOME = { value = "target/vwl-dev-home", relative = true, force = false }
+VWL_CREDENTIAL_STORE = { value = "file", force = false }
