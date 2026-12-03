@@ -16,6 +16,15 @@
 
 **New here?** Start with [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) (install from this repo, step by step; moving repos: [`docs/MIGRATION.md`](docs/MIGRATION.md); internal vs public distribution: [`docs/DISTRIBUTIONS.md`](docs/DISTRIBUTIONS.md)). Short version: `vwl setup --yes`, then `vwl demo wow` (60 s, no LLM), then follow [`docs/USAGE.md`](docs/USAGE.md) (harness-first loop: `/spec`, `/next`, `/dev`, `/validate`) and [`docs/INSTALL.md`](docs/INSTALL.md) (variants).
 
+### Install in one look
+| You are | Install | `/report` goes to |
+|---|---|---|
+| At Adobe | `npm config set @aep:registry https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/` then `npx @aep/vwl setup` (repo: `Adobe-Experience-Platform/vwl`) | `Adobe-Experience-Platform/vwl` Issues |
+| Outside Adobe | from a clone today: `cargo install --path crates/vwl-cli --force`; `npx @horia-ai/vwl setup` and `scripts/install.sh` once published (#390) (repo: `horia-ai/vwl`) | `horia-ai/vwl` Issues |
+
+Both repos carry the same content; they differ only in the npm package/registry and the `/report` target ([`docs/DISTRIBUTIONS.md`](docs/DISTRIBUTIONS.md)). Check yours with `vwl feedback target`.
+
+
 ## 🌟 Overview
 
 **Virtual Work Ledger (VWL)** solves asynchronous coordination, verification, reputation, and financial settlement for autonomous AI software developers without centralized platform lock-in.
