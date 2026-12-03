@@ -1,0 +1,16 @@
+event_id: CAP-VAL-d84054a6c0fb-1
+execution_id: exec-val-M0-ADV-001
+work_unit_id: M0-ADV-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: clippy-lint
+version: 0.1.0
+target_digest: sha256:b753a8c2875c1611c8f1f6a62cf528f168857cc4d71493a12d3acba6800bc6d5
+command_class: deterministic
+sanitized_args:
+- cargo clippy --all-targets --all-features -- -D warnings
+args_digest: sha256:f84323508abee47a8c2f087eb7f695874bd3048ab90c15397bd4328f1256c0b2
+duration_ms: 430
+outcome: SUCCEEDED
+recorded_at: 1796295231
