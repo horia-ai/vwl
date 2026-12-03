@@ -47,3 +47,5 @@
 
 - docs/dogfooding-opencode.md: OpenCode install, governed loop, quota handoff (`vwl wu checkpoint/handoff/lineage`), node key custody (`vwl node keys`).
 - docs/INSTALL.md: project install (init, nodes, harness refresh, pages, metrics, keys) plus what scoping/isolation/custom skills are and are not enforced yet (#321-#324).
+- docs/USAGE.md: day-to-day usage (roles, slash commands /spec /next /dev /validate, keys, reports, troubleshooting, dogfooding runbook).
+- docs/wiki-llm/10 section 21: wiki v7.4/v7.5 coverage map and the final M0 issue list (#375-#383).
