@@ -1,0 +1,6 @@
+id: M0-KEYEPOCH-001
+objective: 'Node key epochs and governed rotation preserving NodeID (#313, v6.7 345/346): vwl node rotate, historical public epochs verify old signatures, stale epoch fenced'
+acceptance:
+- cargo test -p vwl-core --test m0_key_epoch_tests
+- vwl verify precommit
+base: d46128bcdbfa8eb9e7b27872e01433fd747cfa6f
