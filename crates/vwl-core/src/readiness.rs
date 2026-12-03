@@ -218,6 +218,27 @@ impl InitPipeline {
         if !GitPublicationPolicy::policy_path(repo_root).exists() {
             git_policy.save(repo_root)?;
         }
+        // Seed canonical_line branch (e.g. agent-main) at HEAD if HEAD exists and branch is missing
+        if let Ok(head_out) = std::process::Command::new("git")
+            .args(["rev-parse", "--verify", "HEAD"])
+            .current_dir(repo_root)
+            .output()
+        {
+            if head_out.status.success() {
+                let canonical_ref = format!("refs/heads/{}", git_policy.canonical_line);
+                let exists = std::process::Command::new("git")
+                    .args(["rev-parse", "--verify", &canonical_ref])
+                    .current_dir(repo_root)
+                    .output()
+                    .is_ok_and(|o| o.status.success());
+                if !exists {
+                    let _ = std::process::Command::new("git")
+                        .args(["branch", &git_policy.canonical_line, "HEAD"])
+                        .current_dir(repo_root)
+                        .output();
+                }
+            }
+        }
 
         let org_slug = opts
             .org_name

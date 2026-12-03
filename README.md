@@ -213,43 +213,99 @@ npx --no-install @horia-ai/vwl --npx-info
 ```
 *(Only needed if hacking on Rust core itself: `cargo install --path crates/vwl-cli --force` builds/installs the newest `~/.cargo/bin/vwl`, which `vwl.js` picks automatically.)*
 
-### Setup & What to Expect: **OpenCode**
-1. Run `npx @horia-ai/vwl bootstrap --harness opencode` (or `--harness all`) inside your target repository.
+### Option 3: Unified Setup Command (`--harness`) for Any Agent Harness
+Use the **exact same command** for OpenCode, Antigravity IDE, Gemini CLI, Claude Code, or Copilot:
+```bash
+npx @horia-ai/vwl init --harness opencode --org <your-org>      # OpenCode
+npx @horia-ai/vwl init --harness antigravity --org <your-org>   # Antigravity IDE
+npx @horia-ai/vwl init --harness gemini --org <your-org>        # Gemini CLI + Antigravity
+npx @horia-ai/vwl init --harness all --org <your-org>           # All harnesses (default)
+# Or refresh skills standalone anytime:
+npx @horia-ai/vwl skill install all --harness <harness>
+```
+
+### What Gets Installed & What to Expect: **OpenCode**
+1. Run `npx @horia-ai/vwl init --harness opencode --org <your-org>`.
 2. **What gets installed**:
    - `.vwl/gates.yaml` (stack-detected static gates: Rust, Node/TypeScript, Python, Go)
    - `.git/hooks/pre-commit` (non-bypassable gate runner calling `vwl verify precommit`)
    - `.vwl/skills/<skill>/SKILL.md` & `.opencode/skills/<skill>/SKILL.md` (all 15 VWL skills auto-discovered by OpenCode)
-   - `AGENTS.md` governance rules
+   - `agent-main` branch, `bindings.yaml`, `git_policy.yaml`, encrypted runtime ledger, and `AGENTS.md` governance rules
 3. **What to expect**:
-   - Starting OpenCode in the repo loads VWL's `spec-writer-adversarial-skeptic`, `tdd-mutation-testing`, and `bounded-verifier` workflows.
-   - `npx @horia-ai/vwl dev --task <ID>` executes the TDD worktree loop and `npx @horia-ai/vwl verifier --task <ID>` runs isolated verification with **0** implementer chat tokens.
+   - Starting `opencode` in the repo loads `spec-writer-adversarial-skeptic`, `tdd-mutation-testing`, and `bounded-verifier`.
+   - `npx @horia-ai/vwl doctor` confirms `READY_FOR_GOVERNED_WORK`; `npx @horia-ai/vwl status` shows `Canonical Base: <sha>`.
+   - `npx @horia-ai/vwl dev --task <ID>` executes the TDD worktree loop and `npx @horia-ai/vwl verifier --task <ID>` runs isolated verification with **0** implementer chat tokens and auto-records `ExecutionRecipe` + `CapabilityUse` metrics.
 
-### Setup & What to Expect: **Antigravity IDE**
-1. Run `npx @horia-ai/vwl init --org <your-org>` (or `npx @horia-ai/vwl skill install <name> --harness antigravity` / `--harness gemini`).
+### What Gets Installed & What to Expect: **Antigravity IDE**
+1. Run `npx @horia-ai/vwl init --harness antigravity --org <your-org>` (or `--harness all`).
 2. **What gets installed**:
    - `.agents/hooks.json` (`SessionStart` hook running `vwl doctor`)
-   - `.agents/skills/<skill>/SKILL.md` (workspace skills auto-discovered by Antigravity IDE from `.agents/skills/`, plus `.gemini/skills/` when targeting `gemini`/`all`)
+   - `.agents/skills/<skill>/SKILL.md` (workspace skills auto-discovered by Antigravity IDE)
    - `.vwl/bindings.yaml`, `.vwl/git_policy.yaml`, `.vwl/github_iac_plan.yaml`, `.vwl/nodes/*/profile.yaml`, `.vwl/ledger/envelopes/*.yaml`, `.vwl/runtime_ledger/` (encrypted segments; private `*.key` files stay gitignored in `.gitignore`)
 3. **What to expect**:
-   - Every new Antigravity session in the workspace runs `vwl doctor` via `SessionStart` and confirms **`READY_FOR_GOVERNED_WORK`** (`12/12` predicates).
-   - Commits trigger `.git/hooks/pre-commit`; ledger proofs and `docs/data/ledger_report.json` update deterministically after verification.
+   - Opening the workspace in Antigravity IDE triggers `.agents/hooks.json` (`SessionStart` -> `vwl doctor -> READY_FOR_GOVERNED_WORK`).
+   - Git commits run `.git/hooks/pre-commit`; `vwl verifier` mints Ed25519 executions, records `ExecutionRecipe`/`CapabilityUse` telemetry for `vwl metrics --json`, and exports `docs/data/ledger_report.json`.
 
 ---
 
-## 🔌 Role-Based MCP Servers per Harness Node
+## 🔌 Role-Based MCP Servers & Harness Installation
 
-VWL enforces **strict capability isolation** across node roles. Only attach MCP servers appropriate to each harness profile (`~/.gemini/config/mcp_config.json`, OpenCode `mcp` config, or Claude `.mcp.json`):
+VWL enforces **strict capability isolation** across node roles. Only install MCP servers permitted for each role:
 
 | Node Role | Allowed / Recommended MCP Servers | Explicitly Disallowed / Must Isolate |
 |---|---|---|
-| **`Triage` / `SpecWriter`** | GitHub API / `github-mcp` (`get_issue`, `list_issues`, `vwl github plan`), read-only workspace search | Private Org recovery keys, payment/Stripe signing keys |
+| **`Triage` / `SpecWriter`** | GitHub MCP / `github-mcp` (`get_issue`, `list_issues`, `vwl github plan`), read-only workspace search | Private Org recovery keys, payment/Stripe signing keys |
 | **`Developer`** | Workspace filesystem, language tooling/linters, `vwl` CLI (`claim`, `work`, `wu submit`, `verify precommit`) | Hidden Validator held-out suites, `@vwl/stripe-mcp` payout/minting tools, Org recovery keys |
 | **`Validator` (`Integration`, `Challenger`, `SpecDrift`, `Security`, `Regression`)** | Read-only repository inspection, test/mutation runners, `vwl verify independent`, `vwl verifier` | Implementer conversation logs/memory MCPs (**0 tokens**), write access to candidate worktrees, payment MCPs |
 | **`Validator:ShadowSmoke`** | Read-only HTTP/health probes against ephemeral smoke targets (`Gate 18/19`) | Any state-mutating prod DB/payment/webhook MCPs |
 | **`Treasury / Escrow Operator` (`M5+`)** | **`@vwl/stripe-mcp`** (`packages/stripe-mcp`: `stripe_create_payment_intent`, `stripe_verify_payment`, `stripe_create_escrow_deposit`), treasury telemetry | Exposed inside autonomous `Developer` or `Validator` agent sandboxes |
 
-> [!CAUTION]
-> Never grant `@vwl/stripe-mcp` (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) or `GH_TOKEN` admin scopes inside untrusted `Developer` or `Validator` harness sandboxes. Inspect active server readiness anytime with `npx @horia-ai/vwl mcp list` and `npx @horia-ai/vwl mcp status`.
+### How to Install & Wire VWL MCP Servers
+1. **Build the local `@vwl/stripe-mcp` server** (Treasury / Operator nodes only):
+   ```bash
+   npm run build --workspace=@vwl/stripe-mcp
+   # Built entrypoint: packages/stripe-mcp/dist/index.js
+   ```
+2. **Verify active MCP readiness**:
+   ```bash
+   npx @horia-ai/vwl mcp list
+   npx @horia-ai/vwl mcp status
+   ```
+3. **Configure MCP entries per harness**:
+   - **Antigravity IDE** (`~/.gemini/config/mcp_config.json`) / **Claude Code** (`.mcp.json`):
+     ```json
+     {
+       "mcpServers": {
+         "github": {
+           "command": "npx",
+           "args": ["-y", "@modelcontextprotocol/server-github"],
+           "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GH_TOKEN}" }
+         },
+         "vwl-stripe": {
+           "command": "node",
+           "args": ["/ABS/PATH/TO/vwl/packages/stripe-mcp/dist/index.js"],
+           "env": { "STRIPE_SECRET_KEY": "${STRIPE_SECRET_KEY}" }
+         }
+       }
+     }
+     ```
+   - **OpenCode** (`opencode.json` in project or `~/.config/opencode/opencode.json`):
+     ```json
+     {
+       "mcp": {
+         "github": {
+           "type": "local",
+           "command": ["npx", "-y", "@modelcontextprotocol/server-github"]
+         },
+         "vwl-stripe": {
+           "type": "local",
+           "command": ["node", "packages/stripe-mcp/dist/index.js"]
+         }
+       }
+     }
+     ```
+   > [!CAUTION]
+   > Attach `vwl-stripe` **only** in trusted Operator / Treasury profiles — **never** inside `Developer` or `Validator` sandboxes. Always keep `${STRIPE_SECRET_KEY}` and `${GH_TOKEN}` as environment references, never plaintext literals.
 
 ---
 

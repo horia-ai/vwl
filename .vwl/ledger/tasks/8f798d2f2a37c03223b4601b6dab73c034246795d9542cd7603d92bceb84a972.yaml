@@ -1,0 +1,6 @@
+id: M0-DOGFOOD-001
+objective: Auto-record ExecutionRecipe/CapabilityUse telemetry in vwl verifier and resolve canonical_base from agent-main git_policy in GitInspector
+acceptance:
+- cargo test -p vwl-core --test canonicalizer_tests
+- cargo test -p vwl-cli test_cli_verifier_records_telemetry_and_canonical_status
+base: d6ec821d7986e2af52351f370323e28cd305d809

@@ -114,6 +114,9 @@ enum Commands {
         /// Optional GitHub organization slug
         #[arg(long)]
         org: Option<String>,
+        /// Target harness for skills: all, opencode, antigravity, gemini, claude, copilot (default: all)
+        #[arg(long, default_value = "all")]
+        harness: String,
     },
 
     /// Run all 12 operational readiness predicates and report READY_FOR_GOVERNED_WORK
@@ -1344,6 +1347,7 @@ fn main() -> Result<()> {
             commit,
             ci,
             org,
+            harness,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
             let vwl_dir = repo_root.join(".vwl");
@@ -1407,6 +1411,12 @@ fn main() -> Result<()> {
                 );
             }
             println!("  Git Pre-Commit:    {}", hook_status);
+            let installed_skills = vwl_core::skills::install_all_skills(&repo_root, &harness)?;
+            println!(
+                "  Skills ({}):     {} files installed",
+                harness,
+                installed_skills.len()
+            );
 
             if ci {
                 handle_init_ci(&repo_root)?;
@@ -5392,6 +5402,16 @@ fn execute_bounded_verifier(
         decision.outcome, decision.reason
     );
 
+    record_verifier_telemetry(
+        repo_root,
+        wu,
+        &val_exec,
+        harness,
+        specialist,
+        &gate_results,
+        decision.outcome,
+    );
+
     if decision.outcome == DecisionOutcome::Confirmed {
         let _ = ledger.release_claim(&wu.task);
         if let Ok(mut econ) = EconomicLedger::load_or_create(repo_root) {
@@ -5450,6 +5470,118 @@ fn execute_bounded_verifier(
     }
 
     Ok(decision)
+}
+
+fn record_verifier_telemetry(
+    repo_root: &std::path::Path,
+    wu: &WorkUnit,
+    val_exec: &ExecutionIdentity,
+    harness: &str,
+    specialist: &str,
+    gate_results: &[vwl_core::factory::GateRunResult],
+    outcome: DecisionOutcome,
+) {
+    let role_plan = vwl_core::RolePlan::base_by_id("vwl.validator/v1");
+    let plan_id = role_plan
+        .as_ref()
+        .map(|p| p.id.clone())
+        .unwrap_or_else(|| "vwl.validator/v1".to_string());
+    let plan_digest = role_plan
+        .as_ref()
+        .map(|p| p.plan_digest())
+        .unwrap_or_else(|| "unknown".to_string());
+
+    let tools: Vec<vwl_core::ToolUseRecord> = if gate_results.is_empty() {
+        vec![vwl_core::ToolUseRecord {
+            tool_id: format!("verifier:{}", specialist),
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            command_class: "verification".to_string(),
+            invocations: 1,
+        }]
+    } else {
+        gate_results
+            .iter()
+            .map(|r| vwl_core::ToolUseRecord {
+                tool_id: r.name.clone(),
+                version: env!("CARGO_PKG_VERSION").to_string(),
+                command_class: format!("{:?}", r.plane).to_lowercase(),
+                invocations: 1,
+            })
+            .collect()
+    };
+
+    let total_ms: u64 = gate_results.iter().map(|r| r.duration_ms).sum();
+    let short_cand = &wu.candidate[..wu.candidate.len().min(12)];
+    let recipe_id = format!("RCPT-VAL-{}", short_cand);
+    let now = get_now_secs();
+    let confirmed = match outcome {
+        DecisionOutcome::Confirmed => Some(true),
+        DecisionOutcome::Rejected => Some(false),
+        DecisionOutcome::Pending => None,
+    };
+
+    if let Ok(recipe) = vwl_core::ExecutionRecipe::new(
+        &recipe_id,
+        &val_exec.execution_id,
+        &wu.task,
+        &val_exec.node_id,
+        &plan_id,
+        &plan_digest,
+        harness,
+        vwl_core::ProviderProvenance::new(harness, None),
+        vwl_core::ModelProvenance::new(vwl_core::provenance::UNKNOWN_PROVENANCE, None, None),
+        vwl_core::ReasoningProvenance::new(None, None, None),
+        vec![vwl_core::SkillUseRecord {
+            skill_id: "bounded-verifier".to_string(),
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            content_digest: plan_digest.clone(),
+            invocations: 1,
+        }],
+        vec![],
+        tools,
+        total_ms,
+        vwl_core::TelemetryValue::Unknown,
+        vwl_core::TelemetryValue::Unknown,
+        vwl_core::CostValue::Unknown,
+        confirmed,
+        now,
+    ) {
+        let store = vwl_core::TelemetryStore::new(repo_root);
+        if store.save_recipe(&recipe).is_ok() {
+            let mut recorded_uses = 0usize;
+            for (idx, r) in gate_results.iter().enumerate() {
+                let cap_id = format!("CAP-VAL-{}-{}", short_cand, idx);
+                let cap_outcome = if r.passed {
+                    vwl_core::CapabilityOutcome::Succeeded
+                } else {
+                    vwl_core::CapabilityOutcome::Failed
+                };
+                if let Ok(cap) = vwl_core::CapabilityUse::new_redacted(
+                    cap_id,
+                    &val_exec.execution_id,
+                    &wu.task,
+                    &val_exec.node_id,
+                    &plan_id,
+                    vwl_core::CapabilityKind::Tool,
+                    &r.name,
+                    env!("CARGO_PKG_VERSION"),
+                    &recipe.recipe_digest,
+                    Some(format!("{:?}", r.plane).to_lowercase()),
+                    std::slice::from_ref(&r.command),
+                    r.duration_ms,
+                    cap_outcome,
+                    now,
+                ) {
+                    let _ = store.record_use(&cap);
+                    recorded_uses += 1;
+                }
+            }
+            println!(
+                "  [Telemetry] ExecutionRecipe recorded: {} ({} CapabilityUse events)",
+                recipe.recipe_id, recorded_uses
+            );
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]

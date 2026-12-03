@@ -2868,3 +2868,96 @@ fn test_cli_github_iac_plan_and_apply() {
     assert!(apply_str.contains("\"skipped_conflicts\""));
     assert!(apply_str.contains("\"projection_is_authority\": false"));
 }
+
+#[test]
+fn test_cli_verifier_records_telemetry_and_canonical_status() {
+    let temp = tempdir().unwrap();
+    for args in [
+        &["init", "-b", "main"][..],
+        &["config", "user.email", "dogfood@vwl.local"][..],
+        &["config", "user.name", "VWL Dogfood"][..],
+    ] {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+    }
+    fs::write(temp.path().join("README.md"), "# Dogfood\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+
+    // 1. Run vwl init and confirm vwl status resolves Canonical Base (agent-main initialized)
+    let init_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["init", "--no-hooks", "--org", "horia-ai"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(init_out.status.success());
+
+    let status_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["status"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(status_out.status.success());
+    let status_str = String::from_utf8_lossy(&status_out.stdout);
+    assert!(!status_str.contains("none (head is provisional)"));
+
+    // 2. Admit task, submit WU, run verifier, confirm ExecutionRecipe & CapabilityUse auto-recorded
+    let spec_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "DOG-1",
+            "--objective",
+            "Verify README exists",
+            "-a",
+            "test -f README.md",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(spec_out.status.success());
+
+    let head = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let head_sha = String::from_utf8_lossy(&head.stdout).trim().to_string();
+
+    let sub_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["wu", "submit", "DOG-1", "--candidate", &head_sha])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(sub_out.status.success());
+
+    let ver_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["verifier", "--task", "DOG-1"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(ver_out.status.success());
+
+    let metrics_out = Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(["metrics", "--json"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(metrics_out.status.success());
+    let metrics_json: serde_json::Value =
+        serde_json::from_slice(&metrics_out.stdout).expect("parse metrics json");
+    assert!(metrics_json["total_recipes"].as_u64().unwrap_or(0) >= 1);
+}

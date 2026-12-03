@@ -91,6 +91,9 @@ pub fn list_skills() -> Vec<(&'static str, &'static str)> {
 }
 
 pub fn install_skill(repo_root: &Path, skill_name: &str, harness: &str) -> Result<Vec<PathBuf>> {
+    if skill_name == "all" {
+        return install_all_skills(repo_root, harness);
+    }
     let skill = SKILLS
         .iter()
         .find(|s| s.name == skill_name)
@@ -293,5 +296,8 @@ mod tests {
 
         let all_skills = install_all_skills(temp.path(), "gemini").unwrap();
         assert_eq!(all_skills.len(), 30);
+
+        let all_via_name = install_skill(temp.path(), "all", "antigravity").unwrap();
+        assert_eq!(all_via_name.len(), 15);
     }
 }

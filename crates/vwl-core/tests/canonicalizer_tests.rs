@@ -282,3 +282,53 @@ fn test_canonicalizer_linear_cas_stale_parent_pr_block_branch_and_promote() {
     };
     assert!(Canonicalizer::check_pr_creation_allowed(&pr_compat, Mode::Developer).is_ok());
 }
+
+#[test]
+fn test_git_inspector_resolves_canonical_base_from_agent_main_policy() {
+    let temp = tempdir().unwrap();
+    Command::new("git")
+        .args(["init", "-b", "main"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.email", "t@vwl.local"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["config", "user.name", "VWL"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    fs::write(temp.path().join("lib.rs"), "pub fn x() -> i32 { 1 }\n").unwrap();
+    Command::new("git")
+        .args(["add", "."])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    Command::new("git")
+        .args(["commit", "-m", "init"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let head_out = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let head_sha = String::from_utf8_lossy(&head_out.stdout).trim().to_string();
+
+    // Create agent-main branch + .vwl/git_policy.yaml (no .vwl/canonical_base file)
+    Command::new("git")
+        .args(["branch", "agent-main", &head_sha])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    let policy = GitPublicationPolicy::default();
+    policy.save(temp.path()).unwrap();
+
+    let info = vwl_core::GitInspector::inspect(temp.path()).unwrap();
+    assert_eq!(info.canonical_base, Some(head_sha));
+    assert_ne!(info.tree_sha, "empty");
+}

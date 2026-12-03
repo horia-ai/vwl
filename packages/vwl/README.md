@@ -8,14 +8,14 @@ Official npm distribution package for the **Virtual Work Ledger (VWL) CLI**.
 ## 🚀 Quick Usage via NPX (OpenCode & Antigravity IDE)
 
 ```bash
-# Initialize repo (detects stack, sets .vwl/gates.yaml, hooks, .agents/hooks.json & skills)
-npx @horia-ai/vwl init --org <your-org>
+# Unified command for OpenCode, Antigravity IDE, Gemini CLI, Claude Code, or Copilot:
+npx @horia-ai/vwl init --harness <opencode|antigravity|gemini|claude|copilot|all> --org <your-org>
 
 # Verify all 12 governance/crypto readiness predicates
 npx @horia-ai/vwl doctor
 
-# Install harness skills (opencode, antigravity, gemini, claude, copilot, or all)
-npx @horia-ai/vwl skill install doctor-check --harness all
+# Refresh skills standalone anytime
+npx @horia-ai/vwl skill install all --harness <harness>
 
 # Inspect zero-backend telemetry, verification gates, and ledger report
 npx @horia-ai/vwl verify precommit
