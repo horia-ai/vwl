@@ -1,0 +1,9 @@
+task: M1-SANDBOX-001
+commit: b255c5f4ee89a4807c3b8b046284881532603922
+base: 93cebab
+commits:
+- sha: b255c5f4ee89a4807c3b8b046284881532603922
+  role: implementation
+  actor: worker
+candidate: b255c5f4ee89a4807c3b8b046284881532603922
+dependency_snapshot: sha256:481f83d5e8ef8408c05bd907556c814729aa296203ccc3811f06f7fe65e99096
