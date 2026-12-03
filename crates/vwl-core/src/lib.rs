@@ -47,6 +47,7 @@ pub mod semantic_proof;
 pub mod skills;
 pub mod spawn_isolation;
 pub mod supervisor;
+pub mod support_target;
 pub mod task;
 pub mod taxonomy;
 pub mod telemetry;
