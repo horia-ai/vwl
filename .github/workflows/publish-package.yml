@@ -61,7 +61,7 @@ jobs:
           cp target/${{ matrix.target }}/release/${{ matrix.bin_name }} staging/${{ matrix.platform_arch }}/${{ matrix.bin_name }}
 
       - name: Upload native binary artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vwl-bin-${{ matrix.platform_arch }}
           path: staging/${{ matrix.platform_arch }}/${{ matrix.bin_name }}
