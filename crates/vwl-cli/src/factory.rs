@@ -408,6 +408,7 @@ fn develop_task(
         Some(task_id.to_string()),
         Some(node_alias.to_string()),
         "factory",
+        false,
     )?;
     let task = LocalLedger::new(repo_root)?
         .get_tasks()?
