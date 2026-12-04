@@ -76,6 +76,47 @@ pub(crate) fn undecided(repo_root: &Path) -> Result<Vec<WorkUnit>> {
         .collect())
 }
 
+/// Position of each work unit in the ledger chain (later = newer). Used to find a task's latest candidate.
+pub(crate) fn chain_positions(repo_root: &Path) -> std::collections::HashMap<String, usize> {
+    let raw = std::fs::read_to_string(repo_root.join(".vwl").join("ledger").join("chain.jsonl"))
+        .unwrap_or_default();
+    let mut pos = std::collections::HashMap::new();
+    for (i, line) in raw.lines().enumerate() {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
+            if v["kind"] == "work_unit" {
+                if let Some(id) = v["object_id"].as_str() {
+                    pos.insert(id.to_string(), i);
+                }
+            }
+        }
+    }
+    pos
+}
+
+/// Candidates the autonomous loop may validate (M0-SCOPEFIX-001): undecided, the LATEST candidate of
+/// their task, for a task with no Confirmed decision yet. Scope admission is applied by the caller.
+pub(crate) fn validation_candidates(repo_root: &Path) -> Result<Vec<WorkUnit>> {
+    let ledger = LocalLedger::new(repo_root)?;
+    let (confirmed, _) = confirmed_or_rejected(&ledger)?;
+    let pos = chain_positions(repo_root);
+    let newest = |w: &WorkUnit| {
+        pos.get(&w.candidate)
+            .or_else(|| pos.get(&w.commit))
+            .copied()
+            .unwrap_or(0)
+    };
+    let all = ledger.get_work_units()?;
+    let mut latest: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for w in &all {
+        let e = latest.entry(w.task.clone()).or_insert(0);
+        *e = (*e).max(newest(w));
+    }
+    Ok(undecided(repo_root)?
+        .into_iter()
+        .filter(|w| !confirmed.contains(&w.task) && newest(w) == latest[&w.task])
+        .collect())
+}
+
 fn node_mode(repo_root: &Path, alias: &str) -> Option<Mode> {
     NodeRegistryStore::new(repo_root)
         .list_nodes()
@@ -379,10 +420,29 @@ pub fn validate(
         }
     };
     let pending = undecided(repo_root)?;
+    let pos = chain_positions(repo_root);
+    let newest = |w: &WorkUnit| {
+        pos.get(&w.candidate)
+            .or_else(|| pos.get(&w.commit))
+            .copied()
+            .unwrap_or(0)
+    };
     let wu = match target.as_deref() {
+        // an explicit candidate sha (or prefix) selects exactly that candidate
+        Some(t)
+            if pending
+                .iter()
+                .any(|w| w.candidate.starts_with(t) || w.commit.starts_with(t)) =>
+        {
+            pending
+                .into_iter()
+                .find(|w| w.candidate.starts_with(t) || w.commit.starts_with(t))
+        }
+        // a task id selects the task's NEWEST pending candidate by ledger order, never sha order (#498)
         Some(t) => pending
             .into_iter()
-            .find(|w| w.task == t || w.candidate.starts_with(t) || w.commit.starts_with(t)),
+            .filter(|w| w.task == t)
+            .max_by_key(|w| newest(w)),
         None => pending.into_iter().next(),
     }
     .ok_or_else(|| VwlError::InvalidTask("Nothing is waiting for validation.".to_string()))?;

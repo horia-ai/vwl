@@ -669,12 +669,16 @@ fn execute_action(
                     Ok(false)
                 }
                 Err(err) => {
-                    entry.last_action = format!("error: {}", err.to_string().replace('\n', " "));
-                    eprintln!(
-                        "factory: node {} could not take {task_id}: {}",
-                        node.alias,
-                        err.to_string().replace('\n', " ")
-                    );
+                    let msg = format!("error: {}", err.to_string().replace('\n', " "));
+                    // print a refusal once, not on every iteration
+                    if entry.last_action != msg {
+                        eprintln!(
+                            "factory: node {} could not take {task_id}: {}",
+                            node.alias,
+                            err.to_string().replace('\n', " ")
+                        );
+                    }
+                    entry.last_action = msg;
                     Ok(false)
                 }
             }
@@ -891,28 +895,61 @@ fn ready_task_ids(repo_root: &Path) -> Result<Vec<String>> {
         .map(|node| node.alias)
         .unwrap_or_else(|| "developer".to_string());
     let (_, ready) = loop_cmds::ready_tasks(repo_root, &actor)?;
-    Ok(ready.into_iter().map(|task| task.id).collect())
+    Ok(ready
+        .into_iter()
+        .map(|task| task.id)
+        .filter(|id| admitted_by_active_scope(repo_root, id))
+        .collect())
+}
+
+/// Does any active scope admit this task? (same lineage predicate as the atomic Claim, M0-SCOPEFIX-002)
+fn admitted_by_active_scope(repo_root: &Path, task_id: &str) -> bool {
+    let lineage = build_lineage(repo_root);
+    vwl_core::ScopeStore::admit_claim(repo_root, task_id, &lineage, crate::get_now_secs()).is_ok()
 }
 
 fn ready_tasks_for_node(repo_root: &Path, node_alias: &str) -> Result<Vec<String>> {
     let (mine, ready) = loop_cmds::ready_tasks(repo_root, node_alias)?;
-    let mut ids = mine.into_iter().map(|task| task.id).collect::<Vec<_>>();
-    ids.extend(ready.into_iter().map(|task| task.id));
+    // Tasks this Node already holds stay resumable whatever the scope state (in-flight claims drain);
+    // new work is offered only when an active scope admits it.
+    let lineage = build_lineage(repo_root);
+    let mut ids = mine
+        .into_iter()
+        .map(|task| task.id)
+        // a stale claim no scope admits (active or draining) is skipped, not resumed
+        .filter(|id| vwl_core::ScopeStore::admits_active_or_paused(repo_root, id, &lineage))
+        .collect::<Vec<_>>();
+    ids.extend(
+        ready
+            .into_iter()
+            .map(|task| task.id)
+            .filter(|id| admitted_by_active_scope(repo_root, id)),
+    );
     Ok(ids)
 }
 
 fn has_active_claim(repo_root: &Path, node_alias: &str) -> Result<bool> {
     let (mine, _) = loop_cmds::ready_tasks(repo_root, node_alias)?;
-    Ok(!mine.is_empty())
+    let lineage = build_lineage(repo_root);
+    Ok(mine
+        .iter()
+        .any(|task| vwl_core::ScopeStore::admits_active_or_paused(repo_root, &task.id, &lineage)))
 }
 
+/// The task's newest candidate by LEDGER (chain) order, never by commit-sha string order (#498).
 fn latest_candidate_for_task(repo_root: &Path, task_id: &str) -> Result<Option<String>> {
-    let mut work_units = LocalLedger::new(repo_root)?.get_work_units()?;
-    work_units.sort_by(|a, b| a.commit.cmp(&b.commit));
+    let work_units = LocalLedger::new(repo_root)?.get_work_units()?;
+    let pos = loop_cmds::chain_positions(repo_root);
+    let position = |wu: &vwl_core::WorkUnit| {
+        pos.get(&wu.candidate)
+            .or_else(|| pos.get(&wu.commit))
+            .copied()
+            .unwrap_or(0)
+    };
     Ok(work_units
         .into_iter()
-        .rev()
-        .find(|wu| wu.task == task_id && !wu.candidate.is_empty())
+        .filter(|wu| wu.task == task_id && !wu.candidate.is_empty())
+        .max_by_key(|wu| position(wu))
         .map(|wu| wu.candidate))
 }
 
@@ -924,7 +961,14 @@ fn latest_developer_alias_for_task(repo_root: &Path, task_id: &str) -> Result<Op
 
 fn undecided_candidates(repo_root: &Path) -> Result<Vec<CandidateInfo>> {
     let ledger = LocalLedger::new(repo_root)?;
-    let work_units = loop_cmds::undecided(repo_root)?;
+    // Only work the active scopes admit, only the latest candidate of a task, never an already
+    // Confirmed task (M0-SCOPEFIX-001): historical/superseded candidates must not be re-judged.
+    let lineage = build_lineage(repo_root);
+    let now = crate::get_now_secs();
+    let work_units: Vec<_> = loop_cmds::validation_candidates(repo_root)?
+        .into_iter()
+        .filter(|wu| vwl_core::ScopeStore::admit_claim(repo_root, &wu.task, &lineage, now).is_ok())
+        .collect();
     let lineage_store = HandoffStore::new(repo_root);
     let mut out = Vec::new();
     for wu in work_units {
