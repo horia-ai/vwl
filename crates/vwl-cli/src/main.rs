@@ -3558,7 +3558,14 @@ fn try_main() -> Result<()> {
                         } else {
                             " [READY - UNCLAIMED]".to_string()
                         };
-                        println!("  * {:<15} {:<50}{}", t.id, t.objective, claim_info);
+                        let first = t.objective.lines().next().unwrap_or("").trim();
+                        let summary: String = if first.chars().count() > 100 {
+                            let cut: String = first.chars().take(99).collect();
+                            format!("{cut}…")
+                        } else {
+                            first.to_string()
+                        };
+                        println!("  * {:<15} {:<50}{}", t.id, summary, claim_info);
                     }
                 }
             }
