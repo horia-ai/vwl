@@ -77,7 +77,7 @@ pub(crate) fn undecided(repo_root: &Path) -> Result<Vec<WorkUnit>> {
 }
 
 /// Position of each work unit in the ledger chain (later = newer). Used to find a task's latest candidate.
-fn chain_positions(repo_root: &Path) -> std::collections::HashMap<String, usize> {
+pub(crate) fn chain_positions(repo_root: &Path) -> std::collections::HashMap<String, usize> {
     let raw = std::fs::read_to_string(repo_root.join(".vwl").join("ledger").join("chain.jsonl"))
         .unwrap_or_default();
     let mut pos = std::collections::HashMap::new();
@@ -420,10 +420,29 @@ pub fn validate(
         }
     };
     let pending = undecided(repo_root)?;
+    let pos = chain_positions(repo_root);
+    let newest = |w: &WorkUnit| {
+        pos.get(&w.candidate)
+            .or_else(|| pos.get(&w.commit))
+            .copied()
+            .unwrap_or(0)
+    };
     let wu = match target.as_deref() {
+        // an explicit candidate sha (or prefix) selects exactly that candidate
+        Some(t)
+            if pending
+                .iter()
+                .any(|w| w.candidate.starts_with(t) || w.commit.starts_with(t)) =>
+        {
+            pending
+                .into_iter()
+                .find(|w| w.candidate.starts_with(t) || w.commit.starts_with(t))
+        }
+        // a task id selects the task's NEWEST pending candidate by ledger order, never sha order (#498)
         Some(t) => pending
             .into_iter()
-            .find(|w| w.task == t || w.candidate.starts_with(t) || w.commit.starts_with(t)),
+            .filter(|w| w.task == t)
+            .max_by_key(|w| newest(w)),
         None => pending.into_iter().next(),
     }
     .ok_or_else(|| VwlError::InvalidTask("Nothing is waiting for validation.".to_string()))?;
