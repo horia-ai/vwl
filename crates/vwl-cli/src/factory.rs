@@ -936,13 +936,20 @@ fn has_active_claim(repo_root: &Path, node_alias: &str) -> Result<bool> {
         .any(|task| vwl_core::ScopeStore::admits_active_or_paused(repo_root, &task.id, &lineage)))
 }
 
+/// The task's newest candidate by LEDGER (chain) order, never by commit-sha string order (#498).
 fn latest_candidate_for_task(repo_root: &Path, task_id: &str) -> Result<Option<String>> {
-    let mut work_units = LocalLedger::new(repo_root)?.get_work_units()?;
-    work_units.sort_by(|a, b| a.commit.cmp(&b.commit));
+    let work_units = LocalLedger::new(repo_root)?.get_work_units()?;
+    let pos = loop_cmds::chain_positions(repo_root);
+    let position = |wu: &vwl_core::WorkUnit| {
+        pos.get(&wu.candidate)
+            .or_else(|| pos.get(&wu.commit))
+            .copied()
+            .unwrap_or(0)
+    };
     Ok(work_units
         .into_iter()
-        .rev()
-        .find(|wu| wu.task == task_id && !wu.candidate.is_empty())
+        .filter(|wu| wu.task == task_id && !wu.candidate.is_empty())
+        .max_by_key(|wu| position(wu))
         .map(|wu| wu.candidate))
 }
 
