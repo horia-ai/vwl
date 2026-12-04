@@ -320,7 +320,7 @@ fn task_from_cwd(cwd: &Path) -> Option<String> {
         .map(|w| w[2].clone())
 }
 
-pub fn finish(current_dir: &Path, task: Option<String>) -> Result<()> {
+pub fn finish(current_dir: &Path, task: Option<String>, allow_dirty: bool) -> Result<()> {
     let repo_root: PathBuf = GitInspector::main_checkout_root(current_dir)?;
     let id = task.or_else(|| task_from_cwd(current_dir)).ok_or_else(|| {
         VwlError::InvalidTask(
@@ -344,7 +344,7 @@ pub fn finish(current_dir: &Path, task: Option<String>) -> Result<()> {
         .latest(&task.id)?
         .map(|cp| cp.node_id)
         .unwrap_or_else(|| "developer".to_string());
-    let wu = crate::finalize_candidate(&repo_root, &task, &wt, &actor, None)?;
+    let wu = crate::finalize_candidate(&repo_root, &task, &wt, &actor, None, allow_dirty)?;
     println!(
         "Submitted candidate {} for {} as {}. Next: a DIFFERENT Node runs `vwl validate`.",
         &wu.candidate[..wu.candidate.len().min(12)],

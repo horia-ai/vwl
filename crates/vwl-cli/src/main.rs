@@ -216,6 +216,9 @@ enum Commands {
     Finish {
         #[arg(long)]
         task: Option<String>,
+        /// Submit HEAD even though tracked files have uncommitted changes (loudly flagged)
+        #[arg(long)]
+        allow_dirty: bool,
     },
 
     /// Validator: independently run the acceptance of the next unverified candidate and record the decision
@@ -2410,8 +2413,8 @@ fn try_main() -> Result<()> {
                 .and_then(|r| GitInspector::main_checkout_root(&r))?;
             loop_cmds::take(&repo_root, task, node, &harness, autonomous)?;
         }
-        Commands::Finish { task } => {
-            loop_cmds::finish(&current_dir, task)?;
+        Commands::Finish { task, allow_dirty } => {
+            loop_cmds::finish(&current_dir, task, allow_dirty)?;
         }
         Commands::Validate {
             task,
@@ -6879,7 +6882,7 @@ fn execute_bounded_developer(
     spawn_developer_harness(task, harness, &worktree_dir, chat, extra_args)?;
     auto_commit_developer_changes(repo_root, task, harness, &worktree_dir)?;
 
-    let wu = finalize_candidate(repo_root, task, &worktree_dir, harness, dep_snapshot)?;
+    let wu = finalize_candidate(repo_root, task, &worktree_dir, harness, dep_snapshot, false)?;
     Ok(wu)
 }
 
@@ -6949,14 +6952,66 @@ fn prepare_task_worktree(repo_root: &std::path::Path, task: &Task) -> Result<Pat
     Ok(worktree_dir)
 }
 
+/// Tracked files with staged or unstaged changes (untracked files and the generated TASK.md ignored).
+fn dirty_tracked_files(worktree: &std::path::Path) -> Vec<String> {
+    let out = std::process::Command::new("git")
+        .args(["status", "--porcelain", "--untracked-files=no"])
+        .current_dir(worktree)
+        .output();
+    match out {
+        Ok(o) => String::from_utf8_lossy(&o.stdout)
+            .lines()
+            .map(|l| l.get(3..).unwrap_or("").trim().to_string())
+            .filter(|f| !f.is_empty() && f != "TASK.md")
+            .collect(),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// The canonical line to compare a candidate against: `origin/main`, else `main`.
+fn canonical_ref(worktree: &std::path::Path) -> Option<String> {
+    ["origin/main", "main"].into_iter().find_map(|r| {
+        let ok = std::process::Command::new("git")
+            .args([
+                "rev-parse",
+                "--verify",
+                "--quiet",
+                &format!("{r}^{{commit}}"),
+            ])
+            .current_dir(worktree)
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false);
+        ok.then(|| r.to_string())
+    })
+}
+
 fn finalize_candidate(
     repo_root: &std::path::Path,
     task: &Task,
     worktree_dir: &std::path::Path,
     actor: &str,
     dep_snapshot: Option<String>,
+    allow_dirty: bool,
 ) -> Result<WorkUnit> {
     let ledger = LocalLedger::new(repo_root)?;
+    // M0-FINISH-001: a candidate is HEAD. Uncommitted tracked changes (e.g. after a pre-commit-aborted
+    // commit) are NOT in it, so a validator would confirm something that is not the work.
+    let dirty = dirty_tracked_files(worktree_dir);
+    if !dirty.is_empty() {
+        if !allow_dirty {
+            return Err(VwlError::VerificationFailed(format!(
+                "DIRTY_WORKTREE: '{}' has uncommitted changes to tracked files ({}). The candidate is HEAD and would not contain them. Commit them (fix any pre-commit failure first), or pass `--allow-dirty` to submit HEAD anyway; no WorkUnit was created",
+                task.id,
+                dirty.join(", ")
+            )));
+        }
+        eprintln!(
+            "[VWL] WARNING: --allow-dirty: submitting HEAD while {} tracked file(s) are uncommitted: {}",
+            dirty.len(),
+            dirty.join(", ")
+        );
+    }
     // Inspect real git commits in worktree
     let head_output = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
@@ -6973,6 +7028,21 @@ fn finalize_candidate(
                     task.base.chars().take(12).collect::<String>()
                 )));
             }
+            if let Some(line) = canonical_ref(worktree_dir) {
+                let on_line = std::process::Command::new("git")
+                    .args(["merge-base", "--is-ancestor", &rev, &line])
+                    .current_dir(worktree_dir)
+                    .status()
+                    .map(|s| s.success())
+                    .unwrap_or(false);
+                if on_line {
+                    return Err(VwlError::VerificationFailed(format!(
+                        "NO_CANDIDATE: worktree HEAD {} for task '{}' is already on {line}; the agent added no commit of its own, so no WorkUnit was created",
+                        rev.chars().take(12).collect::<String>(),
+                        task.id
+                    )));
+                }
+            }
             rev
         }
         Err(e) => {
@@ -6984,8 +7054,13 @@ fn finalize_candidate(
     };
 
     let mut commits = Vec::new();
+    // Attribute only the task's own commits: not the ones it merely inherited from the canonical line.
+    let range = match canonical_ref(worktree_dir) {
+        Some(line) => format!("{line}..HEAD"),
+        None => format!("{}..HEAD", task.base),
+    };
     let log_output = std::process::Command::new("git")
-        .args(["log", "--format=%H", &format!("{}..HEAD", task.base)])
+        .args(["log", "--no-merges", "--format=%H", &range])
         .current_dir(worktree_dir)
         .output();
 
