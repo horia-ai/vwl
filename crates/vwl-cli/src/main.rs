@@ -4,6 +4,7 @@ use std::fs;
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
+mod code_map;
 mod demo;
 mod dev_session;
 mod disk;
@@ -3103,6 +3104,10 @@ fn try_main() -> Result<()> {
                         let task_md = format!(
                             "# Task: {}\n\n## Objective\n{}\n\n## Canonical Base\n{}\n\n## Acceptance Criteria\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
                             task.id, task.objective, task.base, acceptance_bullets
+                        );
+                        let task_md = format!(
+                            "{task_md}{}",
+                            code_map::guidance(&repo_root, &task.objective, &task.acceptance)
                         );
                         let task_md =
                             match dev_session::handoff_context_markdown(&repo_root, &task.id) {
@@ -7085,6 +7090,10 @@ fn prepare_task_worktree(repo_root: &std::path::Path, task: &Task) -> Result<Pat
         dev_projection.render_markdown(),
         task.base
     );
+    let task_md = format!(
+        "{task_md}{}",
+        code_map::guidance(repo_root, &task.objective, &task.acceptance)
+    );
     let task_md = match dev_session::handoff_context_markdown(repo_root, &task.id) {
         Some(ctx) => format!("{task_md}{ctx}"),
         None => task_md,
@@ -7310,6 +7319,16 @@ fn finalize_candidate(
                 });
             }
         }
+    }
+
+    // The candidate itself is always part of the sequence: when HEAD is a merge commit (the task branch
+    // merged the canonical line) it is excluded by --no-merges above (M0-FINISH-002).
+    if !commits.is_empty() && !commits.iter().any(|c| c.sha == candidate_commit) {
+        commits.push(CommitEntry {
+            sha: candidate_commit.clone(),
+            role: "implementation".to_string(),
+            actor: actor.to_string(),
+        });
     }
 
     if commits.is_empty() {
