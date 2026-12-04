@@ -192,6 +192,11 @@ enum Commands {
         node: Option<String>,
         #[arg(long, default_value = "opencode")]
         harness: String,
+        /// Autonomous admission: call ScopeStore::admit_claim inside the atomic claim so a
+        /// paused/closed factory scope rejects the claim. Manual `vwl take` (no flag) is a
+        /// separate bounded admission path and never auto-starts a scope.
+        #[arg(long)]
+        autonomous: bool,
     },
 
     /// Developer: submit the commits made in the task worktree as the candidate WorkUnit
@@ -2299,10 +2304,11 @@ fn try_main() -> Result<()> {
             task,
             node,
             harness,
+            autonomous,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)
                 .and_then(|r| GitInspector::main_checkout_root(&r))?;
-            loop_cmds::take(&repo_root, task, node, &harness)?;
+            loop_cmds::take(&repo_root, task, node, &harness, autonomous)?;
         }
         Commands::Finish { task } => {
             loop_cmds::finish(&current_dir, task)?;
