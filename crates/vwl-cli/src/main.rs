@@ -9528,13 +9528,106 @@ fn try_spawn_harness_cli(
     } else {
         None
     };
-    let _ = cmd.current_dir(work_dir).status()?;
+    let budget = agent_budget_secs(work_dir, &plan.role);
+    let started = std::time::Instant::now();
+    cmd.current_dir(work_dir);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
+    let mut child = cmd.spawn()?;
+    let mut expired = false;
+    loop {
+        if child.try_wait()?.is_some() {
+            break;
+        }
+        if budget > 0 && started.elapsed().as_secs() >= budget {
+            // kill the whole group: the harness spawns tool and test subprocesses
+            #[cfg(unix)]
+            {
+                let _ = std::process::Command::new("kill")
+                    .args(["-KILL", &format!("-{}", child.id())])
+                    .status();
+            }
+            let _ = child.kill();
+            let _ = child.wait();
+            expired = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let used = started.elapsed().as_secs();
+    record_agent_run(work_dir, &plan.role, harness, budget, used, expired);
     if let Some(g) = guard {
         if let Err(e) = g.verify_unchanged() {
             eprintln!("[VWL isolation] VIOLATION: {e}");
         }
     }
+    if expired {
+        eprintln!(
+            "[VWL budget] {} agent used {used}s of its {budget}s budget: stopped and checkpointed",
+            plan.role
+        );
+        return Err(VwlError::VerificationFailed(format!(
+            "BUDGET_SECS: the {} agent exceeded its {budget}s run budget (set VWL_AGENT_MAX_SECS or .vwl/agent_budget.yaml; 0 disables); work so far is kept in the worktree",
+            plan.role
+        )));
+    }
     Ok(true)
+}
+
+/// Wall-clock budget for one agent run (M0-COST-003). `VWL_AGENT_MAX_SECS` wins, then
+/// `.vwl/agent_budget.yaml` (`per_role.<role>` then `max_secs`), then 2700 s. 0 disables.
+fn agent_budget_secs(work_dir: &Path, role: &str) -> u64 {
+    if let Ok(v) = std::env::var("VWL_AGENT_MAX_SECS") {
+        if let Ok(n) = v.trim().parse::<u64>() {
+            return n;
+        }
+    }
+    let root = disk::main_root_of(work_dir);
+    if let Ok(raw) = fs::read_to_string(root.join(".vwl").join("agent_budget.yaml")) {
+        if let Ok(v) = serde_yaml::from_str::<serde_yaml::Value>(&raw) {
+            if let Some(n) = v
+                .get("per_role")
+                .and_then(|m| m.get(role))
+                .and_then(|x| x.as_u64())
+            {
+                return n;
+            }
+            if let Some(n) = v.get("max_secs").and_then(|x| x.as_u64()) {
+                return n;
+            }
+        }
+    }
+    2700
+}
+
+/// One line per agent run in `.vwl/cache/agent_runs.jsonl`: requested budget vs used seconds (variance is visible).
+fn record_agent_run(
+    work_dir: &Path,
+    role: &str,
+    harness: &str,
+    budget: u64,
+    used: u64,
+    expired: bool,
+) {
+    use std::io::Write;
+    let dir = disk::main_root_of(work_dir).join(".vwl").join("cache");
+    if fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let line = serde_json::json!({
+        "ts": get_now_secs(), "role": role, "harness": harness,
+        "budget_secs": budget, "used_secs": used, "expired": expired,
+    });
+    if let Ok(mut f) = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("agent_runs.jsonl"))
+    {
+        let _ = writeln!(f, "{line}");
+    }
 }
 
 fn record_cli_provenance(
