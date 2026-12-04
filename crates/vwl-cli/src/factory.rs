@@ -812,6 +812,7 @@ fn scrub_nested_env(cmd: &mut Command) {
     for var in scrubbed_env_var_names() {
         cmd.env_remove(var);
     }
+    vwl_core::git_env::scrub_git_env(cmd);
 }
 
 fn scrubbed_env_var_names() -> Vec<String> {
