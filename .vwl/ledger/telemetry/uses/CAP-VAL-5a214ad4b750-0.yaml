@@ -1,0 +1,16 @@
+event_id: CAP-VAL-5a214ad4b750-0
+execution_id: exec-val-M0-DISK-001
+work_unit_id: M0-DISK-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:755318158da63dedeed599dc71387440b89bf97a76e5732f928e3edb5f7e779c
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_disk_hygiene_tests
+args_digest: sha256:743ca43f9b8cf81f859b0457801848ccde0f6a33b6616dd8f93af2ac2415b6a3
+duration_ms: 25538
+outcome: SUCCEEDED
+recorded_at: 1796415968

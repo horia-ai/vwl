@@ -1,0 +1,52 @@
+subject: 8297b9745fd665c19f8b2597b1d272f0f47f6af0
+type: work
+verdict: pass
+evidence:
+  command: cargo test -p vwl-cli --test m0_git_env_isolation_tests && cargo test -p vwl-core --test m0_git_env_isolation_tests
+  output: |
+    exit=0 timed_out=false duration_ms=35096 stdout_sha256=6b23bb0d2b7d3791cbedfc52fa2b179a5c7e733f3358519f7187b09bbb3ddbfe
+    5519-dalek v2.2.0
+       Compiling vwl-core v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-47018-1796415273128898000/tree/crates/vwl-core)
+       Compiling vwl-tui v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-47018-1796415273128898000/tree/crates/vwl-tui)
+       Compiling vwl-cli v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-47018-1796415273128898000/tree/crates/vwl-cli)
+        Finished `test` profile [unoptimized + debuginfo] target(s) in 20.24s
+         Running tests/m0_git_env_isolation_tests.rs (target/debug/build/vwl-cli/9552dacf0163f17b/out/m0_git_env_isolation_tests-9552dacf0163f17b)
+       Compiling libc v0.2.191
+       Compiling syn v3.0.10
+       Compiling serde_derive v1.0.229
+       Compiling getrandom v0.2.17
+       Compiling cpufeatures v0.2.17
+       Compiling errno v0.3.15
+       Compiling getrandom v0.4.3
+       Compiling rustix v1.1.6
+       Compiling rand_core v0.6.4
+       Compiling crypto-common v0.1.7
+       Compiling rand_chacha v0.3.1
+       Compiling password-hash v0.5.0
+       Compiling digest v0.10.7
+       Compiling universal-hash v0.5.1
+       Compiling cipher v0.4.4
+       Compiling aead v0.5.2
+       Compiling rand v0.8.8
+       Compiling poly1305 v0.8.0
+       Compiling curve25519-dalek v4.1.3
+       Compiling hmac v0.12.1
+       Compiling chacha20 v0.9.1
+       Compiling blake2 v0.10.6
+       Compiling sha2 v0.10.9
+       Compiling chacha20poly1305 v0.10.1
+       Compiling hkdf v0.12.4
+       Compiling argon2 v0.5.3
+       Compiling tempfile v3.27.0
+       Compiling x25519-dalek v2.0.1
+       Compiling serde v1.0.229
+       Compiling ed25519 v2.2.3
+       Compiling serde_yaml v0.9.34+deprecated
+       Compiling ed25519-dalek v2.2.0
+       Compiling vwl-core v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-47018-1796415273128898000/tree/crates/vwl-core)
+        Finished `test` profile [unoptimized + debuginfo] target(s) in 12.31s
+         Running tests/m0_git_env_isolation_tests.rs (target/debug/build/vwl-core/b6f26b5d882eb2b8/out/m0_git_env_isolation_tests-b6f26b5d882eb2b8)
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

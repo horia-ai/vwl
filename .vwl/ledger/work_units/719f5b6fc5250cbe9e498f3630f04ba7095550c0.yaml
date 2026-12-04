@@ -1,0 +1,9 @@
+task: M0-GATES-001
+commit: 719f5b6fc5250cbe9e498f3630f04ba7095550c0
+base: 008e8d5bf1dc504042dcab676066f274300b1186
+commits:
+- sha: 719f5b6fc5250cbe9e498f3630f04ba7095550c0
+  role: unit-test
+  actor: N101
+candidate: 719f5b6fc5250cbe9e498f3630f04ba7095550c0
+spec_digest: 79152baa697a88ccb30726f1faf9acec660a23bdd81c0f2443c335ad6cff35c9

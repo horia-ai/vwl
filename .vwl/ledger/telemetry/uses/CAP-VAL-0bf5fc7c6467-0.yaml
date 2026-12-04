@@ -1,0 +1,16 @@
+event_id: CAP-VAL-0bf5fc7c6467-0
+execution_id: exec-val-M0-FINISH-001
+work_unit_id: M0-FINISH-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:5244937e90eb503815f3ee3ab651218a41a069bbe5f6850411a12af1663852a4
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_finish_guard_tests
+args_digest: sha256:d13031fae37becc5b4365cc59e0031c2f2a1a718f25ec53fbe502738983fca70
+duration_ms: 23096
+outcome: SUCCEEDED
+recorded_at: 1796416324
