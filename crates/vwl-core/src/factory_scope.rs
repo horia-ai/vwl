@@ -423,6 +423,22 @@ impl ScopeStore {
         self.read_all_records()
     }
 
+    /// Does an ACTIVE or PAUSED (draining) scope admit this task? Used to decide whether a Node may
+    /// resume a claim it already holds: new work needs an active scope, in-flight work may drain.
+    pub fn admits_active_or_paused(repo_root: &Path, task_id: &str, lineage: &Lineage) -> bool {
+        let store = Self::new(repo_root);
+        let Ok(records) = store.read_all_records() else {
+            return false;
+        };
+        records.iter().any(|record| {
+            matches!(record.state, ScopeState::Active | ScopeState::Paused)
+                && record
+                    .selector()
+                    .map(|sel| admits(&sel, task_id, lineage))
+                    .unwrap_or(false)
+        })
+    }
+
     pub fn admit_claim(
         repo_root: &Path,
         task_id: &str,

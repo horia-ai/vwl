@@ -912,7 +912,13 @@ fn ready_tasks_for_node(repo_root: &Path, node_alias: &str) -> Result<Vec<String
     let (mine, ready) = loop_cmds::ready_tasks(repo_root, node_alias)?;
     // Tasks this Node already holds stay resumable whatever the scope state (in-flight claims drain);
     // new work is offered only when an active scope admits it.
-    let mut ids = mine.into_iter().map(|task| task.id).collect::<Vec<_>>();
+    let lineage = build_lineage(repo_root);
+    let mut ids = mine
+        .into_iter()
+        .map(|task| task.id)
+        // a stale claim no scope admits (active or draining) is skipped, not resumed
+        .filter(|id| vwl_core::ScopeStore::admits_active_or_paused(repo_root, id, &lineage))
+        .collect::<Vec<_>>();
     ids.extend(
         ready
             .into_iter()
@@ -924,7 +930,10 @@ fn ready_tasks_for_node(repo_root: &Path, node_alias: &str) -> Result<Vec<String
 
 fn has_active_claim(repo_root: &Path, node_alias: &str) -> Result<bool> {
     let (mine, _) = loop_cmds::ready_tasks(repo_root, node_alias)?;
-    Ok(!mine.is_empty())
+    let lineage = build_lineage(repo_root);
+    Ok(mine
+        .iter()
+        .any(|task| vwl_core::ScopeStore::admits_active_or_paused(repo_root, &task.id, &lineage)))
 }
 
 fn latest_candidate_for_task(repo_root: &Path, task_id: &str) -> Result<Option<String>> {
