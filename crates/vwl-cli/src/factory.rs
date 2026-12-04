@@ -895,13 +895,30 @@ fn ready_task_ids(repo_root: &Path) -> Result<Vec<String>> {
         .map(|node| node.alias)
         .unwrap_or_else(|| "developer".to_string());
     let (_, ready) = loop_cmds::ready_tasks(repo_root, &actor)?;
-    Ok(ready.into_iter().map(|task| task.id).collect())
+    Ok(ready
+        .into_iter()
+        .map(|task| task.id)
+        .filter(|id| admitted_by_active_scope(repo_root, id))
+        .collect())
+}
+
+/// Does any active scope admit this task? (same lineage predicate as the atomic Claim, M0-SCOPEFIX-002)
+fn admitted_by_active_scope(repo_root: &Path, task_id: &str) -> bool {
+    let lineage = build_lineage(repo_root);
+    vwl_core::ScopeStore::admit_claim(repo_root, task_id, &lineage, crate::get_now_secs()).is_ok()
 }
 
 fn ready_tasks_for_node(repo_root: &Path, node_alias: &str) -> Result<Vec<String>> {
     let (mine, ready) = loop_cmds::ready_tasks(repo_root, node_alias)?;
+    // Tasks this Node already holds stay resumable whatever the scope state (in-flight claims drain);
+    // new work is offered only when an active scope admits it.
     let mut ids = mine.into_iter().map(|task| task.id).collect::<Vec<_>>();
-    ids.extend(ready.into_iter().map(|task| task.id));
+    ids.extend(
+        ready
+            .into_iter()
+            .map(|task| task.id)
+            .filter(|id| admitted_by_active_scope(repo_root, id)),
+    );
     Ok(ids)
 }
 
