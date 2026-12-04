@@ -17,6 +17,7 @@ pub mod extensions;
 pub mod factory;
 pub mod factory_scope;
 pub mod git;
+pub mod git_env;
 pub mod github;
 pub mod graph;
 pub mod handoff;

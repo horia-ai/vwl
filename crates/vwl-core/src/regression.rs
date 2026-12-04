@@ -372,10 +372,10 @@ impl GitWorktreeProbeEvaluator {
         let mut outcomes = Vec::new();
         let mut outputs = Vec::new();
         for _ in 0..runs.max(1) {
-            let out = Command::new("sh")
-                .args(["-c", &test.command])
-                .current_dir(dir)
-                .output()?;
+            let mut probe = Command::new("sh");
+            probe.args(["-c", &test.command]).current_dir(dir);
+            crate::git_env::scrub_git_env(&mut probe);
+            let out = probe.output()?;
             outcomes.push(out.status.success());
             outputs.push(format!(
                 "code={};out={};err={}",

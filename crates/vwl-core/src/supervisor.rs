@@ -338,6 +338,7 @@ impl ExecutionSupervisor {
         for var in crate::sandbox::SCRUBBED_SENSITIVE_ENV_VARS {
             cmd.env_remove(var);
         }
+        crate::git_env::scrub_git_env(&mut cmd);
         let output = cmd
             .output()
             .map_err(|e| VwlError::VerificationFailed(format!("Supervisor spawn error: {}", e)))?;

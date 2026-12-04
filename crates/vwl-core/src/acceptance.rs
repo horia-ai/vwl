@@ -230,15 +230,7 @@ impl AcceptanceRunner {
         ] {
             cmd.env_remove(var);
         }
-        for var in [
-            "GIT_DIR",
-            "GIT_INDEX_FILE",
-            "GIT_WORK_TREE",
-            "GIT_PREFIX",
-            "GIT_COMMON_DIR",
-        ] {
-            cmd.env_remove(var);
-        }
+        crate::git_env::scrub_git_env(&mut cmd);
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
