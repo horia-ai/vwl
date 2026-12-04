@@ -1,0 +1,5 @@
+id: M0-INTAKE-001
+objective: Governed GitHub intake and slot chain (#413)
+acceptance:
+- cargo test -p vwl-core --test m0_intake_tests
+base: ff3103ddd4608faa96efaac86b12120ecec4c2f4

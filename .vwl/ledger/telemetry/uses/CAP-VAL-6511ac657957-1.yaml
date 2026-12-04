@@ -1,0 +1,16 @@
+event_id: CAP-VAL-6511ac657957-1
+execution_id: exec-val-M0-REGRESSION-003
+work_unit_id: M0-REGRESSION-003
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:acdf19e5024fdf1facb3e0c4ae37616619494fc6fe1d48c72d467721384c4ab0
+command_class: deterministic
+sanitized_args:
+- vwl verify precommit
+args_digest: sha256:11748005ac870bfc34b23e19b4f2be016a5d567ad73f553682bcdf5af43119e0
+duration_ms: 162898
+outcome: SUCCEEDED
+recorded_at: 1796340891

@@ -1,0 +1,11 @@
+subject: 7b4ff2254511481d20db35e3b1dd6da63ec55142
+type: work
+verdict: pass
+evidence:
+  command: node scripts/test-prepare-dist.mjs
+  output: |
+    exit=0 timed_out=false duration_ms=7110 stdout_sha256=9755ae893bee7708e4a5b15b5c91ab990d4ca9bfcac9b4389fca8c7e3b8db97b
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

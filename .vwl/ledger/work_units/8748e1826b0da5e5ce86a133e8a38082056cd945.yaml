@@ -1,0 +1,10 @@
+task: M0-FACTORY-002
+commit: 8748e1826b0da5e5ce86a133e8a38082056cd945
+base: 4e20cb09757b3d070555d78bd98f94d4610f84e6
+commits:
+- sha: 8748e1826b0da5e5ce86a133e8a38082056cd945
+  role: unit-test
+  actor: opencode
+candidate: 8748e1826b0da5e5ce86a133e8a38082056cd945
+spec_digest: 5d266942dffac378f3f8632523d17d947093e286a47f13a65e9d2d09e1017fa7
+dependency_snapshot: sha256:6b7a055a1df0da5750519accbf03d2204ae3c09cb4d4b136614e4956f3e82ec1

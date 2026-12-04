@@ -1,0 +1,5 @@
+id: M0-RUNNER-001
+objective: Acceptance runner auto-detects npm dependency setup in a clean checkout (package-lock.json without node_modules => npm ci) unless explicit setup is given; pure detect function + tests
+acceptance:
+- cargo test -p vwl-core --test m0_runner_autosetup_tests
+base: 4e20cb09757b3d070555d78bd98f94d4610f84e6

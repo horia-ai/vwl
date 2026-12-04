@@ -1,0 +1,16 @@
+event_id: CAP-VAL-4bc847308bd2-0
+execution_id: exec-val-M0-MIRROR-001
+work_unit_id: M0-MIRROR-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:f121fe91c7c7aed3d13daf809ebcc2245b2a2025df2c4fca4fab426c50070897
+command_class: deterministic
+sanitized_args:
+- python3 scripts/test-sync-github-meta.py
+args_digest: sha256:b38d6974b2142235f4912abd923556123b17db4225cd9883cc51bc5acb38594d
+duration_ms: 2033
+outcome: SUCCEEDED
+recorded_at: 1796340548

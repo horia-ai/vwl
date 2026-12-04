@@ -1,0 +1,8 @@
+outcome_id: INC-5fb5cbcc5f53
+service: verification-factory
+root_work_unit: M0-DOCS-003
+state: SUSPECT
+clocks:
+  detected_at: 1796337419
+node_states:
+  M0-DOCS-003: REPAIR_REQUIRED
