@@ -669,12 +669,16 @@ fn execute_action(
                     Ok(false)
                 }
                 Err(err) => {
-                    entry.last_action = format!("error: {}", err.to_string().replace('\n', " "));
-                    eprintln!(
-                        "factory: node {} could not take {task_id}: {}",
-                        node.alias,
-                        err.to_string().replace('\n', " ")
-                    );
+                    let msg = format!("error: {}", err.to_string().replace('\n', " "));
+                    // print a refusal once, not on every iteration
+                    if entry.last_action != msg {
+                        eprintln!(
+                            "factory: node {} could not take {task_id}: {}",
+                            node.alias,
+                            err.to_string().replace('\n', " ")
+                        );
+                    }
+                    entry.last_action = msg;
                     Ok(false)
                 }
             }
@@ -924,7 +928,14 @@ fn latest_developer_alias_for_task(repo_root: &Path, task_id: &str) -> Result<Op
 
 fn undecided_candidates(repo_root: &Path) -> Result<Vec<CandidateInfo>> {
     let ledger = LocalLedger::new(repo_root)?;
-    let work_units = loop_cmds::undecided(repo_root)?;
+    // Only work the active scopes admit, only the latest candidate of a task, never an already
+    // Confirmed task (M0-SCOPEFIX-001): historical/superseded candidates must not be re-judged.
+    let lineage = build_lineage(repo_root);
+    let now = crate::get_now_secs();
+    let work_units: Vec<_> = loop_cmds::validation_candidates(repo_root)?
+        .into_iter()
+        .filter(|wu| vwl_core::ScopeStore::admit_claim(repo_root, &wu.task, &lineage, now).is_ok())
+        .collect();
     let lineage_store = HandoffStore::new(repo_root);
     let mut out = Vec::new();
     for wu in work_units {
