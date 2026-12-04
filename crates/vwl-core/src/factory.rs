@@ -58,6 +58,38 @@ pub struct VerificationPlan {
     pub required_gates: Vec<String>,
     pub conditional_gates: Vec<String>,
     pub visibility: VisibilityProfile,
+    /// Explicit proofs that a stronger inherited obligation is satisfied elsewhere.
+    ///
+    /// Downstream decomposition cannot launder inherited assurance obligations unless an
+    /// inherited `VerificationPlan` carries a valid `ObligationDischarge` for them.
+    #[serde(default)]
+    pub discharges: Vec<ObligationDischarge>,
+}
+
+/// Explicit proof that an inherited assurance obligation is satisfied elsewhere.
+///
+/// A discharge is honored only when it names the obligation, names a distinct subject
+/// satisfying it, and references concrete proof; anything less does not launder risk.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ObligationDischarge {
+    /// Obligation id this discharge satisfies.
+    pub obligation: String,
+    /// Subject (work item / proof subject) where the stronger obligation is satisfied.
+    pub satisfied_elsewhere_subject: String,
+    /// Reference to the proof/gate evidence proving it.
+    pub proof_ref: String,
+    /// Free-form note.
+    #[serde(default)]
+    pub note: String,
+}
+
+impl ObligationDischarge {
+    /// Deterministic validity check; never trusts prose, only structure.
+    pub fn is_valid(&self) -> bool {
+        !self.obligation.trim().is_empty()
+            && !self.satisfied_elsewhere_subject.trim().is_empty()
+            && !self.proof_ref.trim().is_empty()
+    }
 }
 
 impl VerificationPlan {
@@ -110,6 +142,7 @@ impl VerificationPlan {
             required_gates: required,
             conditional_gates: conditional,
             visibility,
+            discharges: Vec::new(),
         }
     }
 
