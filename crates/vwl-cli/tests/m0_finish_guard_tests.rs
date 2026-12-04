@@ -215,3 +215,44 @@ fn only_the_tasks_own_commits_are_attributed() {
         "inherited main commit must not be attributed to the task:\n{yaml}"
     );
 }
+
+#[test]
+fn a_merge_commit_head_can_be_submitted_with_its_own_commits() {
+    let (c, wt) = setup("T-F6");
+    fs::write(c.repo.join("other.txt"), "main work\n").unwrap();
+    git(&c.repo, &["add", "other.txt"]);
+    commit(&c.repo, "other work on main");
+    let main_sha = git(&c.repo, &["rev-parse", "HEAD"]);
+    fs::write(wt.join("mine.txt"), "mine\n").unwrap();
+    git(&wt, &["add", "mine.txt"]);
+    commit(&wt, "mine");
+    let mine = git(&wt, &["rev-parse", "HEAD"]);
+    git(
+        &wt,
+        &[
+            "-c",
+            "user.email=a@b",
+            "-c",
+            "user.name=n",
+            "merge",
+            "-q",
+            "--no-edit",
+            "main",
+        ],
+    );
+    let head = git(&wt, &["rev-parse", "HEAD"]);
+    assert_ne!(head, mine, "HEAD is a merge commit");
+    let (ok, out) = run(&c, &wt, &["finish", "--task", "T-F6"]);
+    assert!(ok, "{out}");
+    let yaml = fs::read_to_string(
+        c.repo
+            .join(".vwl/ledger/work_units")
+            .join(format!("{head}.yaml")),
+    )
+    .unwrap();
+    assert!(yaml.contains(&mine) && yaml.contains(&head), "{yaml}");
+    assert!(
+        !yaml.contains(&main_sha),
+        "main's commit is not attributed to the task:\n{yaml}"
+    );
+}

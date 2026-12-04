@@ -7303,6 +7303,16 @@ fn finalize_candidate(
         }
     }
 
+    // The candidate itself is always part of the sequence: when HEAD is a merge commit (the task branch
+    // merged the canonical line) it is excluded by --no-merges above (M0-FINISH-002).
+    if !commits.is_empty() && !commits.iter().any(|c| c.sha == candidate_commit) {
+        commits.push(CommitEntry {
+            sha: candidate_commit.clone(),
+            role: "implementation".to_string(),
+            actor: actor.to_string(),
+        });
+    }
+
     if commits.is_empty() {
         commits = vec![
             CommitEntry {
