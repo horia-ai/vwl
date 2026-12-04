@@ -1,0 +1,5 @@
+id: M0-FINISH-001
+objective: 'BUG #457: `vwl finish` must refuse to submit a candidate when the task worktree has modified or staged tracked files that are not committed (for example after a pre-commit-aborted commit), otherwise a validator can Confirm a candidate that does not contain the work. Implement in crates/vwl-cli (loop_cmds::finish): detect `git status --porcelain --untracked-files=no` non-empty (ignore TASK.md), fail with a friendly error naming the files and the exact next command, write NO work_unit, allow `--allow-dirty` as an explicit override that is recorded in the WorkUnit metadata. Acceptance: crates/vwl-cli/tests/m0_finish_guard_tests.rs: staged change -> finish fails and no work_unit file is created; clean worktree -> succeeds; --allow-dirty succeeds and records the override.'
+acceptance:
+- cargo test -p vwl-cli --test m0_finish_guard_tests
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818

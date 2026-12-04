@@ -1,0 +1,13 @@
+task: M0-INTAKE-002
+commit: da063d0fe1e98b4c519aa239c4363add463cf783
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324
+commits:
+- sha: 758345ed8af688af6a0a5ac79ddd7b1c688725f8
+  role: unit-test
+  actor: opencode
+- sha: da063d0fe1e98b4c519aa239c4363add463cf783
+  role: implementation
+  actor: opencode
+candidate: da063d0fe1e98b4c519aa239c4363add463cf783
+spec_digest: 069ff8d8c561d2fc7b17c3688020305493c41ac64564e1e207227e0fe6146322
+dependency_snapshot: sha256:4f5846cc73cdb2161c845fd08bb2c523c0e8eebe7a289df1df05a3001db0e8f6

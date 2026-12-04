@@ -1,0 +1,16 @@
+event_id: CAP-VAL-459f696594a5-0
+execution_id: exec-val-M0-ADAPT-001
+work_unit_id: M0-ADAPT-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:c04de22481b2e8aee773f1b986f5a8379e646536b8c8f1902d128b425c9daec7
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-core --test m0_adaptive_assurance_tests
+args_digest: sha256:cfebed95ee67006a24f4e9d7d469c3d12ff3b9a358a0117b547f016dd46e2d43
+duration_ms: 13403
+outcome: SUCCEEDED
+recorded_at: 1796374015

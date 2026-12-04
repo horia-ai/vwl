@@ -1,0 +1,10 @@
+id: M0-CLI-001
+objective: |-
+  CLI wiring for the factory scope core (GitHub horia-ai/vwl#410; core already merged: crates/vwl-core/src/factory_scope.rs ScopeStore/ScopeSelector/Lineage; wiki v7.7 section 466-469). Edit crates/vwl-cli ONLY (plus tests). Read crates/vwl-cli/src/main.rs (Commands::Factory, Commands::Take) first and keep all existing factory/take tests green.
+  (1) `vwl factory start [issue <n> | milestone <m> | project [<p>] | wu <WU>]`, `vwl factory status [<same selector>]`, `vwl factory pause [<selector>]`, `vwl factory resume [<selector>]`, backed by ScopeStore (start/pause/resume/status/list/resolve_default). Omitted selector = ScopeStore::resolve_default or a clear error. Idempotent start. `status` prints state, `new autonomous Claims through this scope: closed|open`, in-flight slots, and other active scopes that could still admit.
+  (2) The autonomous take path (`vwl take` with --autonomous or the factory loop) must call ScopeStore::admit_claim inside the atomic claim so a paused/closed scope rejects the claim even when racing a pause. Manual `vwl take`/`/dev` stays a separate bounded admission path and must NOT auto-start a scope.
+  (3) Human-readable friendly errors (no stack traces) for unknown selector.
+  Acceptance: new integration test crates/vwl-cli/tests/m0_factory_scope_cli_tests.rs: start issue -> status shows open -> pause -> autonomous take of a task in that scope is rejected with the closed reason -> resume -> take succeeds; overlapping scope admits while another is paused; manual take unaffected; idempotent start; unknown selector error; JSON-free stable text.
+acceptance:
+- cargo test -p vwl-cli --test m0_factory_scope_cli_tests
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818

@@ -7,6 +7,11 @@ objective: |-
   ACCEPTANCE DETAIL: typo takes the fast path (no architecture review); cross-service migration cannot use it; planned-vs-actual diff recorded per Candidate; seeded surface expansion triggers CHANGE_SURFACE_EXCEEDED and blocks conflicting canonicalization; E2 fixture 'one planned ChangeSurface that expands during execution' passes.
 
   Implement in crates/vwl-core with a new integration test file crates/vwl-core/tests/m0_work_admission_tests.rs; keep M0 scope ceiling (no whole-program analysis, no learned scheduling); the planner/evaluator is never authority.
+
+  Addendum from wiki v7.7 Success Hardened §656/§658 (closed-loop planning), to be honoured by the implementation:
+  - On `CHANGE_SURFACE_EXCEEDED`, core must (1) freeze admission of affected not-yet-started overlapping leaves, (2) recompute the dependency/interference slice, (3) continue the current WU only if policy says safe, else split/replan/serialize/escalate, (4) record a successor graph without rewriting history. Already-running conflicting work is marked for re-evaluation, authority is not silently revoked, and its Candidate cannot bypass composition/current-parent validation.
+  - ChangeSurface is multi-level: component/module, file, symbol, interface/API/type, schema/migration, dependency/package, configuration/generated artifact, runtime/shared-state domain. Incomplete by nature; scheduling evidence only.
+  - Developer-derived decomposition enters the SAME WorkGraph validation/reconciliation path as SpecWriter output (provenance differs, safety rules do not).
 acceptance:
 - cargo test -p vwl-core --test m0_work_admission_tests
-base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818

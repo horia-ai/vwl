@@ -1,0 +1,16 @@
+event_id: CAP-VAL-5b4a1ae63bfb-1
+execution_id: exec-val-M0-INTAKE-002
+work_unit_id: M0-INTAKE-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:69d86d5aadcad988c794481268c4943c59db0da25cc971e7dfcd6eee94519655
+command_class: deterministic
+sanitized_args:
+- vwl verify precommit
+args_digest: sha256:11748005ac870bfc34b23e19b4f2be016a5d567ad73f553682bcdf5af43119e0
+duration_ms: 102704
+outcome: SUCCEEDED
+recorded_at: 1796373027

@@ -1,0 +1,27 @@
+task: M0-INTAKE-002
+commit: 5b4a1ae63bfb5a1ba7daa710a6875d4cac552551
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324
+commits:
+- sha: 758345ed8af688af6a0a5ac79ddd7b1c688725f8
+  role: unit-test
+  actor: N101
+- sha: bf3e938bac95f5a7984f4c6bd94cc0602eff00fe
+  role: implementation
+  actor: N101
+- sha: b846691852d54d3160895a983ea2d1d24a1387ef
+  role: implementation
+  actor: N101
+- sha: cf1259c4c6a58e22b2ac79f9ad8a37c57a1bbaba
+  role: implementation
+  actor: N101
+- sha: acc6dd802d9025d25738bd4889946d8672b4b62b
+  role: implementation
+  actor: N101
+- sha: da063d0fe1e98b4c519aa239c4363add463cf783
+  role: implementation
+  actor: N101
+- sha: 5b4a1ae63bfb5a1ba7daa710a6875d4cac552551
+  role: implementation
+  actor: N101
+candidate: 5b4a1ae63bfb5a1ba7daa710a6875d4cac552551
+spec_digest: 069ff8d8c561d2fc7b17c3688020305493c41ac64564e1e207227e0fe6146322

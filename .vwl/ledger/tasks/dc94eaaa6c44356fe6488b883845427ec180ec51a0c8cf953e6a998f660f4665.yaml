@@ -1,0 +1,18 @@
+id: M0-GRAPH-001
+objective: |-
+  (M0-GRAPH-001, issue #426, wiki v7.7 Success Hardened) Project WorkGraph / ArchitectureGraph / InterferenceGraph and parallel-safe DevelopmentFrontier (planner is advisory, never authority) (spec §598.4, §598.6, §598.7, §598.11, E2)
+
+  SCOPE: Planning inspects the Project causal/work neighborhood, not a WU in isolation. Views: ArchitectureGraph (components, contracts, dependency direction, schemas, shared boundaries), WorkGraph (WUs + causal/dependency relations across Issue/Milestone views — Issue and Milestone trees are PROJECTIONS, not isolated dependency universes), InterferenceGraph (conservative predicted collisions). Planner checks duplicates/overlap, cross-Issue/Milestone deps, shared component/file/symbol writes, shared interface/API/schema/config/migration effects, provider/consumer contracts, call/dependency edges, active overlapping writers. `DevelopmentFrontier` contains only WUs whose dependencies and planning gates are satisfied; availability grants no authority (atomic Claims still required). `admitted_parallelism = min(dependency-ready, interference-compatible, eligible Node capacity, host/provider capacity, Validator downstream capacity, budget/policy)`; Node count never sets concurrency. `NO_INTERFERENCE_DETECTED` is not proof. Graph deltas from concurrent SpecWriters reconcile with parent/version CAS (stale proposal re-evaluated, no global SpecWriter lock). Strict linear Git unchanged: no rebase, no merge authority, new-parent Candidate = new Candidate. M0 scope ceiling: conservative repo mapping + declared surfaces; NOT whole-program semantic analysis.
+
+  ACCEPTANCE DETAIL: E2 fixture: hidden cross-Issue dependency discovered/represented, tempting unsafe parallel pair serialized/replanned, genuinely independent pair runs concurrently, composition still protected; 1000 available Nodes with 3 safe WUs admits 3 Developers; concurrent graph proposals: stale one re-evaluated not overwritten; metrics recorded (missed dependency, false interference, replan count, stale/re-exec avoided or incurred, planning overhead).
+
+  Implement in crates/vwl-core with a new integration test file crates/vwl-core/tests/m0_workgraph_frontier_tests.rs; keep M0 scope ceiling (no whole-program analysis, no learned scheduling); the planner/evaluator is never authority.
+
+  Addendum from wiki v7.7 Success Hardened §656/§658, to be honoured by the implementation:
+  - `SpecWriter:WorkGraphPlan` outputs: acceptance boundaries, dependency DAG, planned ChangeSurfaces, interference relationships, **contract-first prerequisites**; then WorkGraph validation, then the parallel-safe DevelopmentFrontier.
+  - Interference carries confidence + reason classes (not binary). Only policy-defined prohibited overlap blocks concurrency; uncertain overlap may trigger bounded exploration, contract-first sequencing or serialization.
+  - Admission = READY deps AND acceptable interference AND current canonical/base policy AND Developer capacity AND downstream Validator capacity AND composition capacity AND resource/provider/budget capacity. Node availability is supply, never a utilization target. Long-WU starvation handled by scheduling policy (publication windows, priority aging, contract-first decomposition), never by Git authority changes.
+  - Concurrent SpecWriters submit versioned WorkGraph deltas against an expected graph root; reconcile before READY leaves are admitted; no global SpecWriter lock.
+acceptance:
+- cargo test -p vwl-core --test m0_workgraph_frontier_tests
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818

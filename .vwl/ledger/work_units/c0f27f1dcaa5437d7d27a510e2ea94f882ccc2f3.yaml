@@ -1,0 +1,22 @@
+task: M0-ADAPT-001
+commit: c0f27f1dcaa5437d7d27a510e2ea94f882ccc2f3
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324
+commits:
+- sha: 758345ed8af688af6a0a5ac79ddd7b1c688725f8
+  role: unit-test
+  actor: opencode
+- sha: bf3e938bac95f5a7984f4c6bd94cc0602eff00fe
+  role: implementation
+  actor: opencode
+- sha: b846691852d54d3160895a983ea2d1d24a1387ef
+  role: implementation
+  actor: opencode
+- sha: cf1259c4c6a58e22b2ac79f9ad8a37c57a1bbaba
+  role: implementation
+  actor: opencode
+- sha: c0f27f1dcaa5437d7d27a510e2ea94f882ccc2f3
+  role: implementation
+  actor: opencode
+candidate: c0f27f1dcaa5437d7d27a510e2ea94f882ccc2f3
+spec_digest: 2c0b49e2fc875f3121e2f24df8eaaa9ab1b55a73aa28d9ba1c12929b992d67fa
+dependency_snapshot: sha256:c83bc79121919547b00e3cdf798d908c35f90db876ada99f4cc00fa4521670ac

@@ -1,0 +1,9 @@
+task: M0-HARDEN-001
+commit: 54f004f0ec0f3de188fa21e15b31f7615dc838c4
+base: cf1259c4c6a58e22b2ac79f9ad8a37c57a1bbaba
+commits:
+- sha: 54f004f0ec0f3de188fa21e15b31f7615dc838c4
+  role: unit-test
+  actor: N101
+candidate: 54f004f0ec0f3de188fa21e15b31f7615dc838c4
+spec_digest: 67db90800e6b682d9a74cabbfa9d79432396241b5503ee26e89d82cea1466948

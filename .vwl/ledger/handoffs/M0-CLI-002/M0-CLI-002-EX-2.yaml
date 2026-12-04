@@ -1,0 +1,33 @@
+work_unit_id: M0-CLI-002
+execution_id: M0-CLI-002-EX-2
+generation: 2
+node_id: N101
+harness: opencode
+base_sha: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818
+fence: 2
+predicates:
+- name: baseline_green
+  status: NOT_STARTED
+- name: reproduce
+  status: NOT_STARTED
+- name: create_failing_test
+  status: NOT_STARTED
+- name: prove_RED
+  status: NOT_STARTED
+- name: implement
+  status: NOT_STARTED
+- name: prove_GREEN
+  status: NOT_STARTED
+- name: refactor
+  status: NOT_STARTED
+- name: integration
+  status: NOT_STARTED
+- name: static_gates
+  status: NOT_STARTED
+- name: produce_candidate
+  status: NOT_STARTED
+effects: []
+context_notes: []
+resumed_from: M0-CLI-002-EX-1
+stale_parent: false
+created_at: 1796373081

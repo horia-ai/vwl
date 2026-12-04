@@ -1,0 +1,13 @@
+task: M0-CLI-002
+commit: 12f8e5d55891a11d298211d22817325ae0caf283
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818
+commits:
+- sha: 172559ad0165670b010ed09d62b63c377962b75d
+  role: unit-test
+  actor: opencode
+- sha: 12f8e5d55891a11d298211d22817325ae0caf283
+  role: implementation
+  actor: opencode
+candidate: 12f8e5d55891a11d298211d22817325ae0caf283
+spec_digest: f3a4f98b8fcc11cdfdd3342afac54111c09ab7fb96660c712de93c485af580d1
+dependency_snapshot: sha256:ca6b432a9143977d2ab8b906da62088df52cf30e5ba136c18890a5ea1f10dc03

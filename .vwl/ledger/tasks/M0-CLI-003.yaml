@@ -1,0 +1,10 @@
+id: M0-CLI-003
+objective: |-
+  CLI wiring for governed GitHub intake and the Triage/Spec slot chain (GitHub horia-ai/vwl#413; core already merged: crates/vwl-core/src/intake.rs IntakeStore/GithubIssueSnapshot/triage_slot/spec_slot; wiki v7.7 sections 474, 484, 512-515). Edit crates/vwl-cli ONLY (plus tests and documentation). Keep all existing tests green.
+  (1) `vwl intake issue <n> [--from-json <file>] [--wake-id ID]`: fetch the issue through `gh api repos/<project repo identity>/issues/<n>` (project repo identity from `vwl project`), OR read a recorded fixture with --from-json (tests never touch the network); call IntakeStore::admit_issue and print Admitted/Duplicate/SkippedClosed/SkippedSelfProjection.
+  (2) `vwl intake status <n>`; `vwl intake triage claim|submit <n> [--routing spec|direct|human|not-actionable]` and `vwl intake spec claim|submit <n> [--task ID ...]` using claim_triage/submit_triage/claim_spec/submit_spec with the acting Node (VWL_NODE / `vwl whoami`), stale-fence and held-slot errors in plain language.
+  (3) `vwl review <pr|branch|sha>` is an alias of the existing `vwl validate` review-target path if one exists; otherwise only document the gap in the output of `vwl intake --help`.
+  Acceptance: new integration test crates/vwl-cli/tests/m0_intake_cli_tests.rs using a recorded JSON fixture: admit -> duplicate -> status -> triage claim by N001 -> second node refused (slot held) -> submit routing spec -> spec claim -> submit with a task -> status shows Specified; closed issue skipped; projection marker skipped.
+acceptance:
+- cargo test -p vwl-cli --test m0_intake_cli_tests
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818
