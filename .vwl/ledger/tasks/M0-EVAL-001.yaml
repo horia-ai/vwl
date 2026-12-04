@@ -1,0 +1,12 @@
+id: M0-EVAL-001
+objective: |-
+  (M0-EVAL-001, issue #428, wiki v7.7 Success Hardened) `vwl eval` framework: EvalSpec YAML, .vwl/evals layout, benchmark_run record, hidden-seed separation, PASS|FAIL|INSUFFICIENT_EVIDENCE (spec §619, §620, §631)
+
+  SCOPE: Ship the evaluation capability so D0/M1-M4 need no replacement telemetry architecture. Commands equivalent to `vwl eval list|prepare <suite>|run <suite> --arm <arm>|status <run>|verify <run>|report <run>|compare <a> <b>`. Layout `.vwl/evals/{specs,fixtures,seeds,manifests,results}`. An `EvalSpec` (YAML) pins purpose/hypothesis, scope/task selection, arms (DIRECT, VWL_SINGLE, VWL_FACTORY, ABLATION), fixture/source revisions, hidden seed manifest ref, environment, metrics, stopping/timeout rules, PASS/FAIL/INSUFFICIENT_EVIDENCE interpretation, privacy/retention. `benchmark_run` record per §620 (arm, repo root, starting canonical, task set digest, environment incl harness/provider/model/effort/hardware/pricing snapshot, outcomes, human minutes/interventions/escalations, cost classes, timing, quality). Unavailable values are `UNKNOWN`, never imputed. Hidden seed answers are NEVER in worker-visible context. Human time split into active steering / clarification / manual coding / manual review / failure recovery / benchmark administration. Records are secret-safe (digests, no raw prompts). Anti-gaming: published results include spec/version, inclusion/exclusion rules, all arms, sample size, UNKNOWN fields, failures/aborts, raw counts, threats to validity. NO `/vwl eval risks` user command is required (§653).
+
+  ACCEPTANCE DETAIL: `vwl eval prepare/run/verify/report/compare` work on a fixture suite; seed manifest not readable from a worker context in a leak test; verify detects a tampered result; report lists UNKNOWN fields and aborted runs; unit + CLI tests.
+
+  Implement in crates/vwl-core with a new integration test file crates/vwl-core/tests/m0_eval_framework_tests.rs; keep M0 scope ceiling (no whole-program analysis, no learned scheduling); the planner/evaluator is never authority.
+acceptance:
+- cargo test -p vwl-core --test m0_eval_framework_tests
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324

@@ -1,0 +1,10 @@
+task: M0-WAKE-002
+commit: 2be82cd2e41e04c9d1fa60c9ac3cd8955d01595c
+base: c84635044722e0ea007cf1a847b4bd3b6c58639b
+commits:
+- sha: 2be82cd2e41e04c9d1fa60c9ac3cd8955d01595c
+  role: unit-test
+  actor: opencode
+candidate: 2be82cd2e41e04c9d1fa60c9ac3cd8955d01595c
+spec_digest: 2628e60ea4ff2216714234ed4c176f03621ff7fae21b02f1bedf3095edb3229e
+dependency_snapshot: sha256:bb6a32eaf145ec5dfed88dc3b4d953dbcfbff2222f8fd0e859427c66af9b776d
