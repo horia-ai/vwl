@@ -1,0 +1,30 @@
+task: M0-WAKE-002
+commit: 0a6fbfaefe65e4f6bb061f52394d7b31f4284191
+base: c84635044722e0ea007cf1a847b4bd3b6c58639b
+commits:
+- sha: 0f7ef3aea1bc898d71683695153d3533b0e0d6d5
+  role: unit-test
+  actor: N101
+- sha: 535e05da305b4c3e0831cc2629a64e67e07f3382
+  role: implementation
+  actor: N101
+- sha: 2be82cd2e41e04c9d1fa60c9ac3cd8955d01595c
+  role: implementation
+  actor: N101
+- sha: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324
+  role: implementation
+  actor: N101
+- sha: 7230dacb3423be3104077d6fa016ea800a917144
+  role: implementation
+  actor: N101
+- sha: 758345ed8af688af6a0a5ac79ddd7b1c688725f8
+  role: implementation
+  actor: N101
+- sha: bf3e938bac95f5a7984f4c6bd94cc0602eff00fe
+  role: implementation
+  actor: N101
+- sha: 0a6fbfaefe65e4f6bb061f52394d7b31f4284191
+  role: implementation
+  actor: N101
+candidate: 0a6fbfaefe65e4f6bb061f52394d7b31f4284191
+spec_digest: 2628e60ea4ff2216714234ed4c176f03621ff7fae21b02f1bedf3095edb3229e
