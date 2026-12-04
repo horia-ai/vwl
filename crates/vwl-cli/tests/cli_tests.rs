@@ -6058,6 +6058,13 @@ fn test_cli_factory_autonomous_loop() {
         &["init", "--no-hooks", "--harness", "opencode"],
         &[],
     ));
+    // The factory loop takes autonomously, so its developer Node must opt in (MANUAL_ONLY by default).
+    assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &["node", "autonomy", "on", "--node", "N101"],
+        &[],
+    ));
     assert_vwl_ok(vwl_output(
         repo,
         home.path(),
@@ -6145,6 +6152,13 @@ fn test_cli_factory_pause_then_resume_starts_work() {
         repo,
         home.path(),
         &["init", "--no-hooks", "--harness", "opencode"],
+        &[],
+    ));
+    // The factory loop takes autonomously, so its developer Node must opt in (MANUAL_ONLY by default).
+    assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &["node", "autonomy", "on", "--node", "N101"],
         &[],
     ));
     assert_vwl_ok(vwl_output(repo, home.path(), &["factory", "pause"], &[]));
@@ -6271,4 +6285,58 @@ fn frontier_shows_one_line_per_task() {
     assert_eq!(task_lines.len(), 1, "{text}");
     assert!(task_lines[0].contains("First line summary"));
     assert!(!text.contains("SECRETPARA"), "{text}");
+}
+
+#[test]
+fn test_cli_factory_explains_refusal_for_manual_only_node() {
+    let temp = tempdir().unwrap();
+    let home = tempdir().unwrap();
+    let repo = temp.path();
+    git_ok(repo, &["init", "-q", "-b", "main"]);
+    git_ok(repo, &["config", "user.email", "factory@vwl.local"]);
+    git_ok(repo, &["config", "user.name", "Factory Test"]);
+    fs::write(repo.join("README.md"), "# factory\n").unwrap();
+    git_ok(repo, &["add", "."]);
+    git_ok(repo, &["commit", "-q", "-m", "init"]);
+    assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &["init", "--no-hooks", "--harness", "opencode"],
+        &[],
+    ));
+    assert_vwl_ok(vwl_output(
+        repo,
+        home.path(),
+        &[
+            "spec",
+            "new",
+            "--id",
+            "T-REFUSE-1",
+            "--objective",
+            "o",
+            "-a",
+            "true",
+            "--admit",
+            "--non-interactive",
+        ],
+        &[],
+    ));
+    let out = vwl_output(
+        repo,
+        home.path(),
+        &[
+            "factory",
+            "start",
+            "--runtime",
+            "scripted",
+            "--once",
+            "--interval-secs",
+            "0",
+        ],
+        &[("VWL_FACTORY_DEV_CMD", "true")],
+    );
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("MANUAL_ONLY"), "{err}");
+    assert!(err.contains("vwl node autonomy on"), "{err}");
+    assert!(err.contains("T-REFUSE-1"), "{err}");
 }

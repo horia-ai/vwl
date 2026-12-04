@@ -1,0 +1,10 @@
+{
+  "number": 42,
+  "title": "CLI intake example",
+  "body": "The governed intake path needs wiring.",
+  "labels": [{ "name": "bug" }],
+  "milestone": null,
+  "state": "closed",
+  "user": { "login": "octocat" },
+  "updated_at": "2026-12-01T00:00:00Z"
+}

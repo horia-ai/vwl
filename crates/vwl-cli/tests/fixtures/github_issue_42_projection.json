@@ -1,0 +1,10 @@
+{
+  "number": 42,
+  "title": "VWL projection of M0-CLI-003",
+  "body": "Projected from VWL ledger.\n<!-- vwl:projection -->\nDo not admit.",
+  "labels": [{ "name": "vwl:projection" }],
+  "milestone": null,
+  "state": "open",
+  "user": { "login": "vwl-bot" },
+  "updated_at": "2026-12-01T00:00:00Z"
+}

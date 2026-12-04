@@ -1,0 +1,10 @@
+{
+  "number": 42,
+  "title": "CLI intake example",
+  "body": "The governed intake path needs wiring.\n\nSteps to reproduce:\n1. open an issue\n2. run vwl intake\n\nExpected: a governed intake record.\nActual: nothing happens.",
+  "labels": [{ "name": "bug" }, { "name": "m0" }],
+  "milestone": { "title": "M0" },
+  "state": "open",
+  "user": { "login": "octocat" },
+  "updated_at": "2026-12-01T00:00:00Z"
+}

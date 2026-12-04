@@ -220,9 +220,17 @@ pub fn take(
     task: Option<String>,
     node: Option<String>,
     harness: &str,
+    autonomous: bool,
 ) -> Result<()> {
     let node = resolve_node_alias(repo_root, node);
     let actor = dev_session::resolve_actor(repo_root, node.as_deref(), harness);
+
+    // M0-CLI-002: an *autonomous* take requires the Node to be ACTIVE_AUTONOMOUS (not MANUAL_ONLY /
+    // PAUSED_*). A *manual* take (no `--autonomous`) is unaffected.
+    if autonomous {
+        let alias = node.clone().unwrap_or_else(|| actor.clone());
+        crate::node_wake::check_autonomous_take(repo_root, &alias, true)?;
+    }
     let ledger = LocalLedger::new(repo_root)?;
     let task = match task {
         Some(id) => ledger
@@ -241,8 +249,16 @@ pub fn take(
         }
     };
     let t = now();
-    dev_session::begin_session(repo_root, &task, &actor, harness, t)?;
-    let _ = ledger.append_claim(&Claim::new(&task.id, &actor, t));
+    if autonomous {
+        // Autonomous admission: ScopeStore::admit_claim runs inside the atomic claim so a
+        // paused/closed scope rejects the claim even when racing a pause. This never
+        // auto-starts a scope; only the manual bounded path below runs without one.
+        claim_autonomous(repo_root, &task, &actor, harness, t)?;
+    } else {
+        // Manual `vwl take` / `/dev`: separate bounded admission; does NOT auto-start a scope.
+        dev_session::begin_session(repo_root, &task, &actor, harness, t)?;
+        let _ = ledger.append_claim(&Claim::new(&task.id, &actor, t));
+    }
     let wt = match crate::prepare_task_worktree(repo_root, &task) {
         Ok(p) => p,
         Err(e) => {
@@ -259,6 +275,37 @@ pub fn take(
         "Full context (and any handoff notes): {}/TASK.md",
         wt.display()
     );
+    Ok(())
+}
+
+/// Autonomous atomic claim: `ScopeStore::admit_claim` is called inside the atomic claim so a
+/// paused/closed scope rejects the claim even when racing a pause. On a scope rejection the
+/// freshly acquired claim lease is released and no worktree/session is started.
+fn claim_autonomous(
+    repo_root: &Path,
+    task: &Task,
+    actor: &str,
+    harness: &str,
+    now: u64,
+) -> Result<()> {
+    use vwl_core::{ClaimLeaseStore, ScopeStore};
+
+    let lineage = crate::factory::build_lineage(repo_root);
+
+    // Atomic scope admission check (holds ScopeStore's store lock, shared with pause/resume).
+    ScopeStore::admit_claim(repo_root, &task.id, &lineage, now)?;
+
+    let leases = ClaimLeaseStore::new(repo_root);
+    // Atomic claim lease (CAS); then re-verify scope admission inside the held claim.
+    dev_session::begin_session(repo_root, task, actor, harness, now)?;
+
+    if let Err(err) = ScopeStore::admit_claim(repo_root, &task.id, &lineage, now) {
+        // a pause racing the claim rejects it: release the claim and undo the session start
+        let _ = leases.release_lease(&task.id, Some(actor), None);
+        dev_session::interrupt_session(repo_root, &task.id, &err.to_string());
+        return Err(err);
+    }
+
     Ok(())
 }
 
