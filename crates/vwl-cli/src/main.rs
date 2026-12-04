@@ -193,8 +193,10 @@ enum Commands {
         node: Option<String>,
         #[arg(long, default_value = "opencode")]
         harness: String,
-        /// Autonomous take: refuse unless this Node is ACTIVE_AUTONOMOUS (not MANUAL_ONLY / PAUSED_*).
-        /// A manual take (without this flag) is unaffected.
+        /// Autonomous take: refuse unless this Node is ACTIVE_AUTONOMOUS (not MANUAL_ONLY / PAUSED_*),
+        /// and call ScopeStore::admit_claim inside the atomic claim so a paused/closed factory scope
+        /// rejects the claim. A manual take (without this flag) is a separate bounded admission path:
+        /// it is unaffected by Node autonomy and never auto-starts a scope.
         #[arg(long)]
         autonomous: bool,
     },
@@ -5437,6 +5439,9 @@ fn try_main() -> Result<()> {
                 }
                 for p in &w.proof_summaries {
                     println!("  - Proofs:   {}", p);
+                }
+                for a in &w.assurance {
+                    println!("  - Assurance:\n{}", a);
                 }
                 println!("  Parity Digest: {}", proj.parity_digest);
             }
