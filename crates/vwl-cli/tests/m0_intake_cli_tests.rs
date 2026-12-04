@@ -277,3 +277,90 @@ fn intake_help_documents_review_gap() {
         "intake --help must document the gap: {out}"
     );
 }
+
+// ---------------------------------------------------- network-free gh fetch
+
+/// Build a fake `gh` on PATH that records its args and emits `fixture`. No network.
+fn fake_gh(dir: &Path, fixture: &Path, argv_log: &Path) -> String {
+    let bin = dir.join("fake-gh-bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let script = bin.join("gh");
+    let log = argv_log.to_string_lossy();
+    let fix = fixture.to_string_lossy();
+    std::fs::write(
+        &script,
+        format!("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"{log}\"\ncat \"{fix}\"\nexit 0\n"),
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    format!(
+        "{}:{}",
+        bin.display(),
+        std::env::var("PATH").unwrap_or_default()
+    )
+}
+
+#[test]
+fn gh_fetch_uses_project_repo_identity_and_endpoint() {
+    let h = Harness::new();
+    let argv_log = h._tmp.path().join("gh_args.log");
+    let path = fake_gh(h._tmp.path(), &fixture("github_issue_42.json"), &argv_log);
+
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_vwl"));
+    cmd.args(["intake", "issue", "42"])
+        .current_dir(&h.repo)
+        .env("VWL_HOME", &h.home)
+        .env("VWL_CREDENTIAL_STORE", "file")
+        .env_remove("VWL_NODE")
+        .env("PATH", &path);
+    let out = cmd.output().unwrap();
+    assert!(
+        out.status.success(),
+        "stdout: {} stderr: {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("Admitted"), "{stdout}");
+
+    // `gh api repos/<project repo identity>/issues/<n>`
+    let args = std::fs::read_to_string(&argv_log).unwrap();
+    let mut lines = args.lines();
+    assert_eq!(lines.next(), Some("api"), "{args}");
+    assert_eq!(lines.next(), Some("repos/acme/widgets/issues/42"), "{args}");
+}
+
+// ------------------------------------------------- routing label surfacing
+
+#[test]
+fn triaged_status_shows_routing_label() {
+    let h = Harness::new();
+    let issue = fixture_arg("github_issue_42.json");
+    h.vwl_ok(None, &["intake", "issue", "42", "--from-json", &issue]);
+    h.vwl_ok(Some("N001"), &["intake", "triage", "claim", "42"]);
+    h.vwl_ok(
+        Some("N001"),
+        &["intake", "triage", "submit", "42", "--routing", "spec"],
+    );
+    let out = h.vwl_ok(None, &["intake", "status", "42"]);
+    assert!(out.contains("routing: Spec"), "{out}");
+}
+
+// --------------------------------------------------- acting node resolution
+
+#[test]
+fn explicit_node_flag_is_used_when_no_env() {
+    let h = Harness::new();
+    let issue = fixture_arg("github_issue_42.json");
+    h.vwl_ok(None, &["intake", "issue", "42", "--from-json", &issue]);
+    // no VWL_NODE; explicit --node N001
+    let claim = h.vwl_ok(None, &["intake", "triage", "claim", "42", "--node", "N001"]);
+    assert!(claim.contains("N001"), "{claim}");
+    // second node still refused while N001 holds
+    let refused = h.vwl(None, &["intake", "triage", "claim", "42", "--node", "N002"]);
+    assert!(!refused.status.success());
+}
