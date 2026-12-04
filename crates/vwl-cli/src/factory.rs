@@ -727,7 +727,7 @@ fn develop_task(
         RuntimeMode::Harness => run_harness_dev(repo_root, &task, &worktree)?,
     }
 
-    loop_cmds::finish(&worktree, Some(task_id.to_string()))?;
+    loop_cmds::finish(&worktree, Some(task_id.to_string()), false)?;
     Ok(())
 }
 
