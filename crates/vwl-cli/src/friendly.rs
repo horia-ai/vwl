@@ -1,4 +1,4 @@
-const FRIENDLY_CODES: [(&str, &str); 7] = [
+const FRIENDLY_CODES: &[(&str, &str)] = &[
     (
         "STALE_FENCE",
         "That work used an older claim fence. Another or newer execution already owns this task now. Refresh the task state, claim it again if needed, then retry with the current fence.",
@@ -26,6 +26,18 @@ const FRIENDLY_CODES: [(&str, &str); 7] = [
     (
         "REPORT_DIGEST_MISMATCH",
         "That report changed after preview, so VWL will not trust it yet. Generate a fresh preview and verify the new report before sharing it.",
+    ),
+    (
+        "SLOT_CLAIMED",
+        "That slot is held: already claimed by another active node. Only the node holding the active claim can submit; wait for it to finish, release it, or choose a different slot before retrying.",
+    ),
+    (
+        "SLOT_NOT_CLAIMABLE",
+        "That slot cannot be claimed right now. Check that the issue is admitted, not closed, and (for the Spec slot) that Triage has routed it to spec first.",
+    ),
+    (
+        "CLAIM_MISSING",
+        "No active claim for that slot. Claim it first, then submit with the printed fence.",
     ),
 ];
 

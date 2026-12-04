@@ -8,6 +8,7 @@ mod demo;
 mod dev_session;
 mod factory;
 mod friendly;
+mod intake;
 mod loop_cmds;
 mod node_wake;
 mod setup;
@@ -146,6 +147,16 @@ enum Commands {
         /// Local setup profile to explain in status output (default: solo)
         #[arg(long, default_value = "solo")]
         profile: String,
+    },
+
+    /// Governed GitHub-issue intake and the Triage/Spec slot chain (wiki v7.7 sections 474, 484, 512-515)
+    #[command(
+        name = "intake",
+        after_help = intake::REVIEW_GAP_NOTE
+    )]
+    Intake {
+        #[command(subcommand)]
+        cmd: intake::IntakeCommands,
     },
 
     /// Inspect or persist project-scoped repository metadata
@@ -2262,6 +2273,10 @@ fn try_main() -> Result<()> {
             profile,
         } => {
             setup::run(&current_dir, yes, &harness, &profile)?;
+        }
+
+        Commands::Intake { cmd } => {
+            intake::run(&repo_root, cmd)?;
         }
 
         Commands::Project { cmd } => match cmd {
