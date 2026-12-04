@@ -92,6 +92,14 @@ fn setup() -> Ctx {
         &home,
         &["init", "--no-hooks", "--harness", "opencode"],
     ));
+    // Autonomous takes also require the Node itself to be ACTIVE_AUTONOMOUS (M0-CLI-002 gate).
+    for node in ["N101", "N201"] {
+        ok(&vwl(
+            &repo,
+            &home,
+            &["node", "autonomy", "on", "--node", node],
+        ));
+    }
     ok(&vwl(
         &repo,
         &home,

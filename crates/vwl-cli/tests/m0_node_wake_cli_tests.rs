@@ -34,6 +34,18 @@ fn vwl(repo: &Path, args: &[&str]) -> Output {
         .args(args)
         .current_dir(repo)
         .env("VWL_CREDENTIAL_STORE", "file")
+        .env_remove("VWL_NODE")
+        .output()
+        .unwrap()
+}
+
+/// Like `vwl`, but as the session Node `node` (the `VWL_NODE` env var), not the ambient one.
+fn vwl_as(repo: &Path, node: &str, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_vwl"))
+        .args(args)
+        .current_dir(repo)
+        .env("VWL_CREDENTIAL_STORE", "file")
+        .env("VWL_NODE", node)
         .output()
         .unwrap()
 }
@@ -181,7 +193,7 @@ fn pause_drain_vs_now_and_resume() {
 
     // `vwl node resume` (no --node) works too.
     assert_ok(&vwl(root, &["node", "pause", "--drain", "--node", "N101"]));
-    let out = assert_ok(&vwl(root, &["node", "resume"]));
+    let out = assert_ok(&vwl_as(root, "N101", &["node", "resume"]));
     assert!(out.contains("ACTIVE_AUTONOMOUS"), "resume no node: {out}");
 }
 
@@ -315,6 +327,8 @@ fn autonomous_take_allowed_when_active_autonomous() {
     let root = repo.path();
     admit_task(root, "M0CLI002-T3");
 
+    // Autonomy alone never discovers work: a matching active factory scope must admit it too.
+    assert_ok(&vwl(root, &["factory", "start", "project"]));
     assert_ok(&vwl(root, &["node", "autonomy", "on", "--node", "N101"]));
     let out = vwl(
         root,
