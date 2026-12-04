@@ -6220,3 +6220,55 @@ fn test_cli_factory_pause_then_resume_starts_work() {
     assert_eq!(decision_outcome(repo, &candidate), "confirmed");
     assert_eq!(validation_submitter(repo, &candidate), "N201");
 }
+
+#[test]
+fn frontier_shows_one_line_per_task() {
+    let temp = tempfile::tempdir().unwrap();
+    let bin = env!("CARGO_BIN_EXE_vwl");
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .args(args)
+            .current_dir(temp.path())
+            .output()
+            .unwrap()
+    };
+    git(&["init", "-q"]);
+    git(&["config", "user.email", "t@t"]);
+    git(&["config", "user.name", "t"]);
+    std::fs::write(temp.path().join("a.txt"), "a").unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "init", "--no-verify"]);
+    let objective = "First line summary\n\nSecond paragraph SECRETPARA that must not be printed.\n\nThird paragraph.";
+    let spec = Command::new(bin)
+        .args([
+            "spec",
+            "new",
+            "--id",
+            "TASK-ML",
+            "--objective",
+            objective,
+            "-a",
+            "true",
+            "--admit",
+            "--non-interactive",
+        ])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(
+        spec.status.success(),
+        "{}",
+        String::from_utf8_lossy(&spec.stderr)
+    );
+    let out = Command::new(bin)
+        .args(["frontier"])
+        .current_dir(temp.path())
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let text = String::from_utf8_lossy(&out.stdout);
+    let task_lines: Vec<&str> = text.lines().filter(|l| l.contains("TASK-ML")).collect();
+    assert_eq!(task_lines.len(), 1, "{text}");
+    assert!(task_lines[0].contains("First line summary"));
+    assert!(!text.contains("SECRETPARA"), "{text}");
+}

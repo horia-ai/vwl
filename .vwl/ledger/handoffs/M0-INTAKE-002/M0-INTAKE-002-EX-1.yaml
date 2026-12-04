@@ -28,5 +28,6 @@ predicates:
   status: NOT_STARTED
 effects: []
 context_notes: []
+interruption: PROCESS_CRASHED
 stale_parent: false
 created_at: 1796342364

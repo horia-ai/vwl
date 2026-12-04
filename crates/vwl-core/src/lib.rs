@@ -30,6 +30,7 @@ pub mod key_custody;
 pub mod kit;
 pub mod ledger;
 pub mod market;
+pub mod node_autonomy;
 pub mod observability;
 pub mod pages;
 pub mod project_repo;
@@ -60,6 +61,7 @@ pub mod taxonomy;
 pub mod telemetry;
 pub mod triage;
 pub mod validation_slots;
+pub mod wake;
 pub mod work_unit;
 
 pub use analytics::{
@@ -242,5 +244,8 @@ pub use triage::{
 pub use validation_slots::{
     status as validation_slot_status, submit as submit_validation_slot, AssuranceLevel, SlotClaim,
     SlotState, SlotStatus, SlotStatusEntry, ValidationSlotSet, ValidationVerdict,
+};
+pub use wake::{
+    recheck_in_claim, PendingWake, ScheduleWindow, WakeEvent, WakeOutcome, WakeSource, WakeStore,
 };
 pub use work_unit::{CommitEntry, WorkUnit};
