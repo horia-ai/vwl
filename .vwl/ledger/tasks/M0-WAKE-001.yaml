@@ -1,0 +1,5 @@
+id: M0-WAKE-001
+objective: Wake sources and watch daemon with dedupe and no self-loop (#412)
+acceptance:
+- cargo test -p vwl-core --test m0_wake_tests
+base: ff3103ddd4608faa96efaac86b12120ecec4c2f4

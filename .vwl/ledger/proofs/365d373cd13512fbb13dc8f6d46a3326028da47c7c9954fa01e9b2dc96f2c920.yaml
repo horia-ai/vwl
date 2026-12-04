@@ -1,0 +1,11 @@
+subject: 4bc847308bd2753ce7138dd9f8168f526c77588d
+type: work
+verdict: pass
+evidence:
+  command: python3 scripts/test-sync-github-meta.py
+  output: |
+    exit=0 timed_out=false duration_ms=2033 stdout_sha256=5376e09a7dcafad9a71afaf92381cc5032d826e9c2b59ff32951dfe00b546f4b
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

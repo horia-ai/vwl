@@ -1,0 +1,38 @@
+recipe_id: RCPT-VAL-6511ac657957
+execution_id: exec-val-M0-REGRESSION-003
+work_unit_id: M0-REGRESSION-003
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+role_plan_digest: unknown
+harness: validator
+provider:
+  requested: validator
+  resolved: UNKNOWN
+model:
+  requested: UNKNOWN
+  resolved: UNKNOWN
+  family: UNKNOWN
+reasoning:
+  resolved_effort: UNKNOWN
+skills:
+- skill_id: bounded-verifier
+  version: 0.1.0
+  content_digest: unknown
+  invocations: 1
+mcps: []
+tools:
+- tool_id: acceptance
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+- tool_id: acceptance
+  version: 0.1.0
+  command_class: deterministic
+  invocations: 1
+duration_ms: 181078
+input_tokens: unknown
+output_tokens: unknown
+cost: unknown
+confirmed: true
+recorded_at: 1796340891
+recipe_digest: sha256:acdf19e5024fdf1facb3e0c4ae37616619494fc6fe1d48c72d467721384c4ab0

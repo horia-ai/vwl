@@ -1,0 +1,5 @@
+id: M0-DIST-005
+objective: 'publish-dist.sh internal auth: registry-path-specific _authToken from ARTIFACTORY_API_TOKEN (verified with npm whoami); fall back to ~/.npmrc; never print tokens'
+acceptance:
+- node scripts/test-prepare-dist.mjs
+base: 8c335ccacf0344d7524e15cbeca7c937da2e2aee

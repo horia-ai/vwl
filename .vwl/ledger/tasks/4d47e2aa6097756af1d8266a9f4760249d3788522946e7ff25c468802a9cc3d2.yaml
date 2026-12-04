@@ -1,0 +1,6 @@
+id: REPAIR-INC-5fb5cbcc5f53
+objective: 'Roll-forward repair for incident INC-5fb5cbcc5f53 (Root WU: M0-DOCS-003)'
+acceptance:
+- cargo test --workspace
+- vwl verify precommit
+base: 4e20cb09757b3d070555d78bd98f94d4610f84e6

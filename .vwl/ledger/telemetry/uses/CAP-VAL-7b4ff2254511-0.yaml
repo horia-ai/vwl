@@ -1,0 +1,16 @@
+event_id: CAP-VAL-7b4ff2254511-0
+execution_id: exec-val-M0-DIST-005
+work_unit_id: M0-DIST-005
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:26eefb8ed4a8451bb6ec3fcb7a5f2e27681166eec2386713a20bd19e85bfb0c9
+command_class: deterministic
+sanitized_args:
+- node scripts/test-prepare-dist.mjs
+args_digest: sha256:b597d70ea357e76a50ccbbda3ee3b765e2e76df993e91a596e22bb7440a0f9a5
+duration_ms: 7110
+outcome: SUCCEEDED
+recorded_at: 1796336885

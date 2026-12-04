@@ -1,0 +1,16 @@
+event_id: CAP-VAL-9d61256b5c7f-1
+execution_id: exec-val-M0-DOCS-004
+work_unit_id: M0-DOCS-004
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:f9690db6753912a0ca1f8041c341ca334bda05c9942165bf6070c03dee5c0697
+command_class: deterministic
+sanitized_args:
+- grep -q 'M0-SCOPE-001' docs/wiki-llm/10-hardened-runtime-ledger-v6.5.md
+args_digest: sha256:aa2874749ad2a1e8aa77a729926be204d207cce701b751291f62e99f3a85182d
+duration_ms: 53
+outcome: SUCCEEDED
+recorded_at: 1796339030

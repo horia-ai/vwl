@@ -1,0 +1,24 @@
+task: M0-REGRESSION-003
+commit: 6511ac6579576b9fe9a0315675eed0802c1cb3e7
+base: 4e20cb09757b3d070555d78bd98f94d4610f84e6
+commits:
+- sha: 1d57ad28b98e883a04125e8d5e1ad78c844e4139
+  role: unit-test
+  actor: N101
+- sha: ff3103ddd4608faa96efaac86b12120ecec4c2f4
+  role: implementation
+  actor: N101
+- sha: c7bd942d3c492df083ed30684406d928ede50777
+  role: implementation
+  actor: N101
+- sha: e0357db21756026f87c6e53cd80be9ea360c5fb2
+  role: implementation
+  actor: N101
+- sha: 409377af32d770c5b2aac5e431efe02c178a9269
+  role: implementation
+  actor: N101
+- sha: 6511ac6579576b9fe9a0315675eed0802c1cb3e7
+  role: implementation
+  actor: N101
+candidate: 6511ac6579576b9fe9a0315675eed0802c1cb3e7
+spec_digest: 2a68e5057cac534c928ba6ac467e92fa677ba8cad66609465be4a4cd8826936e

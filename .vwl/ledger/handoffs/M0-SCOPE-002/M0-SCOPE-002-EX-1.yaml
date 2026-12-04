@@ -1,0 +1,32 @@
+work_unit_id: M0-SCOPE-002
+execution_id: M0-SCOPE-002-EX-1
+generation: 1
+node_id: N101
+harness: opencode
+base_sha: 409377af32d770c5b2aac5e431efe02c178a9269
+fence: 1
+predicates:
+- name: baseline_green
+  status: NOT_STARTED
+- name: reproduce
+  status: NOT_STARTED
+- name: create_failing_test
+  status: NOT_STARTED
+- name: prove_RED
+  status: NOT_STARTED
+- name: implement
+  status: NOT_STARTED
+- name: prove_GREEN
+  status: NOT_STARTED
+- name: refactor
+  status: NOT_STARTED
+- name: integration
+  status: NOT_STARTED
+- name: static_gates
+  status: NOT_STARTED
+- name: produce_candidate
+  status: NOT_STARTED
+effects: []
+context_notes: []
+stale_parent: false
+created_at: 1796340899
