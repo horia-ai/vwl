@@ -9517,10 +9517,12 @@ fn try_spawn_harness_cli(
     // PWD, which would silently put the agent in the main checkout instead of the task worktree.
     cmd.env("PWD", work_dir);
     // One shared build cache per repository instead of a 2-3 GB `target/` per task worktree.
-    if std::env::var_os("CARGO_TARGET_DIR").is_none() {
-        if let Some(shared) = disk::shared_target_dir(work_dir) {
-            cmd.env("CARGO_TARGET_DIR", shared);
-        }
+    // Never inherit the parent's CARGO_TARGET_DIR: an outer cargo invocation sets it for its own checkout and
+    // would point the task worktree at the wrong cache. VWL_TARGET_DIR is the explicit override (M0-TARGETDIR-001).
+    if let Some(shared) = disk::shared_target_dir(work_dir) {
+        cmd.env("CARGO_TARGET_DIR", shared);
+    } else {
+        cmd.env_remove("CARGO_TARGET_DIR");
     }
     // A validator must never change the candidate it is judging.
     let guard = if plan.role == "validator" {
