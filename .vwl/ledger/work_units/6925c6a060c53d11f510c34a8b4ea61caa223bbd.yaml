@@ -1,0 +1,18 @@
+task: M0-CLI-001
+commit: 6925c6a060c53d11f510c34a8b4ea61caa223bbd
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818
+commits:
+- sha: 5c51c62a4df796bd72cb24676c615151db9d8e13
+  role: unit-test
+  actor: N101
+- sha: 99af24da357227793ba45dfbb08f5a57e0d76db1
+  role: implementation
+  actor: N101
+- sha: c261c62e342bf4d6a8969be6f33023dace1506fd
+  role: implementation
+  actor: N101
+- sha: 6925c6a060c53d11f510c34a8b4ea61caa223bbd
+  role: implementation
+  actor: N101
+candidate: 6925c6a060c53d11f510c34a8b4ea61caa223bbd
+spec_digest: 7a39cdac6eda9324afea38956bb51a9c64ad8d4d3936b91a19b81ce6b3f4a379

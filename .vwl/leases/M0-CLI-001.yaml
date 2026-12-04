@@ -1,0 +1,7 @@
+slot_id: M0-CLI-001
+slot_kind: WORK_UNIT
+owner_node_id: N101
+execution_id: M0-CLI-001-EX-2
+fencing_token: 2
+acquired_at: 1796373081
+released: false

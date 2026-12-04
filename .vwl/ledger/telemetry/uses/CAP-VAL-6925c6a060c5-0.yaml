@@ -1,0 +1,16 @@
+event_id: CAP-VAL-6925c6a060c5-0
+execution_id: exec-val-M0-CLI-001
+work_unit_id: M0-CLI-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:64bd8d0430a47d6ed42a48eca59b44faca7ce7a423fe2335ad29b620b5313b41
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_factory_scope_cli_tests
+args_digest: sha256:6caa0d66b235cb9f6d1bc63dc118d632181da821ef92f1d4083c0d209fabf818
+duration_ms: 18864
+outcome: SUCCEEDED
+recorded_at: 1796376148

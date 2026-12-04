@@ -1,0 +1,5 @@
+id: M0-HARDEN-001
+objective: 'BUG #448: vwl frontier must print one line per task (first line of the objective, truncated to 100 chars with an ellipsis); --json output unchanged. Add cli test frontier_shows_one_line_per_task in crates/vwl-cli/tests/cli_tests.rs with a 3-paragraph objective.'
+acceptance:
+- cargo test -p vwl-cli --test cli_tests frontier_shows_one_line_per_task
+base: cf1259c4c6a58e22b2ac79f9ad8a37c57a1bbaba

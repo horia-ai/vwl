@@ -1,0 +1,9 @@
+id: M0-CLI-002
+objective: |-
+  CLI wiring for Node autonomy and wake sources (GitHub horia-ai/vwl#411 and #412; core already merged: crates/vwl-core/src/node_autonomy.rs and wake.rs; wiki v7.7 sections 466-469, 479-484). Edit crates/vwl-cli ONLY (plus tests). Keep all existing tests green.
+  (1) `vwl node autonomy status|on|off [--node <alias>]` (MANUAL_ONLY / ACTIVE_AUTONOMOUS), `vwl node pause --drain|--now [--node]`, `vwl node resume`, `vwl node capacity [--node]` using node_autonomy.rs; an autonomous take by a Node that is not ACTIVE_AUTONOMOUS (or PAUSED_*) must be refused with a plain-language reason, a manual take is unaffected.
+  (2) `vwl wake record --source schedule|ci|alert|custom|poll [--delivery-id ID] [--payload-file F]` (stores only a payload digest), `vwl wake pending`, `vwl wake reconcile <wake_id>`; duplicates and VWL-projection self-events reported as such, never a new pending wake.
+  Acceptance: new integration test crates/vwl-cli/tests/m0_node_wake_cli_tests.rs covering autonomy on/off/status, pause drain vs now, refusal of autonomous take, wake record dedupe by delivery id, self-projection suppression, pending/reconcile idempotence.
+acceptance:
+- cargo test -p vwl-cli --test m0_node_wake_cli_tests
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818

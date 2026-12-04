@@ -1,0 +1,16 @@
+event_id: CAP-VAL-54f004f0ec0f-0
+execution_id: exec-val-M0-HARDEN-001
+work_unit_id: M0-HARDEN-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:6a99ea486096b284b66220cadc239a6a5e36acd629afd9ac45469a3cd2cb5ae8
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test cli_tests frontier_shows_one_line_per_task
+args_digest: sha256:b606b947ab0b96455989ba64d42e2efd3b4e39903b09c40df5e3aeb081bfc3ed
+duration_ms: 16546
+outcome: SUCCEEDED
+recorded_at: 1796371869
