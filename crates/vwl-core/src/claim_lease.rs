@@ -16,6 +16,10 @@ pub enum SlotKind {
     ValidationSlot,
     CompositionSlot,
     RepairSlot,
+    Triage,
+    Spec,
+    Developer,
+    Composition,
 }
 
 impl SlotKind {
@@ -27,6 +31,10 @@ impl SlotKind {
             SlotKind::ValidationSlot => "VALIDATION_SLOT",
             SlotKind::CompositionSlot => "COMPOSITION_SLOT",
             SlotKind::RepairSlot => "REPAIR_SLOT",
+            SlotKind::Triage => "TRIAGE",
+            SlotKind::Spec => "SPEC",
+            SlotKind::Developer => "DEVELOPER",
+            SlotKind::Composition => "COMPOSITION",
         }
     }
 }

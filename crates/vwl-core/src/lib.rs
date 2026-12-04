@@ -25,6 +25,7 @@ pub mod identity;
 pub mod incident;
 pub mod independence;
 pub mod independent_verifier;
+pub mod intake;
 pub mod key_custody;
 pub mod kit;
 pub mod ledger;
@@ -134,6 +135,12 @@ pub use independence::{IndependencePolicy, NodeHostInfo};
 pub use independent_verifier::{
     reconcile_decision, IndependentReconciliation, IndependentVerdict,
     IndependentVerificationInput, IndependentVerifier,
+};
+pub use intake::{
+    DeveloperDerivedContract, GithubIssueSnapshot, IntakeEvent, IntakeOutcome, IntakeRecord,
+    IntakeSlotState, IntakeSlotStatus, IntakeStage, IntakeStatus, IntakeStore, SpecRecord,
+    TriageRecord, TriageRouting, DERIVED_BY_DEVELOPER, INTAKE_ID_PREFIX, PROJECTION_LABEL,
+    PROJECTION_MARKER, SPEC_SLOT_PREFIX, TRIAGE_SLOT_PREFIX,
 };
 pub use ledger::LocalLedger;
 pub use market::{Offer, ProjectManifest, Role};
