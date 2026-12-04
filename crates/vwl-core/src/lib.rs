@@ -1,4 +1,5 @@
 pub mod acceptance;
+pub mod adaptive_assurance;
 pub mod analytics;
 pub mod assurance;
 pub mod autonomy;
@@ -63,6 +64,17 @@ pub mod validation_slots;
 pub mod wake;
 pub mod work_unit;
 
+pub use adaptive_assurance::{
+    additional_evidence, additional_work, compute_minimum_floor, enforce_monotonic_policy,
+    evaluate_reuse_applicability, protocol_profile_at_least, resolve_assurance_class,
+    resolve_with_ancestry, resolve_work_item, role_plan_at_least, run_e3_eval,
+    AdaptiveAssuranceStore, AssuranceAssessment, AssuranceClass, AssuranceFloorInputs,
+    AssuranceObligation, AssuranceRequirements, CandidateProfile, ChangeSurface, E3Case, E3Check,
+    E3Fixture, E3Report, EvidenceKind, FloorTrigger, HumanEscalationPolicy, InheritedObligations,
+    MinimumFloor, ObligationDischarge, ObligationKind, PlanningDepth, ReusableEvidence,
+    ReuseApplicability, ReuseRefusal, ReuseRequest, SemanticValidationDepth, SupersedingEvent,
+    SupersedingEventKind, ToolIdentity,
+};
 pub use analytics::{
     calculate_effectiveness, calculate_rep_score, ContributorMetrics, CostAllocationMetrics,
     ProjectLedgerReport,

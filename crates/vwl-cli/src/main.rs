@@ -5232,6 +5232,9 @@ fn try_main() -> Result<()> {
                 for p in &w.proof_summaries {
                     println!("  - Proofs:   {}", p);
                 }
+                for a in &w.assurance {
+                    println!("  - Assurance:\n{}", a);
+                }
                 println!("  Parity Digest: {}", proj.parity_digest);
             }
         }
