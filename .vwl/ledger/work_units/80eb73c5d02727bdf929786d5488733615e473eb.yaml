@@ -1,0 +1,27 @@
+task: M0-SCOPE-002
+commit: 80eb73c5d02727bdf929786d5488733615e473eb
+base: 409377af32d770c5b2aac5e431efe02c178a9269
+commits:
+- sha: 7046b7476341f423385b7dfa48cb0b26b89b0ab4
+  role: unit-test
+  actor: N101
+- sha: 1316b4fda6e97130f4fa102a12c71ce1563472b6
+  role: implementation
+  actor: N101
+- sha: c84635044722e0ea007cf1a847b4bd3b6c58639b
+  role: implementation
+  actor: N101
+- sha: 0f7ef3aea1bc898d71683695153d3533b0e0d6d5
+  role: implementation
+  actor: N101
+- sha: 8c0b67f2330961a58d60a9433377054b83f9b127
+  role: implementation
+  actor: N101
+- sha: 535e05da305b4c3e0831cc2629a64e67e07f3382
+  role: implementation
+  actor: N101
+- sha: 80eb73c5d02727bdf929786d5488733615e473eb
+  role: implementation
+  actor: N101
+candidate: 80eb73c5d02727bdf929786d5488733615e473eb
+spec_digest: f3f96d3b2ca770d47219d689e6d382e433eeeab443fd9e5c5ec505227f74589c

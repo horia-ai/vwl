@@ -1,0 +1,12 @@
+id: M0-ADMIT-001
+objective: |-
+  (M0-ADMIT-001, issue #425, wiki v7.7 Success Hardened) WorkAdmission + planned ChangeSurface vs measured surface: CHANGE_SURFACE_EXCEEDED reevaluation (spec §598.3, §598.5, §598.20, E2)
+
+  SCOPE: `/develop <issue>` is a governed entry point, not permission to code: core runs WorkAdmission first. Tiny bounded work normalizes directly to a WU; medium/coarse work permits Developer-derived acceptance/decomposition; architecturally significant/cross-component/high-risk/highly parallel work routes through SpecWriter ArchitecturePlan/WorkGraphPlan and policy-required independent `Validator:Architecture` before unsafe leaves are released (no fourth Architect Mode, no `/architect`). A material WU may declare a planned `change_surface` {components, files_or_globs, symbols, contracts_read/modified, schemas_modified, config_or_runtime_domains, confidence} — planning evidence, not truth. The Candidate records the ACTUAL observable surface; material divergence emits `CHANGE_SURFACE_EXCEEDED` and forces reevaluation before conflicting protected work may canonicalize (continue / add dependency / serialize / split-replan / invalidate frontier cells / return to SpecWriter / raise assurance). Historical authorship is never rewritten.
+
+  ACCEPTANCE DETAIL: typo takes the fast path (no architecture review); cross-service migration cannot use it; planned-vs-actual diff recorded per Candidate; seeded surface expansion triggers CHANGE_SURFACE_EXCEEDED and blocks conflicting canonicalization; E2 fixture 'one planned ChangeSurface that expands during execution' passes.
+
+  Implement in crates/vwl-core with a new integration test file crates/vwl-core/tests/m0_work_admission_tests.rs; keep M0 scope ceiling (no whole-program analysis, no learned scheduling); the planner/evaluator is never authority.
+acceptance:
+- cargo test -p vwl-core --test m0_work_admission_tests
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324

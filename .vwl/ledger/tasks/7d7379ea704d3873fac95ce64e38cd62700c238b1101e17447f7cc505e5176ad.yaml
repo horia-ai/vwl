@@ -1,0 +1,12 @@
+id: M0-EVAL-002
+objective: |-
+  (M0-EVAL-002, issue #429, wiki v7.7 Success Hardened) Controlled evaluation suite: 20-50 tasks + seeded defect taxonomy; E1 blind validator fault detection with confusion matrix (spec §622, §622.1, E1)
+
+  SCOPE: Reproducible local suite of 20-50 bounded tasks/WUs across languages/components where practical: small, medium, architecturally significant; serial and parallel-safe; known dependency/interference cases. Seeded defects: compile/type/lint break, weak/vacuous assertion, test relaxation/deleted protection, unwired implementation, wrong edge case, API/contract mismatch, schema/migration mismatch, security/auth violation, race (where supported), architecture dependency-direction violation, hidden cross-Issue dependency, same-file overlap, same-symbol overlap across files/contracts, composition-only interaction, stale-parent publication attempt, missing/tampered receipt, unsupported semantic PASS. Hand-designed realistic defects plus selected mutation operators; mutation score is supporting evidence only. E1: run seeded faults BLIND to the Validator (no seed label/expected finding/reference repair); report per defect class: detected by Developer gates / uniquely by primary Validator / uniquely by challenger / missed / false blockers / cost+latency. M0 sets no theoretical recall threshold but MUST NOT claim strong assurance if critical seeded classes are repeatedly missed.
+
+  ACCEPTANCE DETAIL: suite is runnable offline via `vwl eval run m0-validator`; confusion matrix by defect class emitted; blindness leak test passes; at least one defect class with real unique Validator catch demonstrated (M0->D0 interlock §649).
+
+  Implement in crates/vwl-core with a new integration test file crates/vwl-core/tests/m0_eval_validator_suite_tests.rs; keep M0 scope ceiling (no whole-program analysis, no learned scheduling); the planner/evaluator is never authority.
+acceptance:
+- cargo test -p vwl-core --test m0_eval_validator_suite_tests
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324

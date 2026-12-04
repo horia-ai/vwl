@@ -1,0 +1,12 @@
+id: M0-EVAL-003
+objective: |-
+  (M0-EVAL-003, issue #430, wiki v7.7 Success Hardened) Experiments E0 (authority/replay), E2 (architecture/decomposition), E3 (adaptive assurance), E4 (durable handoff), E5 (backpressure) + M0->D0 promotion interlock check (spec §622.2, §632, §649)
+
+  SCOPE: Wire the five non-E1 M0 experiments as EvalSpecs under `.vwl/evals/specs/{m0-authority,m0-planning,m0-assurance,m0-handoff,m0-backpressure}.yaml`. E0: governed WU, kill harness/session/process, fresh-clone replay, stale Claim/fence write attempt, tampered/missing receipt => replay authority divergence = 0, canonical reproducibility 100% of protected state, invalid evidence cannot satisfy a required predicate. E4: forced quota/context/process interruption, new Execution/generation, evidence reuse only when predicates valid, unknown effects reconciled, complete Candidate + independent validation. Add a deterministic `M0 -> D0` interlock report listing every §649 requirement (authority/replay passes; controlled validator real unique catches; architecture/decomposition instrumentation; planned-vs-actual ChangeSurface recorded; governance cost classes; human intervention; queue/backpressure observable; composition conflict/stale/re-exec observable; context manifest size recorded; install -> /doctor -> governed work path) as PASS/FAIL/INSUFFICIENT_EVIDENCE. M0 may keep product advantage EMPIRICAL_OPEN but must not claim production ROI from controlled fixtures.
+
+  ACCEPTANCE DETAIL: all five EvalSpecs run green on a clean checkout; interlock report generated and committed under docs/evidence/; failing any requirement is reported not hidden.
+
+  Implement in crates/vwl-core with a new integration test file crates/vwl-core/tests/m0_eval_experiments_tests.rs; keep M0 scope ceiling (no whole-program analysis, no learned scheduling); the planner/evaluator is never authority.
+acceptance:
+- cargo test -p vwl-core --test m0_eval_experiments_tests
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324
