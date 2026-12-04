@@ -364,13 +364,20 @@ fn parse_scope_words(repo_root: &Path, words: &[String]) -> Result<Option<ScopeS
         return Ok(None);
     }
 
-    let keyword = words[0].trim().to_ascii_lowercase();
+    let first = words[0].trim();
+    // support both `keyword <value>` and `keyword:value` forms
+    let (kw, inline_value) = match first.split_once(':') {
+        Some((head, tail)) => (head.trim().to_ascii_lowercase(), tail.trim().to_string()),
+        None => (first.to_ascii_lowercase(), String::new()),
+    };
+    let keyword = kw;
     let value_at = |idx: usize| -> Option<String> {
         words
             .get(idx)
             .map(|v| v.trim().trim_start_matches('#').to_string())
             .filter(|v| !v.is_empty())
     };
+    let inline_value = inline_value.trim_start_matches('#').to_string();
     let unknown = || {
         VwlError::InvalidTask(format!(
             "Unknown scope selector '{}'. Use issue <n>, milestone <m>, project [<p>], or wu <WU>.",
@@ -378,22 +385,30 @@ fn parse_scope_words(repo_root: &Path, words: &[String]) -> Result<Option<ScopeS
         ))
     };
 
+    let inline_or_next = |idx: usize| -> Option<String> {
+        if !inline_value.is_empty() {
+            Some(inline_value.clone())
+        } else {
+            value_at(idx)
+        }
+    };
+
     match keyword.as_str() {
         "issue" => {
-            let raw = value_at(1).ok_or_else(unknown)?;
+            let raw = inline_or_next(1).ok_or_else(unknown)?;
             let issue = raw.parse::<u64>().map_err(|_| unknown())?;
             Ok(Some(ScopeSelector::Issue(issue)))
         }
         "milestone" => {
-            let value = value_at(1).ok_or_else(unknown)?;
+            let value = inline_or_next(1).ok_or_else(unknown)?;
             Ok(Some(ScopeSelector::Milestone(value)))
         }
         "project" => {
-            let value = value_at(1).unwrap_or_else(|| project_name(repo_root));
+            let value = inline_or_next(1).unwrap_or_else(|| project_name(repo_root));
             Ok(Some(ScopeSelector::Project(value)))
         }
         "wu" | "workunit" | "work-unit" => {
-            let value = value_at(1).ok_or_else(unknown)?;
+            let value = inline_or_next(1).ok_or_else(unknown)?;
             Ok(Some(ScopeSelector::WorkUnit(value)))
         }
         _ => Err(unknown()),
