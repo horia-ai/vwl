@@ -623,6 +623,10 @@ fn run_iteration(
 
     if !paused {
         state.iterations = state.iterations.saturating_add(1);
+        // Disk hygiene (M0-DISK-001): reclaim target/ of Confirmed worktrees every 5 iterations.
+        if state.iterations % 5 == 0 {
+            crate::disk::auto_sweep(repo_root, "factory loop", None);
+        }
         state.last_tick = crate::get_now_secs();
         state.updated_at = state.last_tick;
         store.save(&state)?;

@@ -407,7 +407,7 @@ pub fn validate(
     );
     let policy = vwl_core::IndependencePolicy::parse(require_independence)?;
     let validator_info = NodeRegistryStore::new(repo_root).node_host_info(&actor)?;
-    crate::execute_bounded_verifier(
+    let decision = crate::execute_bounded_verifier(
         repo_root,
         &wu,
         "validator",
@@ -416,5 +416,9 @@ pub fn validate(
         policy,
         &validator_info,
         &[],
-    )
+    )?;
+    if decision.outcome == vwl_core::DecisionOutcome::Confirmed {
+        crate::disk::auto_sweep(repo_root, "decision confirmed", Some(&wu.task));
+    }
+    Ok(decision)
 }
