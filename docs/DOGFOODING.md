@@ -256,3 +256,13 @@ Each task worktree used to build into its own `target/` (2-3 GB per task; 57 GB 
 - `vwl chain rebase --onto origin/main [--apply]` keeps the canonical prefix and re-links your local-only entries (dry run by default; refuses on `CHAIN_CONFLICT` (same object, different record) or `MISSING_RECORD`). Run it before pushing a branch that touched the ledger, after merging `origin/main`.
 - `vwl chain install-merge-driver` registers a git merge driver so local `git merge` resolves the chain automatically. GitHub's server-side merge does not run drivers: rebase before opening the PR.
 - `vwl chain verify` checks the working-tree chain; `vwl replay` is the final arbiter.
+
+## Fast gates (M0-GATES-001)
+
+`vwl verify precommit` no longer runs the whole workspace for every commit. It classifies the staged diff (or, with nothing staged, the diff against the merge-base with `main`; or `--changed-since <ref>`):
+- docs / ledger / comment-only changes run no test, clippy or format gate (the cheap `skeptic-review` gate still runs);
+- a source change runs `cargo test/clippy` for that crate plus every crate that depends on it; a change only to `crates/<c>/tests/*.rs` runs just those test targets; `rustfmt` checks only the changed files; node gates run only for node changes;
+- a change to `Cargo.toml`, `Cargo.lock`, `.cargo/`, `rust-toolchain*`, `.vwl/gates.yaml` or `.vwl/gate_scope.yaml`, no usable diff, `--full` or `VWL_GATES_FULL=1` runs everything with the original commands;
+- mutation testing (`mutants-diff`, `vwl verify gates --run --changed-since <ref>`) mutates only changed lines of `crates/*/src/**/*.rs` and is skipped when only tests, docs or comments changed;
+- `timeout_secs` is enforced (the whole process group is killed, the gate FAILS with `TIMEOUT`), and independent gates run concurrently.
+The rules live in `.vwl/gate_scope.yaml`; any analysis failure falls back to a full run.

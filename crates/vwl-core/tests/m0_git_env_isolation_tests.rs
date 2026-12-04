@@ -138,7 +138,7 @@ fn supervisor_and_regression_commands_do_not_inherit_git_env() {
         "src/supervisor.rs",
         "src/regression.rs",
         "src/acceptance.rs",
-        "src/factory.rs",
+        "src/gate_runner.rs",
     ] {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
         let src = fs::read_to_string(&path).unwrap();

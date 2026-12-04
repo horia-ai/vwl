@@ -8,7 +8,7 @@ gates:
   plane: deterministic
   command: cargo test --workspace
   precommit: true
-  timeout_secs: 120
+  timeout_secs: 900
   description: Deterministic Rust test suite execution
 - name: clippy-lint
   plane: deterministic
@@ -34,6 +34,12 @@ gates:
   precommit: true
   timeout_secs: 45
   description: Execute linter checks
+- name: mutants-diff
+  plane: deterministic
+  command: cargo mutants --workspace --no-shuffle
+  precommit: false
+  timeout_secs: 1800
+  description: Mutation testing of changed source lines only (scoped via gate_scope.yaml; full run mutates everything)
 - name: skeptic-review
   plane: judgment
   command: vwl task review --json .vwl/ledger/tasks/*.yaml 2>/dev/null || true
