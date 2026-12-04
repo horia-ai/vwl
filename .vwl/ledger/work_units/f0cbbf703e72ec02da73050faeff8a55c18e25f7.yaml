@@ -1,0 +1,10 @@
+task: M0-NODEAUTO-002
+commit: f0cbbf703e72ec02da73050faeff8a55c18e25f7
+base: c84635044722e0ea007cf1a847b4bd3b6c58639b
+commits:
+- sha: f0cbbf703e72ec02da73050faeff8a55c18e25f7
+  role: unit-test
+  actor: opencode
+candidate: f0cbbf703e72ec02da73050faeff8a55c18e25f7
+spec_digest: 418e3418b57a2b5e71a1a3a07c022f7f74e7f5f7369aee033b9c6d160e4d066e
+dependency_snapshot: sha256:39f1c331912a6fc1d6c2419b0361f3f7930efa151e091a49fd17ac360cdec017

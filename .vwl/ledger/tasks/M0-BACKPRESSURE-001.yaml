@@ -1,0 +1,12 @@
+id: M0-BACKPRESSURE-001
+objective: |-
+  (M0-BACKPRESSURE-001, issue #427, wiki v7.7 Success Hardened) Validation backpressure in admission + FactoryBlockReason projection and status that explains non-action (spec §598.8, §598.13, §598.14, E5)
+
+  SCOPE: Validation is schedulable capacity-bearing work; Developer admission considers expected downstream validation obligations. Track ready/active Developer work, Candidate backlog, required ValidationSlots by assurance class, available independent Validator capacity, composition backlog, human-escalation backlog. When Candidate production would exceed validation/composition capacity, policy may reduce Developer admission, prioritize unblocking work, reserve Validator capacity for HIGH/CRITICAL, or route more eligible Validators — and MUST NOT weaken required validation to relieve load. Add the `FactoryBlockReason` projection: DEPENDENCY_BLOCKED, INTERFERENCE_BLOCKED, VALIDATOR_CAPACITY, PROVIDER_CAPACITY, BUDGET_BLOCKED, INDEPENDENCE_UNAVAILABLE, POLICY_BLOCKED, HUMAN_REQUIRED, STALE_PARENT, CHANGE_SURFACE_EXCEEDED, UNKNOWN_EXTERNAL_EFFECT, NODE_OFFLINE, INTEGRITY_FAILURE. `vwl factory status`, `vwl why` and recovery views show the authoritative reason and permitted next transitions (eligible/runnable/blocked WUs, active Claims, validation backlog, composition backlog, parallel-safe capacity, idle Node capacity, human-required decisions, cost status, stale/re-exec counts, surface divergence) — a projection over authoritative state, never a second authority DB.
+
+  ACCEPTANCE DETAIL: E5: Candidates generated faster than Validators => Developer admission holds per policy, queue visible, required validation never weakened, no unbounded Candidate flood; HIGH work is never downgraded because of backlog; `factory status` never says idle without a block reason; each reason is produced by a deterministic test.
+
+  Implement in crates/vwl-core with a new integration test file crates/vwl-core/tests/m0_backpressure_tests.rs; keep M0 scope ceiling (no whole-program analysis, no learned scheduling); the planner/evaluator is never authority.
+acceptance:
+- cargo test -p vwl-core --test m0_backpressure_tests
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324

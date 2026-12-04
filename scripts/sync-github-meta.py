@@ -77,9 +77,16 @@ def main():
                "-f", f"description={(l.get('description') or '')[:100]}"])
 
     # milestones
-    dst_ms = {m["title"]: m["number"] for m in api_list(dst_tok, f"repos/{a.dst}/milestones?state=all&per_page=100")}
+    dst_all = {m["title"]: m for m in api_list(dst_tok, f"repos/{a.dst}/milestones?state=all&per_page=100")}
+    dst_ms = {t: m["number"] for t, m in dst_all.items()}
+    stats["milestones_updated"] = 0
     for m in api_list(src_tok, f"repos/{a.src}/milestones?state=all&per_page=100"):
         if m["title"] in dst_ms:
+            cur = dst_all[m["title"]]
+            if (cur.get("description") or "") != (m.get("description") or "") or cur.get("state") != m["state"]:
+                stats["milestones_updated"] += 1
+                write(["api", "-X", "PATCH", f"repos/{a.dst}/milestones/{cur['number']}",
+                       "-f", f"description={m.get('description') or ''}", "-f", f"state={m['state']}"])
             continue
         stats["milestones"] += 1
         res = write(["api", "-X", "POST", f"repos/{a.dst}/milestones", "-f", f"title={m['title']}",

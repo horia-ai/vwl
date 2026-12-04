@@ -48,8 +48,12 @@ elif method == "POST":
         r["issues"].append({"number": n, "title": fields["title"], "body": fields["body"], "state": "open", "labels": [{"name": l} for l in labels], "milestone": fields.get("milestone")}); save(); print(json.dumps({"number": n}))
 elif method == "PATCH":
     n = int(rest.split("/")[1])
-    for x in r["issues"]:
-        if x["number"] == n: x["state"] = fields["state"]
+    if rest.startswith("milestones/"):
+        for x in r["milestones"]:
+            if x["number"] == n: x["state"] = fields["state"]; x["description"] = fields["description"]
+    else:
+        for x in r["issues"]:
+            if x["number"] == n: x["state"] = fields["state"]
     save(); print("{}")
 '''
 SRC, DST = "src/repo", "dst/repo"
@@ -100,4 +104,9 @@ with tempfile.TemporaryDirectory() as d:
     rc, out = run(env, "--apply")           # source closed -> destination closed, native issue untouched
     s = json.load(open(state))[DST]["issues"]
     assert '"issues_closed": 1' in out and s[1]["state"] == "closed" and s[0]["state"] == "open", out
+    st = json.load(open(state)); st[SRC]["milestones"][0]["description"] = "new text"; json.dump(st, open(state, "w"))
+    rc, out = run(env, "--apply")           # milestone description drift is propagated, then idempotent
+    assert '"milestones_updated": 1' in out and json.load(open(state))[DST]["milestones"][0]["description"] == "new text", out
+    rc, out = run(env, "--apply")
+    assert '"milestones_updated": 0' in out, out
 print("sync-github-meta: all checks passed")
