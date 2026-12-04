@@ -1,0 +1,22 @@
+# M0-GATES-001: narrow gates to what a change can affect. Full runs (no usable diff, --full, a
+# Cargo.toml/Cargo.lock/.cargo/gates.yaml change) always use the original commands in gates.yaml.
+gates:
+  unit-tests:
+    paths: ["*.rs", "tests/*"]
+    command: "cargo test {cargo_test_args}"
+  clippy-lint:
+    paths: ["*.rs"]
+    command: "cargo clippy {cargo_pkg_args} --all-targets --all-features -- -D warnings"
+  format-check:
+    paths: ["*.rs"]
+    command: "rustfmt --edition 2021 --check {rs_files}"
+  node-tests:
+    paths: ["packages/*", "*.js", "*.mjs", "*.ts", "package.json", "package-lock.json"]
+  node-lint:
+    paths: ["packages/*", "*.js", "*.mjs", "*.ts", "package.json", "package-lock.json"]
+  skeptic-review:
+    always: true
+  mutants-diff:
+    skip_on_full: true
+    paths: ["crates/*/src/*"]
+    command: "cargo mutants --in-diff {diff_file} {cargo_pkg_args} --no-shuffle"

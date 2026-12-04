@@ -938,14 +938,26 @@ enum VerifyCommands {
     Precommit {
         #[arg(long)]
         json: bool,
+        /// Run every gate with its original command (ignore change scoping)
+        #[arg(long)]
+        full: bool,
+        /// Scope gates to the diff against this ref instead of the staged/branch diff
+        #[arg(long)]
+        changed_since: Option<String>,
     },
     /// Inspect or execute all configured validator gates from .vwl/gates.yaml
     Gates {
         #[arg(long)]
         json: bool,
-        /// Execute all gates sequentially and report results
+        /// Execute all gates and report results
         #[arg(long)]
         run: bool,
+        /// Run every gate with its original command (ignore change scoping)
+        #[arg(long)]
+        full: bool,
+        /// Scope gates to the diff against this ref instead of the branch diff
+        #[arg(long)]
+        changed_since: Option<String>,
     },
     /// Independently recompute verification predicates for a candidate commit
     Independent {
@@ -4196,9 +4208,19 @@ fn try_main() -> Result<()> {
                         }
                     }
                 }
-                VerifyCommands::Precommit { json } => {
+                VerifyCommands::Precommit {
+                    json,
+                    full,
+                    changed_since,
+                } => {
                     let manifest = GatesManifest::load_or_detect(&repo_root)?;
-                    let results = manifest.run_gates(&repo_root, true)?;
+                    let (results, scope_note, wall_ms) = run_scoped_gates(
+                        &repo_root,
+                        &manifest,
+                        true,
+                        full,
+                        changed_since.as_deref(),
+                    )?;
                     let all_passed = results.iter().all(|r| r.passed);
 
                     if json {
@@ -4207,22 +4229,8 @@ fn try_main() -> Result<()> {
                         println!("{}", json_str);
                     } else {
                         println!("=== [VWL PRE-COMMIT VALIDATOR GATES] ===");
-                        for r in &results {
-                            let status = if r.passed { "PASSED" } else { "FAILED" };
-                            println!(
-                                "  [{:?}] Gate '{}' -> {} ({}ms)",
-                                r.plane, r.name, status, r.duration_ms
-                            );
-                            if !r.passed {
-                                eprintln!("    Command: {}", r.command);
-                                if !r.stderr.is_empty() {
-                                    eprintln!("    Stderr:  {}", r.stderr.trim());
-                                }
-                                if !r.stdout.is_empty() {
-                                    eprintln!("    Stdout:  {}", r.stdout.trim());
-                                }
-                            }
-                        }
+                        print_gate_results(&results);
+                        println!("  scope: {scope_note}; wall time {}ms", wall_ms);
                     }
 
                     if !all_passed {
@@ -4233,11 +4241,22 @@ fn try_main() -> Result<()> {
                     }
                     println!("All pre-commit validator gates passed.");
                 }
-                VerifyCommands::Gates { json, run } => {
+                VerifyCommands::Gates {
+                    json,
+                    run,
+                    full,
+                    changed_since,
+                } => {
                     let manifest = GatesManifest::load_or_detect(&repo_root)?;
 
                     if run {
-                        let results = manifest.run_gates(&repo_root, false)?;
+                        let (results, scope_note, _) = run_scoped_gates(
+                            &repo_root,
+                            &manifest,
+                            false,
+                            full,
+                            changed_since.as_deref(),
+                        )?;
                         let all_passed = results.iter().all(|r| r.passed);
 
                         if json {
@@ -4246,13 +4265,8 @@ fn try_main() -> Result<()> {
                             println!("{}", json_str);
                         } else {
                             println!("=== [VWL VALIDATOR GATES RUN REPORT] ===");
-                            for r in &results {
-                                let status = if r.passed { "PASSED" } else { "FAILED" };
-                                println!(
-                                    "  [{:?}] {} (cmd: '{}') -> {} ({}ms)",
-                                    r.plane, r.name, r.command, status, r.duration_ms
-                                );
-                            }
+                            print_gate_results(&results);
+                            println!("  scope: {scope_note}");
                         }
                         if !all_passed {
                             return Err(VwlError::VerificationFailed(
@@ -7104,6 +7118,91 @@ fn canonical_ref(worktree: &std::path::Path) -> Option<String> {
     })
 }
 
+/// Decide the change scope (staged diff, branch diff, `--changed-since`, or FULL) and run the gates.
+/// Returns (results, human scope note, wall-clock ms).
+fn run_scoped_gates(
+    repo_root: &std::path::Path,
+    manifest: &GatesManifest,
+    precommit_only: bool,
+    full: bool,
+    changed_since: Option<&str>,
+) -> Result<(Vec<vwl_core::factory::GateRunResult>, String, u64)> {
+    let full = full || std::env::var("VWL_GATES_FULL").as_deref() == Ok("1");
+    let started = std::time::Instant::now();
+    let source = if full {
+        None
+    } else {
+        vwl_core::change_scope::detect_source(repo_root, changed_since)
+    };
+    let (note, results) = match &source {
+        Some(src) => {
+            let set = vwl_core::change_scope::from_git(repo_root, src);
+            let note = format!("{} ({} changed file(s))", set.describe(), set.files.len());
+            let r = manifest.run_gates_scoped(repo_root, precommit_only, Some((&set, src)))?;
+            (note, r)
+        }
+        None => (
+            if full {
+                "full (--full)".to_string()
+            } else {
+                "full (no usable diff)".to_string()
+            },
+            manifest.run_gates_scoped(repo_root, precommit_only, None)?,
+        ),
+    };
+    let wall = started.elapsed().as_millis() as u64;
+    let baseline = repo_root
+        .join(".vwl")
+        .join("cache")
+        .join("gate_baseline.json");
+    if source.is_none() && results.iter().all(|r| r.passed) {
+        let _ = std::fs::create_dir_all(baseline.parent().unwrap());
+        let _ = std::fs::write(&baseline, format!("{{\"full_ms\":{wall}}}"));
+    }
+    let skipped = results.iter().filter(|r| r.skipped.is_some()).count();
+    let mut note = note;
+    if skipped > 0 {
+        note.push_str(&format!(", {skipped} gate(s) skipped"));
+        if let Some(full_ms) = std::fs::read_to_string(&baseline)
+            .ok()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+            .and_then(|v| v["full_ms"].as_u64())
+        {
+            if full_ms > wall {
+                note.push_str(&format!(
+                    ", ~{}s faster than the last full run",
+                    (full_ms - wall) / 1000
+                ));
+            }
+        }
+    }
+    Ok((results, note, wall))
+}
+
+fn print_gate_results(results: &[vwl_core::factory::GateRunResult]) {
+    for r in results {
+        match &r.skipped {
+            Some(reason) => println!("  [{:?}] Gate '{}' -> SKIPPED ({reason})", r.plane, r.name),
+            None => {
+                let status = if r.passed { "PASSED" } else { "FAILED" };
+                println!(
+                    "  [{:?}] Gate '{}' -> {} ({}ms)",
+                    r.plane, r.name, status, r.duration_ms
+                );
+                if !r.passed {
+                    eprintln!("    Command: {}", r.command);
+                    if !r.stderr.is_empty() {
+                        eprintln!("    Stderr:  {}", r.stderr.trim());
+                    }
+                    if !r.stdout.is_empty() {
+                        eprintln!("    Stdout:  {}", r.stdout.trim());
+                    }
+                }
+            }
+        }
+    }
+}
+
 fn finalize_candidate(
     repo_root: &std::path::Path,
     task: &Task,
@@ -7547,6 +7646,7 @@ fn execute_bounded_verifier(
                     duration_ms: r.duration_ms,
                     stdout: r.stdout_tail.clone(),
                     stderr: r.stderr_tail.clone(),
+                    skipped: None,
                 });
             }
         }

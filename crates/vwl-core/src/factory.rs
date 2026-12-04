@@ -411,6 +411,9 @@ pub struct GateRunResult {
     pub duration_ms: u64,
     pub stdout: String,
     pub stderr: String,
+    /// Why the gate did not run (scoped runs, M0-GATES-001). A skipped gate counts as passed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skipped: Option<String>,
 }
 
 impl GatesManifest {
@@ -615,54 +618,7 @@ impl GatesManifest {
     }
 
     pub fn run_gates(&self, repo_root: &Path, precommit_only: bool) -> Result<Vec<GateRunResult>> {
-        let mut results = Vec::new();
-
-        for gate in &self.gates {
-            if precommit_only && !gate.precommit {
-                continue;
-            }
-
-            let start = std::time::Instant::now();
-            // Gates may run inside a git pre-commit hook; GIT_* variables from the hook would make
-            // child `git` calls (e.g. in tests) operate on this repository instead of their own.
-            let mut cmd = std::process::Command::new("sh");
-            cmd.args(["-c", &gate.command]).current_dir(repo_root);
-            crate::git_env::scrub_git_env(&mut cmd);
-            let output = cmd.output();
-
-            let duration_ms = start.elapsed().as_millis() as u64;
-
-            match output {
-                Ok(out) => {
-                    let passed = out.status.success();
-                    let stdout = String::from_utf8_lossy(&out.stdout).to_string();
-                    let stderr = String::from_utf8_lossy(&out.stderr).to_string();
-
-                    results.push(GateRunResult {
-                        name: gate.name.clone(),
-                        plane: gate.plane,
-                        command: gate.command.clone(),
-                        passed,
-                        duration_ms,
-                        stdout,
-                        stderr,
-                    });
-                }
-                Err(e) => {
-                    results.push(GateRunResult {
-                        name: gate.name.clone(),
-                        plane: gate.plane,
-                        command: gate.command.clone(),
-                        passed: false,
-                        duration_ms,
-                        stdout: String::new(),
-                        stderr: e.to_string(),
-                    });
-                }
-            }
-        }
-
-        Ok(results)
+        self.run_gates_scoped(repo_root, precommit_only, None)
     }
 }
 
