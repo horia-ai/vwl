@@ -89,7 +89,7 @@ jobs:
         run: npm ci
 
       - name: Download prebuilt native binaries into packages/vwl/bin/native
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: vwl-bin-*
           path: packages/vwl/bin/native
@@ -143,7 +143,7 @@ jobs:
       contents: write
     steps:
       - name: Download native binaries
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: vwl-bin-*
           path: dist
