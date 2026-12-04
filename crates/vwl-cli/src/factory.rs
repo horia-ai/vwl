@@ -666,6 +666,11 @@ fn execute_action(
                 }
                 Err(err) => {
                     entry.last_action = format!("error: {}", err.to_string().replace('\n', " "));
+                    eprintln!(
+                        "factory: node {} could not take {task_id}: {}",
+                        node.alias,
+                        err.to_string().replace('\n', " ")
+                    );
                     Ok(false)
                 }
             }
@@ -704,7 +709,7 @@ fn develop_task(
         Some(task_id.to_string()),
         Some(node_alias.to_string()),
         "factory",
-        true, // autonomous: ScopeStore::admit_claim inside the atomic claim
+        true, // autonomous: Node autonomy gate + ScopeStore::admit_claim inside the atomic claim
     )?;
     let task = LocalLedger::new(repo_root)?
         .get_tasks()?

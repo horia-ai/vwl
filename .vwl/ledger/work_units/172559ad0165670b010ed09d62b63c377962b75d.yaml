@@ -1,0 +1,9 @@
+task: M0-CLI-002
+commit: 172559ad0165670b010ed09d62b63c377962b75d
+base: a010b701648b8b41e903129b56d380a3371296df
+commits:
+- sha: 172559ad0165670b010ed09d62b63c377962b75d
+  role: implementation
+  actor: worker
+candidate: 172559ad0165670b010ed09d62b63c377962b75d
+dependency_snapshot: sha256:ca6b432a9143977d2ab8b906da62088df52cf30e5ba136c18890a5ea1f10dc03

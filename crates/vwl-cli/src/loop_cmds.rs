@@ -224,6 +224,13 @@ pub fn take(
 ) -> Result<()> {
     let node = resolve_node_alias(repo_root, node);
     let actor = dev_session::resolve_actor(repo_root, node.as_deref(), harness);
+
+    // M0-CLI-002: an *autonomous* take requires the Node to be ACTIVE_AUTONOMOUS (not MANUAL_ONLY /
+    // PAUSED_*). A *manual* take (no `--autonomous`) is unaffected.
+    if autonomous {
+        let alias = node.clone().unwrap_or_else(|| actor.clone());
+        crate::node_wake::check_autonomous_take(repo_root, &alias, true)?;
+    }
     let ledger = LocalLedger::new(repo_root)?;
     let task = match task {
         Some(id) => ledger
