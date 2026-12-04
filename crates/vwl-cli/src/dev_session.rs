@@ -110,7 +110,12 @@ pub fn interrupt_session(repo_root: &Path, task_id: &str, reason: &str) {
                 "{} ended without a candidate: {}",
                 cp.execution_id, reason
             ));
-            let _ = store.interrupt(cp, InterruptionClass::HarnessExited);
+            let class = if reason.contains("BUDGET_SECS") {
+                InterruptionClass::PolicyBudgetExhausted
+            } else {
+                InterruptionClass::HarnessExited
+            };
+            let _ = store.interrupt(cp, class);
         }
     }
 }
