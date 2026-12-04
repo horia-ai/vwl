@@ -4,6 +4,7 @@ pub mod analytics;
 pub mod assurance;
 pub mod autonomy;
 pub mod canonicalizer;
+pub mod chain;
 pub mod challenger;
 pub mod claim_lease;
 pub mod composition;

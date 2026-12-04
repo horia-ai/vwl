@@ -175,6 +175,12 @@ enum Commands {
         fix: bool,
     },
 
+    /// Repair and merge the ledger hash chain (.vwl/ledger/chain.jsonl) after parallel branches forked it
+    Chain {
+        #[command(subcommand)]
+        cmd: ChainCommands,
+    },
+
     /// Inspect and garbage-collect task worktrees (disk hygiene, M0-DISK-001)
     Worktree {
         #[command(subcommand)]
@@ -1453,6 +1459,28 @@ enum WalletCommands {
 }
 
 #[derive(Subcommand)]
+enum ChainCommands {
+    /// Re-link local-only chain entries after the chain at a git ref (dry run unless --apply)
+    Rebase {
+        /// Canonical ref whose chain is kept as the prefix
+        #[arg(long, default_value = "origin/main")]
+        onto: String,
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Verify the working-tree chain (dense seq, links, digests)
+    Verify,
+    /// git merge driver: vwl chain merge %O %A %B (result is written to the %A file)
+    Merge {
+        base: String,
+        ours: String,
+        theirs: String,
+    },
+    /// Register the merge driver for chain.jsonl (.gitattributes + git config)
+    InstallMergeDriver,
+}
+
+#[derive(Subcommand)]
 enum WorktreeCommands {
     /// List task worktrees with size, ledger state and reclaimable space
     List,
@@ -2487,6 +2515,52 @@ fn try_main() -> Result<()> {
                             f.count
                         );
                     }
+                }
+            }
+        }
+
+        Commands::Chain { cmd } => {
+            let repo_root = GitInspector::main_checkout_root(&current_dir)?;
+            match cmd {
+                ChainCommands::Rebase { onto, apply } => {
+                    let r = vwl_core::chain::rebase_repo(&repo_root, &onto, apply)?;
+                    println!(
+                        "chain onto {onto}: {} canonical entries kept, {} local entries {}, {} already canonical, {} total{}",
+                        r.canonical_entries,
+                        r.relinked,
+                        if apply { "re-linked" } else { "would be re-linked" },
+                        r.already_canonical,
+                        r.total,
+                        if apply { "" } else { " (dry run; pass --apply to write)" }
+                    );
+                }
+                ChainCommands::Verify => {
+                    let raw = fs::read_to_string(
+                        repo_root.join(".vwl").join("ledger").join("chain.jsonl"),
+                    )
+                    .unwrap_or_default();
+                    let entries = vwl_core::chain::parse_chain(&raw)?;
+                    vwl_core::chain::verify_chain(&entries)?;
+                    println!("chain OK: {} entries", entries.len());
+                }
+                ChainCommands::Merge {
+                    base: _,
+                    ours,
+                    theirs,
+                } => {
+                    let r = vwl_core::chain::merge_driver(
+                        std::path::Path::new(&ours),
+                        std::path::Path::new(&theirs),
+                        &repo_root,
+                    )?;
+                    eprintln!(
+                        "[vwl chain merge] kept {} entries, re-linked {}",
+                        r.canonical_entries, r.relinked
+                    );
+                }
+                ChainCommands::InstallMergeDriver => {
+                    vwl_core::chain::install_merge_driver(&repo_root)?;
+                    println!("merge driver 'vwl-chain' registered for .vwl/ledger/chain.jsonl");
                 }
             }
         }

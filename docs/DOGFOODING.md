@@ -249,3 +249,10 @@ Each task worktree used to build into its own `target/` (2-3 GB per task; 57 GB 
 - `vwl worktree list` shows size, ledger state and reclaimable space; `vwl worktree gc [--apply] [--target-only]` is a dry run by default and only touches Confirmed, clean, idle tasks (Confirmed = ledger Decision, so squash-merged tasks are detected).
 - Automatic (`disk.auto_gc`, default on, `target/` only): after a Confirmed decision, when a new worktree is created, every 5 factory iterations. `VWL_DISK_AUTO_GC=0` disables it; `.vwl/disk.yaml` sets `warn_gb`, `critical_gb`, `min_free_gb`.
 - `vwl doctor` prints a `disk:` OK/WARN/CRITICAL line; `vwl doctor --fix` also removes finished worktrees. New worktrees are refused (`BUDGET_BLOCKED`) below the free-disk floor (default 10 GB).
+
+## Parallel branches and the ledger hash chain (M0-CHAIN-001)
+
+`.vwl/ledger/chain.jsonl` is a single-writer hash chain, so two branches that both append fork it (same `seq`, same `prev`). Repair, never hand-edit:
+- `vwl chain rebase --onto origin/main [--apply]` keeps the canonical prefix and re-links your local-only entries (dry run by default; refuses on `CHAIN_CONFLICT` (same object, different record) or `MISSING_RECORD`). Run it before pushing a branch that touched the ledger, after merging `origin/main`.
+- `vwl chain install-merge-driver` registers a git merge driver so local `git merge` resolves the chain automatically. GitHub's server-side merge does not run drivers: rebase before opening the PR.
+- `vwl chain verify` checks the working-tree chain; `vwl replay` is the final arbiter.
