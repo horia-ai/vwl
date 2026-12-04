@@ -29,6 +29,7 @@ pub mod key_custody;
 pub mod kit;
 pub mod ledger;
 pub mod market;
+pub mod node_autonomy;
 pub mod observability;
 pub mod pages;
 pub mod project_repo;
