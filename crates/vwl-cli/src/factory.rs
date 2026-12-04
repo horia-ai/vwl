@@ -10,32 +10,59 @@ use vwl_core::handoff::{HandoffStore, InterruptionClass};
 use vwl_core::taxonomy::{Mode, NodeRegistryStore};
 use vwl_core::{
     validation_slot_status, Action, AssuranceLevel, DecisionOutcome, FactoryState, FactoryStatus,
-    FactoryStore, LocalLedger, Result, ValidationSlotSet, ValidationVerdict, VwlError,
+    FactoryStore, IntakeStore, Lineage, LocalLedger, NewAutonomousClaims, Result, ScopeSelector,
+    ScopeState, ScopeStore, ValidationSlotSet, ValidationVerdict, VwlError,
 };
 
 const SAME_HOST_ASSURANCE_LINE: &str = "assurance: SAME_HOST_INDEPENDENT_NODE - validators are distinct Nodes but share this host; this is not independent of the machine";
 
 #[derive(clap::Subcommand, Debug)]
 pub enum FactoryCommands {
-    /// Start the autonomous node loop
+    /// Start a factory scope and/or the autonomous node loop.
+    ///
+    /// `vwl factory start [issue <n> | milestone <m> | project [<p>] | wu <WU>]`
+    /// starts (idempotently) a ScopeStore scope. Omitting the selector uses
+    /// ScopeStore::resolve_default (or a clear error). Passing any loop flag
+    /// (`--once`, `--max-iterations`, `--interval-secs`, `--runtime`, `--drain`)
+    /// also starts the autonomous node loop, and with no explicit selector a
+    /// default project scope is started so autonomous claims are admitted.
     Start {
+        /// Optional scope selector: issue <n> | milestone <m> | project [<p>] | wu <WU>
+        #[arg(value_name = "SCOPE", num_args = 0..)]
+        scope: Vec<String>,
         #[arg(long)]
         once: bool,
         #[arg(long)]
         max_iterations: Option<u64>,
-        #[arg(long, default_value_t = 3)]
-        interval_secs: u64,
-        #[arg(long, default_value = "harness")]
-        runtime: String,
+        #[arg(long)]
+        interval_secs: Option<u64>,
+        #[arg(long)]
+        runtime: Option<String>,
         #[arg(long)]
         drain: bool,
     },
-    /// Pause the factory loop at the next node boundary
-    Pause,
-    /// Resume a paused factory loop
-    Resume,
-    /// Show the current factory state
+    /// Pause a factory scope (ScopeStore::pause) and the factory loop at the next node boundary.
+    ///
+    /// `vwl factory pause [issue <n> | milestone <m> | project [<p>] | wu <WU>]`
+    Pause {
+        /// Optional scope selector: issue <n> | milestone <m> | project [<p>] | wu <WU>
+        #[arg(value_name = "SCOPE", num_args = 0..)]
+        scope: Vec<String>,
+    },
+    /// Resume a paused factory scope (ScopeStore::resume) and the paused factory loop.
+    ///
+    /// `vwl factory resume [issue <n> | milestone <m> | project [<p>] | wu <WU>]`
+    Resume {
+        /// Optional scope selector: issue <n> | milestone <m> | project [<p>] | wu <WU>
+        #[arg(value_name = "SCOPE", num_args = 0..)]
+        scope: Vec<String>,
+    },
+    /// Show factory state. `vwl factory status [<selector>]` prints scope state;
+    /// `--json` (no selector) prints the autonomous loop status as JSON.
     Status {
+        /// Optional scope selector: issue <n> | milestone <m> | project [<p>] | wu <WU>
+        #[arg(value_name = "SCOPE", num_args = 0..)]
+        scope: Vec<String>,
         #[arg(long)]
         json: bool,
     },
@@ -88,34 +115,288 @@ struct IterationSummary {
 }
 
 pub fn run(repo_root: &Path, cmd: FactoryCommands) -> Result<()> {
+    let actor = crate::dev_session::resolve_actor(repo_root, None, "factory");
     match cmd {
         FactoryCommands::Start {
+            scope,
             once,
             max_iterations,
             interval_secs,
             runtime,
             drain,
-        } => start(
-            repo_root,
-            once,
-            max_iterations,
-            interval_secs,
-            &runtime,
-            drain,
-        ),
-        FactoryCommands::Pause => {
+        } => {
+            let scope_store = ScopeStore::new(repo_root);
+            // Unknown selector keywords are a human-readable error, never a stack trace.
+            let explicit = parse_scope_words(repo_root, &scope)?;
+            let has_scope = explicit.is_some();
+            let has_loop_flag = once
+                || max_iterations.is_some()
+                || interval_secs.is_some()
+                || runtime.is_some()
+                || drain;
+
+            // Start the scope (idempotently) when asked for explicitly...
+            if let Some(selector) = &explicit {
+                let record = scope_store.start(selector, &actor)?;
+                println!(
+                    "factory scope {} {}",
+                    record.scope_key,
+                    scope_state_label(record.state)
+                );
+            }
+
+            if has_scope && !has_loop_flag {
+                // scope-only `vwl factory start [<selector>]`
+                return Ok(());
+            }
+
+            if !has_scope && !has_loop_flag {
+                // bare `vwl factory start` -> scope start with default resolution
+                let selector = resolve_default_scope(repo_root)?;
+                let record = scope_store.start(&selector, &actor)?;
+                println!(
+                    "factory scope {} {}",
+                    record.scope_key,
+                    scope_state_label(record.state)
+                );
+                return Ok(());
+            }
+
+            // ...and when starting the autonomous loop with no explicit selector,
+            // start a default project scope (best-effort) so autonomous claims are admitted.
+            if !has_scope {
+                let _ = scope_store.start(&default_project_scope(repo_root), &actor);
+            }
+
+            start(
+                repo_root,
+                once,
+                max_iterations,
+                interval_secs.unwrap_or(3),
+                runtime.as_deref().unwrap_or("harness"),
+                drain,
+            )
+        }
+        FactoryCommands::Pause { scope } => {
+            // validate + pause a factory scope first (unknown selector / unknown scope -> clear error)
+            match parse_scope_words(repo_root, &scope)? {
+                Some(selector) => {
+                    let record = ScopeStore::new(repo_root).pause(&selector, &actor)?;
+                    println!(
+                        "factory scope {} {}",
+                        record.scope_key,
+                        scope_state_label(record.state)
+                    );
+                }
+                None => {
+                    // no explicit selector: pause the default scope if one resolves
+                    if let Ok(selector) = ScopeStore::resolve_default(repo_root) {
+                        if let Ok(record) = ScopeStore::new(repo_root).pause(&selector, &actor) {
+                            println!(
+                                "factory scope {} {}",
+                                record.scope_key,
+                                scope_state_label(record.state)
+                            );
+                        }
+                    }
+                }
+            }
+            // pause the autonomous loop at the next node boundary (existing behavior)
             FactoryStore::new(repo_root)
                 .set_status(FactoryStatus::Paused, crate::get_now_secs())?;
             println!("factory paused");
             Ok(())
         }
-        FactoryCommands::Resume => {
+        FactoryCommands::Resume { scope } => {
+            // resume a paused factory scope...
+            match parse_scope_words(repo_root, &scope)? {
+                Some(selector) => {
+                    let record = ScopeStore::new(repo_root).resume(&selector, &actor)?;
+                    println!(
+                        "factory scope {} {}",
+                        record.scope_key,
+                        scope_state_label(record.state)
+                    );
+                }
+                None => {
+                    // no explicit selector: resume the default scope if one resolves
+                    if let Ok(selector) = ScopeStore::resolve_default(repo_root) {
+                        if let Ok(record) = ScopeStore::new(repo_root).resume(&selector, &actor) {
+                            println!(
+                                "factory scope {} {}",
+                                record.scope_key,
+                                scope_state_label(record.state)
+                            );
+                        }
+                    }
+                }
+            }
+            // ...and resume the paused factory loop
             FactoryStore::new(repo_root)
                 .set_status(FactoryStatus::Running, crate::get_now_secs())?;
             println!("factory resumed");
             Ok(())
         }
-        FactoryCommands::Status { json } => status_cmd(repo_root, json),
+        FactoryCommands::Status { scope, json } => {
+            if scope.is_empty() && json {
+                // existing autonomous-loop status JSON
+                return status_cmd(repo_root, json);
+            }
+            match parse_scope_words(repo_root, &scope)? {
+                Some(selector) => print_scope_status(repo_root, &selector),
+                None => {
+                    if scope.is_empty() && !json {
+                        // bare `vwl factory status`: scope status with default resolution
+                        // (ScopeStore::resolve_default, or a clear error)
+                        let selector = resolve_default_scope(repo_root)?;
+                        print_scope_status(repo_root, &selector)
+                    } else {
+                        status_cmd(repo_root, json)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Lower-case stable label for a scope state.
+fn scope_state_label(state: ScopeState) -> &'static str {
+    match state {
+        ScopeState::Active => "Active",
+        ScopeState::Paused => "Paused",
+        ScopeState::Completed => "Completed",
+        ScopeState::Unknown => "Unknown",
+    }
+}
+
+/// `factory status [<selector>]`: stable, JSON-free text.
+fn print_scope_status(repo_root: &Path, selector: &ScopeSelector) -> Result<()> {
+    let store = ScopeStore::new(repo_root);
+    let status = store.status(selector)?;
+    let key = selector.canonical_key();
+
+    println!("scope: {key}");
+    println!("state: {}", status.state);
+    let claims = match status.new_autonomous_claims {
+        NewAutonomousClaims::Open => "open",
+        NewAutonomousClaims::Closed => "closed",
+    };
+    println!("new autonomous Claims through this scope: {claims}");
+
+    let in_flight = status.in_flight;
+    println!("in-flight slots: {}", in_flight.len());
+    if in_flight.is_empty() {
+        println!("in-flight: (none)");
+    } else {
+        println!("in-flight: {}", in_flight.join(", "));
+    }
+
+    // other active scopes that could still admit new autonomous claims
+    let mut others: Vec<String> = store
+        .list()?
+        .into_iter()
+        .filter(|record| record.state == ScopeState::Active && record.scope_key != key)
+        .map(|record| record.scope_key)
+        .collect();
+    others.sort();
+    println!(
+        "other active scopes that could still admit: {}",
+        others.len()
+    );
+    if others.is_empty() {
+        println!("  (none)");
+    } else {
+        for other in others {
+            println!("  - {other}");
+        }
+    }
+    Ok(())
+}
+
+/// Resolve an omitted selector to ScopeStore::resolve_default, with a clear human-readable error.
+fn resolve_default_scope(repo_root: &Path) -> Result<ScopeSelector> {
+    ScopeStore::resolve_default(repo_root).map_err(|err| match err {
+        VwlError::LedgerError(msg) if msg.contains("SCOPE_DEFAULT_MISSING") => VwlError::LedgerError(
+            "No factory scope selector given and no default scope is configured. Pass a selector (issue <n>, milestone <m>, project [<p>], wu <WU>) or set default_scope in .vwl/factory/config.yaml.".to_string(),
+        ),
+        other => other,
+    })
+}
+
+/// Default project scope for autonomous loop admission.
+fn default_project_scope(repo_root: &Path) -> ScopeSelector {
+    ScopeSelector::Project(project_name(repo_root))
+}
+
+/// Project name for the repo (`.vwl/project.yaml` `name`, else repo directory name).
+fn project_name(repo_root: &Path) -> String {
+    if let Ok(raw) = std::fs::read_to_string(repo_root.join(".vwl").join("project.yaml")) {
+        if let Ok(value) = serde_yaml::from_str::<serde_yaml::Value>(&raw) {
+            if let Some(name) = value.get("name").and_then(|n| n.as_str()) {
+                if !name.trim().is_empty() {
+                    return name.trim().to_string();
+                }
+            }
+        }
+    }
+    repo_root
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| "default".to_string())
+}
+
+/// Build the factory-scope [`Lineage`] (only source for scope membership).
+pub(crate) fn build_lineage(repo_root: &Path) -> Lineage {
+    IntakeStore::lineage(repo_root, &project_name(repo_root)).unwrap_or_default()
+}
+
+/// Parse optional scope words `[issue <n> | milestone <m> | project [<p>] | wu <WU>]`.
+///
+/// Empty -> `Ok(None)`. Unknown keyword / malformed value -> human-readable error.
+fn parse_scope_words(repo_root: &Path, words: &[String]) -> Result<Option<ScopeSelector>> {
+    let words: Vec<String> = words
+        .iter()
+        .map(|w| w.trim().to_string())
+        .filter(|w| !w.is_empty())
+        .collect();
+    if words.is_empty() {
+        return Ok(None);
+    }
+
+    let keyword = words[0].trim().to_ascii_lowercase();
+    let value_at = |idx: usize| -> Option<String> {
+        words
+            .get(idx)
+            .map(|v| v.trim().trim_start_matches('#').to_string())
+            .filter(|v| !v.is_empty())
+    };
+    let unknown = || {
+        VwlError::InvalidTask(format!(
+            "Unknown scope selector '{}'. Use issue <n>, milestone <m>, project [<p>], or wu <WU>.",
+            words.join(" ")
+        ))
+    };
+
+    match keyword.as_str() {
+        "issue" => {
+            let raw = value_at(1).ok_or_else(unknown)?;
+            let issue = raw.parse::<u64>().map_err(|_| unknown())?;
+            Ok(Some(ScopeSelector::Issue(issue)))
+        }
+        "milestone" => {
+            let value = value_at(1).ok_or_else(unknown)?;
+            Ok(Some(ScopeSelector::Milestone(value)))
+        }
+        "project" => {
+            let value = value_at(1).unwrap_or_else(|| project_name(repo_root));
+            Ok(Some(ScopeSelector::Project(value)))
+        }
+        "wu" | "workunit" | "work-unit" => {
+            let value = value_at(1).ok_or_else(unknown)?;
+            Ok(Some(ScopeSelector::WorkUnit(value)))
+        }
+        _ => Err(unknown()),
     }
 }
 
@@ -408,6 +689,7 @@ fn develop_task(
         Some(task_id.to_string()),
         Some(node_alias.to_string()),
         "factory",
+        true, // autonomous: ScopeStore::admit_claim inside the atomic claim
     )?;
     let task = LocalLedger::new(repo_root)?
         .get_tasks()?
