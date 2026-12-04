@@ -227,6 +227,50 @@ pub fn list(repo_root: &Path) -> Result<Vec<WorktreeInfo>> {
     Ok(out)
 }
 
+fn list_totals(items: &[WorktreeInfo]) -> (u64, u64) {
+    let total_bytes = items.iter().map(|w| w.total_bytes).sum();
+    let reclaimable_target_bytes = items
+        .iter()
+        .filter(|w| w.reclaimable())
+        .map(|w| w.target_bytes)
+        .sum();
+    (total_bytes, reclaimable_target_bytes)
+}
+
+fn render_list_json(items: &[WorktreeInfo]) -> Result<String> {
+    let (total_bytes, reclaimable_target_bytes) = list_totals(items);
+    let mut out = String::from("{\"worktrees\":[");
+    for (idx, w) in items.iter().enumerate() {
+        if idx > 0 {
+            out.push(',');
+        }
+        out.push('{');
+        out.push_str("\"task\":");
+        out.push_str(
+            &serde_json::to_string(&w.task)
+                .map_err(|e| VwlError::SerializationError(e.to_string()))?,
+        );
+        out.push_str(",\"total_bytes\":");
+        out.push_str(&w.total_bytes.to_string());
+        out.push_str(",\"target_bytes\":");
+        out.push_str(&w.target_bytes.to_string());
+        out.push_str(",\"state\":");
+        out.push_str(
+            &serde_json::to_string(w.state())
+                .map_err(|e| VwlError::SerializationError(e.to_string()))?,
+        );
+        out.push_str(",\"reclaimable\":");
+        out.push_str(if w.reclaimable() { "true" } else { "false" });
+        out.push('}');
+    }
+    out.push_str("],\"total_bytes\":");
+    out.push_str(&total_bytes.to_string());
+    out.push_str(",\"reclaimable_target_bytes\":");
+    out.push_str(&reclaimable_target_bytes.to_string());
+    out.push('}');
+    Ok(out)
+}
+
 #[derive(Debug, Default)]
 pub struct GcReport {
     pub applied: bool,
@@ -374,8 +418,6 @@ pub fn ensure_free_disk(repo_root: &Path) -> Result<()> {
 pub fn print_list(repo_root: &Path) -> Result<()> {
     let items = list(repo_root)?;
     println!("{:<28} {:>10} {:>10}  STATE", "TASK", "TOTAL", "TARGET");
-    let mut reclaimable = 0;
-    let mut total = 0;
     for w in &items {
         println!(
             "{:<28} {:>10} {:>10}  {}",
@@ -384,17 +426,20 @@ pub fn print_list(repo_root: &Path) -> Result<()> {
             human(w.target_bytes),
             w.state()
         );
-        total += w.total_bytes;
-        if w.reclaimable() {
-            reclaimable += w.target_bytes;
-        }
     }
+    let (total, reclaimable) = list_totals(&items);
     println!(
         "{} worktree(s), {} total; reclaimable target/ space: {}",
         items.len(),
         human(total),
         human(reclaimable)
     );
+    Ok(())
+}
+
+pub fn print_list_json(repo_root: &Path) -> Result<()> {
+    let items = list(repo_root)?;
+    println!("{}", render_list_json(&items)?);
     Ok(())
 }
 

@@ -1495,7 +1495,10 @@ enum ChainCommands {
 #[derive(Subcommand)]
 enum WorktreeCommands {
     /// List task worktrees with size, ledger state and reclaimable space
-    List,
+    List {
+        #[arg(long)]
+        json: bool,
+    },
     /// Remove build output (default: dry run) of Confirmed, clean, idle task worktrees
     Gc {
         /// Actually delete (default is a dry run)
@@ -2580,7 +2583,13 @@ fn try_main() -> Result<()> {
         Commands::Worktree { cmd } => {
             let repo_root = GitInspector::main_checkout_root(&current_dir)?;
             match cmd {
-                WorktreeCommands::List => disk::print_list(&repo_root)?,
+                WorktreeCommands::List { json } => {
+                    if json {
+                        disk::print_list_json(&repo_root)?;
+                    } else {
+                        disk::print_list(&repo_root)?;
+                    }
+                }
                 WorktreeCommands::Gc { apply, target_only } => {
                     let report = disk::gc(&repo_root, apply, target_only, None)?;
                     disk::print_gc(&report);
