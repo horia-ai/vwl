@@ -1,0 +1,16 @@
+event_id: CAP-VAL-5c2980e2ef45-0
+execution_id: exec-val-M0-NODEAUTO-002
+work_unit_id: M0-NODEAUTO-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:b0645c043f6c82138957961b86e4c1f6110b98c19f7468246d6a748d90c956b1
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-core --test m0_node_autonomy_tests
+args_digest: sha256:cb059a5356bda6a67af98022712d198f6d1dd8cef8a503095d0cd15efa7a9ac9
+duration_ms: 12392
+outcome: SUCCEEDED
+recorded_at: 1796371365
