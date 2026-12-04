@@ -53,6 +53,15 @@ pub struct AcceptanceRunner {
     setup: Vec<String>,
 }
 
+/// Scratch directory (logs + the clean-checkout parent) removed on EVERY exit path, success or error.
+struct ScratchDir(PathBuf);
+
+impl Drop for ScratchDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
 struct TempWorktree {
     repo_root: PathBuf,
     path: PathBuf,
@@ -74,15 +83,7 @@ impl Drop for TempWorktree {
 fn git_cmd(dir: &Path) -> Command {
     let mut c = Command::new("git");
     c.current_dir(dir);
-    for var in [
-        "GIT_DIR",
-        "GIT_INDEX_FILE",
-        "GIT_WORK_TREE",
-        "GIT_PREFIX",
-        "GIT_COMMON_DIR",
-    ] {
-        c.env_remove(var);
-    }
+    crate::git_env::scrub_git_env(&mut c);
     c
 }
 
@@ -145,6 +146,7 @@ impl AcceptanceRunner {
         let base_dir =
             std::env::temp_dir().join(format!("vwl-accept-{}-{nanos}", std::process::id()));
         fs::create_dir_all(&base_dir)?;
+        let _scratch = ScratchDir(base_dir.clone());
         let wt_path = base_dir.join("tree");
         let add = git_cmd(repo_root)
             .args(["worktree", "add", "--detach", "-q"])

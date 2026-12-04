@@ -56,3 +56,6 @@ packages/vwl/bin/native/
 .vwl/nodes/*/signing.key
 .vwl/nodes/*/encryption.key
 .vwl/org/
+
+# VWL local caches (shared cargo target, disk gc telemetry)
+.vwl/cache/
