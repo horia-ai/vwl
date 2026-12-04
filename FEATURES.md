@@ -74,6 +74,8 @@ Every item below was delivered through the governed loop (claim -> isolated work
 
 ### `M0` final build — In progress / next (wiki v7.4 + v7.5 + v7.6, issues `#375`–`#390`)
 v7.7: scoped factory (`#410` scope, `#411` Node autonomy, `#412` wake sources, `#413` governed intake) and HARNESS_OBSERVED assurance (`#397`); M0 exit evidence is real dogfooding (`#414`), not a canned demo.
+
+v7.7 Success Hardened (§598, §619–§668): adaptive assurance (`#424`), WorkAdmission/ChangeSurface (`#425`), WorkGraph/InterferenceGraph frontier (`#426`), validation backpressure + block reasons (`#427`), `vwl eval` suite E0–E5 (`#428`–`#430`), ops metrics (`#431`); D0 comparative benchmark (`#432`–`#435`).
 v7.6 reporting isolation: support destination resolver independent of the Project (`#386`), `/regression` intake (`#387`), domain routing (`#388`), Project repo identity fix (`#389`), npm/release distribution (`#390`). Docs: `docs/GETTING-STARTED.md`, `docs/MIGRATION.md`.
 
 `/factory start|pause|status` autonomous loop (`#375`), validation-obligation slots + assurance status (`#376`), raw/coarse Issue path (`#377`), progressive adoption profiles in setup (`#378`), mandatory Project kit + `vwl install status` + `vwl capabilities` + doctor severities (`#379`), namespaced encrypted WorkLedger extensions (`#380`), flexible entry points + ReviewTarget (`#381`), regression authority chain (`#382`), install-and-dogfood variant matrix (`#383`), one capability model with ceilings (`#368`), OS-level sandbox, key rotation/epochs (`#313`), CredentialBroker (`#329`), node recovery bundle (`#330`), `/recovery` (`#331`), report submission (`#327`).

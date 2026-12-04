@@ -255,3 +255,34 @@ Rules worth remembering: manual `/dev` `/validate` never auto-start a scope (§4
 
 ### Status of the v7.x M0 build (this repo, dogfooded)
 Merged and validated: harness-first loop, same-host independence, kit/capabilities, project repo identity, support target + feedback target, validation slots (core), ReviewTarget (core), install matrix, two distributions (`@aep/vwl` published to Artifactory, `docs/DISTRIBUTIONS.md`), runner auto-setup. In progress (real agents): factory base loop, regression chain, assurance record.
+
+## 24. v7.7 Success Hardened — Coverage and M0/D0 Scope (§598–§599, §619–§668)
+
+Source: `VWL_v7.7_Final_Canonical_Success_Hardened.md` (supersedes the Scoped Factory file as the design baseline; sections 467–597 are unchanged). Rule §652: design freeze — no new major M0 authority/planning primitive unless implementation or an M0/D0 evaluation shows a failure the existing primitives cannot address. §653: an evaluation never resolves a risk, architecture does; no `/vwl eval risks` user command.
+
+| Requirement | Issue | Milestone |
+|---|---|---|
+| AssuranceClass LOW..CRITICAL, deterministic minimum floor (semantic may only raise), inheritance through ancestry (no laundering by decomposition), applicability-gated evidence reuse (§598.1–.2, E3) | #424 M0-ADAPT-001 | M0 |
+| WorkAdmission (fast path vs architecture path), planned vs measured ChangeSurface, `CHANGE_SURFACE_EXCEEDED` (§598.3, .5, .9) | #425 M0-ADMIT-001 | M0 |
+| Project WorkGraph/ArchitectureGraph/InterferenceGraph, parallel-safe DevelopmentFrontier, `admitted_parallelism`, CAS graph deltas; planner never authority (§598.4, .6, .7, .11) | #426 M0-GRAPH-001 | M0 |
+| Validation backpressure in admission + `FactoryBlockReason` + status that explains non-action (§598.8, .13, .14, E5) | #427 M0-BACKPRESSURE-001 | M0 |
+| `vwl eval` framework, EvalSpec, `.vwl/evals/`, benchmark_run, hidden seeds, UNKNOWN never imputed (§619–§620, §631) | #428 M0-EVAL-001 | M0 |
+| 20–50 task controlled suite, seeded defect taxonomy, E1 blind validator confusion matrix (§622) | #429 M0-EVAL-002 | M0 |
+| E0 authority/replay, E2 planning, E3 assurance, E4 handoff, E5 backpressure + M0→D0 interlock report (§622.2, §649) | #430 M0-EVAL-003 | M0 |
+| Ops metrics: governance cost classes, human time/interventions, cost + pricing snapshot, context size, stale/re-exec/composition counters (§598.18, §620–§621) | #431 M0-OPSMETRICS-001 | M0 |
+| Direct-harness vs VWL_SINGLE vs VWL_FACTORY benchmark; negative result blocks marketplace/economics (§598.19, §623) | #432 D0-BENCH-001 | D0 |
+| Planner as fallible predictor, scale ladder (§624) | #433 D0-PLANEVAL-001 | D0 |
+| Validator effectiveness: controlled + historical + forward, independence ablations (§625) | #434 D0-VALEVAL-001 | D0 |
+| Governance tax, context scale, intervention taxonomy, adoption (§626, §629, §657, §662) | #435 D0-TAX-001 | D0 |
+| Org/Repo assurance floors, architecture triggers, context boundaries (§598.21) | #436 M1-POLICY-001 | M1 |
+| Non-author, 3–5 Project generalization (§629, §632) | #437 M1-EVAL-001 | M1 |
+| Distributed WorkGraph reconciliation, fairness, drain (§661, §627) | #438 M2-WORKGRAPH-001 | M2 |
+| Hierarchical composition cells on strict linear Git (§659) | #439 M2-COMPOSE-001 | M2 |
+| Fleet ladder, recovery under churn (§627–§628) | #440 M2-EVAL-001 | M2 |
+| Incremental impact indexes, sparse context (§660) | #441 M3-IMPACT-001 | M3 |
+| 100–1000 Node stress; no 100x claim from activity (§624.3, §649) | #442 M3-EVAL-001 | M3 |
+| Outcome-calibrated planner/assurance/routing with held-out evidence (§598.21, §649) | #443 M4-CALIBRATE-001 | M4 |
+
+Promotion interlocks (§649): M0→D0 needs authority/replay green, real unique validator catches, planner instrumentation, ChangeSurface recorded, governance cost classes, intervention log, backpressure observable, simple install→doctor→governed work. D0→M1 needs the full benchmark evidence package with no hidden failed runs. M1→M2 needs a non-author team. M2→M3 needs real multi-machine fleet with zero dual authority. 100x claims need measured confirmed/surviving throughput, never raw activity.
+
+Both remotes carry the same milestones (descriptions updated) and issues: `horia-ai/vwl` is the source, `Adobe-Experience-Platform/vwl` is mirrored with `scripts/sync-github-meta.py --apply` (map in `.vwl/mirror/adobe-issues.json`).

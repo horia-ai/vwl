@@ -1,0 +1,12 @@
+id: M0-ADAPT-001
+objective: |-
+  (M0-ADAPT-001, issue #424, wiki v7.7 Success Hardened) Adaptive assurance: AssuranceClass LOW|MEDIUM|HIGH|CRITICAL with deterministic minimum-risk floor, inheritance through causal ancestry, applicability-gated evidence reuse (spec §598.1, §598.2, E3)
+
+  SCOPE: Every admitted work item resolves an `AssuranceClass`. A deterministic minimum floor is computed from observable facts BEFORE semantic routing (schema/db migration, auth/security boundary, public API/protocol contract, high-fan-out shared interface, cross-component write surface, production/infra control, irreversible external effect, unknown ChangeSurface, large/coupled Candidate over threshold, Developer self-spec of policy-sensitive work). Semantic Triage/Spec/Validator reasoning may RAISE the class, never lower the floor. Risk/assurance obligations propagate through causal ancestry: decomposing a HIGH parent into small children cannot launder inherited obligations unless the inherited VerificationPlan explicitly proves the stronger obligation is satisfied elsewhere. Class drives extra planning, semantic validation, challenger count, provider/model diversity, composition depth, human escalation; it never changes Claim/fence semantics. Evidence reuse (cache) is allowed only when a deterministic applicability predicate succeeds (same relevant digests, same-or-stronger ProtocolProfile/RolePlan, no changed dependency in impact closure, valid Candidate/base binding, freshness, no superseding Regression/Outcome, tool identity unchanged); a semantic PASS is NEVER copied because a cache key matches; uncertain applicability => rerun/escalate.
+
+  ACCEPTANCE DETAIL: unit tests for floor triggers; attempts to label schema/auth/public-contract LOW are rejected; HIGH parent split into LOW children still carries inherited obligations; downstream policy weakening rejected; reuse refused after a dependency in the impact closure changed; semantic PASS never reused by cache key; higher class produces explicit additional work/evidence visible in `vwl why`. Eval E3 fixture passes.
+
+  Implement in crates/vwl-core with a new integration test file crates/vwl-core/tests/m0_adaptive_assurance_tests.rs; keep M0 scope ceiling (no whole-program analysis, no learned scheduling); the planner/evaluator is never authority.
+acceptance:
+- cargo test -p vwl-core --test m0_adaptive_assurance_tests
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324

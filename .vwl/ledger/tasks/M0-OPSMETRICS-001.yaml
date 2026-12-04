@@ -1,0 +1,12 @@
+id: M0-OPSMETRICS-001
+objective: |-
+  (M0-OPSMETRICS-001, issue #431, wiki v7.7 Success Hardened) Operational product telemetry: governance cost classes, human time/interventions, provider cost + pricing snapshot, context-manifest size, stale/re-exec and composition-conflict counters (spec §598.18, §620.1, §620.2, §621)
+
+  SCOPE: Ledger-derived (no telemetry backend) metrics that distinguish activity (diagnostic only: Node utilization, model calls, tokens, WUs attempted, Claims) from primary product metrics: production-surviving confirmed work / human engineering hour, human minutes / confirmed WU, lead time admitted->confirmed, cost / confirmed WU, rework/repair rate, escaped-regression rate, failed-work recovery time, stale/re-execution rate, composition-conflict rate, Validator backlog/latency, unique grounded Validator catches, false blocker rate, human escalation rate, planner ChangeSurface precision/recall proxies. Record requested/resolved provider/model/effort and actual cost where observable; `UNKNOWN` preferred over fabricated precision; keep pricing snapshot + normalized usage (tokens, duration, executions, compute class) so cost is recomputable. Classify governance cost (planning, architecture review, validation, composition, re-execution) separately from implementation. Aggregate parent/child lineage back to Issue/outcome scope so splitting cannot manufacture productivity. Surface in `vwl metrics`.
+
+  ACCEPTANCE DETAIL: `vwl metrics` shows each primary metric from a recorded fixture ledger with UNKNOWN where unobserved; child-WU split does not change per-Issue productivity; provider-cost recompute test with changed pricing snapshot; secret-safe test.
+
+  Implement in crates/vwl-core with a new integration test file crates/vwl-core/tests/m0_ops_metrics_tests.rs; keep M0 scope ceiling (no whole-program analysis, no learned scheduling); the planner/evaluator is never authority.
+acceptance:
+- cargo test -p vwl-core --test m0_ops_metrics_tests
+base: 13e9d11ceacda74e6b96fbd2f6fbe35f95f49324
