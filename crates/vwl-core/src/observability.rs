@@ -169,6 +169,11 @@ pub struct WhyExplanation {
     pub regressions: Vec<String>,
     pub causal_trace: Vec<TraceStage>,
     pub summary: String,
+    /// Adaptive assurance (M0-ADAPT-001; spec §598.1/§598.2; E3): per-work-unit
+    /// `vwl why` rendering showing assurance class, deterministic floor, inherited
+    /// obligations, and explicit additional work/evidence. Never authority.
+    #[serde(default)]
+    pub assurance: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -580,6 +585,15 @@ impl LedgerProjector {
                     .iter()
                     .flat_map(|w| w.causal_trace.clone())
                     .collect();
+                // Adaptive assurance visible in `vwl why` (M0-ADAPT-001 §598.1/§598.2 E3).
+                let assurance_store =
+                    crate::adaptive_assurance::AdaptiveAssuranceStore::new(repo_root);
+                let mut assurance: Vec<String> = Vec::new();
+                for w in &filtered_wus {
+                    if let Ok(Some(a)) = assurance_store.get(&w.work_unit_id) {
+                        assurance.push(a.render_why());
+                    }
+                }
                 Some(WhyExplanation {
                     commit_sha: sha.clone(),
                     parent_commit,
@@ -594,6 +608,7 @@ impl LedgerProjector {
                         filtered_wus.len(),
                         repo_info.root.display()
                     ),
+                    assurance,
                 })
             }
             _ => None,

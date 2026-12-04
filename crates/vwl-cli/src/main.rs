@@ -10,6 +10,7 @@ mod factory;
 mod friendly;
 mod intake;
 mod loop_cmds;
+mod node_wake;
 mod setup;
 use vwl_core::{
     canonicalizer::{
@@ -203,6 +204,12 @@ enum Commands {
         node: Option<String>,
         #[arg(long, default_value = "opencode")]
         harness: String,
+        /// Autonomous take: refuse unless this Node is ACTIVE_AUTONOMOUS (not MANUAL_ONLY / PAUSED_*),
+        /// and call ScopeStore::admit_claim inside the atomic claim so a paused/closed factory scope
+        /// rejects the claim. A manual take (without this flag) is a separate bounded admission path:
+        /// it is unaffected by Node autonomy and never auto-starts a scope.
+        #[arg(long)]
+        autonomous: bool,
     },
 
     /// Developer: submit the commits made in the task worktree as the candidate WorkUnit
@@ -524,6 +531,12 @@ enum Commands {
     Node {
         #[command(subcommand)]
         cmd: NodeCommands,
+    },
+
+    /// Wake sources (vwl-core::wake): record external wake events, list pending, reconcile.
+    Wake {
+        #[command(subcommand)]
+        cmd: WakeCommands,
     },
 
     /// Hierarchical causal-tree Regression Validator search & RegressionAttributionProof
@@ -1599,12 +1612,45 @@ enum NodeCommands {
         message: String,
         signature: String,
     },
-    /// Set local node autonomy mode (manual | autonomous | paused) decoupled from eligibility
+    /// Node autonomy (M0-CLI-002 / vwl-core::node_autonomy).
+    ///
+    /// `vwl node autonomy status|on|off [--node <alias>]` reports/sets MANUAL_ONLY vs ACTIVE_AUTONOMOUS.
+    /// Legacy form `vwl node autonomy <node> <mode>` (manual | autonomous | paused) is still accepted.
     Autonomy {
-        /// Registered node alias or ID (e.g. N101, N201)
-        node: String,
-        /// Target autonomy mode: manual, autonomous, paused
-        mode: String,
+        /// `status`, `on`, `off`, or (legacy) a registered node alias or ID
+        #[arg(value_name = "ACTION_OR_NODE")]
+        action: Option<String>,
+        /// (legacy) target autonomy mode when first arg is a node alias: manual | autonomous | paused
+        #[arg(value_name = "MODE")]
+        mode: Option<String>,
+        /// Node alias (e.g. N101, N201); defaults to the active/only Node
+        #[arg(long)]
+        node: Option<String>,
+    },
+    /// Pause a node: `--drain` finishes current work then accepts no new claims; `--now` stops promptly.
+    /// A paused node refuses autonomous takes until `vwl node resume`. A manual take is unaffected.
+    Pause {
+        /// Finish in-flight work; accept no new claims (PAUSED_DRAIN)
+        #[arg(long, conflicts_with = "now")]
+        drain: bool,
+        /// Stop promptly; accept no new claims (PAUSED_NOW)
+        #[arg(long)]
+        now: bool,
+        /// Node alias (e.g. N101, N201); defaults to the active/only Node
+        #[arg(long)]
+        node: Option<String>,
+    },
+    /// Resume a paused node: ACTIVE_AUTONOMOUS if autonomy is enabled, else MANUAL_ONLY.
+    Resume {
+        /// Node alias (e.g. N101, N201); defaults to the active/only Node
+        #[arg(long)]
+        node: Option<String>,
+    },
+    /// Show node capacity: CapacityPolicy limits, occupancy, and active reservations.
+    Capacity {
+        /// Node alias (e.g. N101, N201); defaults to the active/only Node
+        #[arg(long)]
+        node: Option<String>,
     },
     /// Execute a bounded single-host tick for a registered node on canonical queues & ClaimLeases
     Run {
@@ -1619,6 +1665,50 @@ enum NodeCommands {
         /// Output machine-readable JSON
         #[arg(long)]
         json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum WakeCommands {
+    /// Record a wake event. Stores ONLY a sha256 payload digest, never raw payload.
+    /// Duplicates (same source + delivery id, or same payload) and VWL-projection self-events
+    /// are reported as such and never create a new pending wake.
+    Record {
+        /// Wake source: schedule | ci | alert | custom | poll
+        #[arg(long, value_parser = ["schedule", "ci", "alert", "custom", "poll"])]
+        source: String,
+        /// Source-provided delivery id for dedupe (idempotency); optional
+        #[arg(long)]
+        delivery_id: Option<String>,
+        /// Payload file; only a sha256 digest of its bytes is stored; optional
+        #[arg(long)]
+        payload_file: Option<PathBuf>,
+        /// Optional subject (e.g. issue:918, scope:M0); part of the dedupe key
+        #[arg(long)]
+        subject: Option<String>,
+        /// Source id (e.g. schedule:nightly, github:webhook); defaults to a per-source CLI id
+        #[arg(long)]
+        source_id: Option<String>,
+        /// Origin actor; events from VWL projection actors are suppressed as self-events
+        #[arg(long)]
+        origin_actor: Option<String>,
+        /// Extra projection actor name (repeatable); built-ins always include vwl / vwl-bot / vwl-projection
+        #[arg(long = "projection-actor")]
+        projection_actor: Vec<String>,
+        /// Record as unauthenticated (authenticated sources are rejected by vwl-core)
+        #[arg(long)]
+        unauthenticated: bool,
+    },
+    /// List pending (not-yet-reconciled) wakes
+    Pending {
+        /// Output machine-readable JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Mark a wake reconciled. Idempotent: reconciling again succeeds; it leaves `wake pending`.
+    Reconcile {
+        /// wake id (WAKE-<hex>)
+        wake_id: String,
     },
 }
 
@@ -2314,10 +2404,11 @@ fn try_main() -> Result<()> {
             task,
             node,
             harness,
+            autonomous,
         } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)
                 .and_then(|r| GitInspector::main_checkout_root(&r))?;
-            loop_cmds::take(&repo_root, task, node, &harness)?;
+            loop_cmds::take(&repo_root, task, node, &harness, autonomous)?;
         }
         Commands::Finish { task } => {
             loop_cmds::finish(&current_dir, task)?;
@@ -4935,27 +5026,78 @@ fn try_main() -> Result<()> {
                     println!("Signature INVALID for public key {}", pubkey);
                 }
             }
-            NodeCommands::Autonomy { node, mode } => {
+            NodeCommands::Autonomy { action, mode, node } => {
                 let repo_root = GitInspector::find_repo_root(&current_dir)?;
-                let parsed = vwl_core::LocalAutonomyMode::parse(&mode)?;
-                let registry = vwl_core::NodeRegistryStore::new(&repo_root);
-                let found = registry
-                    .list_nodes()?
-                    .into_iter()
-                    .find(|n| n.node_id == node || n.alias == node)
-                    .ok_or_else(|| {
-                        VwlError::InvalidTask(format!("Registered Node '{}' not found", node))
-                    })?;
-                let rec = vwl_core::AutonomyStore::set_mode(
-                    &repo_root,
-                    &found.node_id,
-                    parsed,
-                    get_now_secs(),
-                )?;
-                println!(
-                    "Node '{}' ({}) autonomy mode set to {:?}",
-                    found.alias, rec.node_id, rec.mode
-                );
+                let action_lc = action.as_deref().map(|a| a.trim().to_ascii_lowercase());
+                match action_lc.as_deref() {
+                    None | Some("status") => node_wake::autonomy_status(&repo_root, node)?,
+                    Some("on") => node_wake::autonomy_on(&repo_root, node)?,
+                    Some("off") => node_wake::autonomy_off(&repo_root, node)?,
+                    _ => {
+                        // Legacy: `vwl node autonomy <node> <mode>` (manual | autonomous | paused),
+                        // decoupled from eligibility (vwl-core::autonomy).
+                        let node_name = action.clone().or(node).ok_or_else(|| {
+                            VwlError::InvalidTask(
+                                "Legacy `vwl node autonomy <node> <mode>` requires a node alias"
+                                    .to_string(),
+                            )
+                        })?;
+                        let mode = mode.ok_or_else(|| {
+                            VwlError::InvalidTask(
+                                "Legacy `vwl node autonomy <node> <mode>` requires a mode: manual | autonomous | paused"
+                                    .to_string(),
+                            )
+                        })?;
+                        let parsed = vwl_core::LocalAutonomyMode::parse(&mode)?;
+                        let registry = vwl_core::NodeRegistryStore::new(&repo_root);
+                        let found = registry
+                            .list_nodes()?
+                            .into_iter()
+                            .find(|n| n.node_id == node_name || n.alias == node_name)
+                            .ok_or_else(|| {
+                                VwlError::InvalidTask(format!(
+                                    "Registered Node '{}' not found",
+                                    node_name
+                                ))
+                            })?;
+                        let rec = vwl_core::AutonomyStore::set_mode(
+                            &repo_root,
+                            &found.node_id,
+                            parsed,
+                            get_now_secs(),
+                        )?;
+                        println!(
+                            "Node '{}' ({}) autonomy mode set to {:?}",
+                            found.alias, rec.node_id, rec.mode
+                        );
+                    }
+                }
+            }
+            NodeCommands::Pause { drain, now, node } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                let mode = match (drain, now) {
+                    (true, false) => vwl_core::node_autonomy::PauseMode::Drain,
+                    (false, true) => vwl_core::node_autonomy::PauseMode::Now,
+                    (true, true) => {
+                        return Err(VwlError::InvalidTask(
+                            "`vwl node pause` accepts exactly one of --drain or --now".to_string(),
+                        ))
+                    }
+                    (false, false) => {
+                        return Err(VwlError::InvalidTask(
+                            "`vwl node pause` requires one of --drain or --now".to_string(),
+                        ))
+                    }
+                };
+                node_wake::node_pause(&repo_root, node, mode)?;
+            }
+            NodeCommands::Resume { node } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                node_wake::node_resume(&repo_root, node)?;
+            }
+            NodeCommands::Capacity { node } => {
+                let repo_root = GitInspector::find_repo_root(&current_dir)?;
+                node_wake::node_capacity(&repo_root, node)?;
             }
             NodeCommands::Run {
                 node,
@@ -4995,6 +5137,65 @@ fn try_main() -> Result<()> {
                 }
             }
         },
+
+        Commands::Wake { cmd } => {
+            let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            match cmd {
+                WakeCommands::Record {
+                    source,
+                    delivery_id,
+                    payload_file,
+                    subject,
+                    source_id,
+                    origin_actor,
+                    projection_actor,
+                    unauthenticated,
+                } => {
+                    let source = node_wake::parse_wake_source(&source)?;
+                    let default_source_id = format!("cli:{}", source.as_str().to_ascii_lowercase());
+                    let outcome = node_wake::wake_record(
+                        &repo_root,
+                        node_wake::WakeRecordArgs {
+                            source,
+                            source_id: source_id
+                                .filter(|s| !s.trim().is_empty())
+                                .unwrap_or(default_source_id),
+                            delivery_id,
+                            subject,
+                            payload_file,
+                            origin_actor,
+                            projection_actors: projection_actor,
+                            authenticated: !unauthenticated,
+                        },
+                    )?;
+                    let label = node_wake::wake_outcome_label(&outcome);
+                    match &outcome {
+                        vwl_core::wake::WakeOutcome::Accepted { wake_id } => {
+                            println!("recorded pending wake {wake_id}");
+                        }
+                        vwl_core::wake::WakeOutcome::Duplicate { of } => {
+                            println!("duplicate of existing wake {of}; not a new pending wake");
+                        }
+                        vwl_core::wake::WakeOutcome::SuppressedSelfProjection => {
+                            println!(
+                                "suppressed self-event (VWL projection); not a new pending wake"
+                            );
+                        }
+                        vwl_core::wake::WakeOutcome::RejectedUnauthenticated => {
+                            println!("rejected unauthenticated source; not a new pending wake");
+                        }
+                    }
+                    println!("{label}");
+                    // A duplicate / suppressed self-event is reported, never recorded as pending.
+                }
+                WakeCommands::Pending { json } => {
+                    node_wake::wake_pending(&repo_root, json)?;
+                }
+                WakeCommands::Reconcile { wake_id } => {
+                    node_wake::wake_reconcile(&repo_root, &wake_id)?;
+                }
+            }
+        }
 
         Commands::Regression { cmd } => match cmd {
             RegressionCommands::Analyze {
@@ -5253,6 +5454,9 @@ fn try_main() -> Result<()> {
                 }
                 for p in &w.proof_summaries {
                     println!("  - Proofs:   {}", p);
+                }
+                for a in &w.assurance {
+                    println!("  - Assurance:\n{}", a);
                 }
                 println!("  Parity Digest: {}", proj.parity_digest);
             }
