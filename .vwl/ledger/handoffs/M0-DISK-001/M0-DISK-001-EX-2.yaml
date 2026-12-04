@@ -1,0 +1,35 @@
+work_unit_id: M0-DISK-001
+execution_id: M0-DISK-001-EX-2
+generation: 2
+node_id: N101
+harness: opencode
+base_sha: 074668aac449ad4a0fed6c97cb99869e3875a146
+fence: 2
+predicates:
+- name: baseline_green
+  status: NOT_STARTED
+- name: reproduce
+  status: NOT_STARTED
+- name: create_failing_test
+  status: NOT_STARTED
+- name: prove_RED
+  status: NOT_STARTED
+- name: implement
+  status: NOT_STARTED
+- name: prove_GREEN
+  status: NOT_STARTED
+- name: refactor
+  status: NOT_STARTED
+- name: integration
+  status: NOT_STARTED
+- name: static_gates
+  status: NOT_STARTED
+- name: produce_candidate
+  status: NOT_STARTED
+effects: []
+context_notes:
+- 'M0-DISK-001-EX-2 ended without a candidate: Verification failed: NO_CANDIDATE: the agent produced no commit for task ''M0-DISK-001'' (worktree HEAD is still the base 074668aac449); no WorkUnit was created'
+interruption: HARNESS_EXITED
+resumed_from: M0-DISK-001-EX-1
+stale_parent: false
+created_at: 1796414854

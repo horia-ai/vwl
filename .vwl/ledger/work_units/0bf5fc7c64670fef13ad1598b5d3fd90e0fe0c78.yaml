@@ -1,0 +1,36 @@
+task: M0-FINISH-001
+commit: 0bf5fc7c64670fef13ad1598b5d3fd90e0fe0c78
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818
+commits:
+- sha: 5c51c62a4df796bd72cb24676c615151db9d8e13
+  role: unit-test
+  actor: N101
+- sha: be48c9473a68faca2d855d01c1773058be5aaa12
+  role: implementation
+  actor: N101
+- sha: aab0729b052b5c09006a78d0e837a3b90669df71
+  role: implementation
+  actor: N101
+- sha: f73c7a462b412c3d4b28aa11ad2d8d58a599b945
+  role: implementation
+  actor: N101
+- sha: 9b03ce60cb183dfdfd8db28327bfb209e304c9a4
+  role: implementation
+  actor: N101
+- sha: 074668aac449ad4a0fed6c97cb99869e3875a146
+  role: implementation
+  actor: N101
+- sha: 9e43d8efe7dc2d39ce93df35402d676f6ca6dd05
+  role: implementation
+  actor: N101
+- sha: 988fb82b73adff479d0a6a6165e9bb2e2a6b6d2d
+  role: implementation
+  actor: N101
+- sha: b7f7acbbd92f38b385cbc21b97cd55bc1dc2563f
+  role: implementation
+  actor: N101
+- sha: 0bf5fc7c64670fef13ad1598b5d3fd90e0fe0c78
+  role: implementation
+  actor: N101
+candidate: 0bf5fc7c64670fef13ad1598b5d3fd90e0fe0c78
+spec_digest: 2fe439658cea3791dc214c46dbbca14a66ae22752797216593c92a1c9d7ce65e

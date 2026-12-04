@@ -1,0 +1,12 @@
+task: M0-DISK-001
+commit: 5a214ad4b75038906204cbbaf3e7d635c7a04fc3
+base: 074668aac449ad4a0fed6c97cb99869e3875a146
+commits:
+- sha: 9e43d8efe7dc2d39ce93df35402d676f6ca6dd05
+  role: unit-test
+  actor: N101
+- sha: 5a214ad4b75038906204cbbaf3e7d635c7a04fc3
+  role: implementation
+  actor: N101
+candidate: 5a214ad4b75038906204cbbaf3e7d635c7a04fc3
+spec_digest: 2f8f80b3052d8ff806d67f549d09f524c8ffe6a9c87e512a1cc8849fe709ca61

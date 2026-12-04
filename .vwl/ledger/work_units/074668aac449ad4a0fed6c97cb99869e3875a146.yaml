@@ -1,0 +1,25 @@
+task: M0-ISOLATE-001
+commit: 074668aac449ad4a0fed6c97cb99869e3875a146
+base: 8c9c6f88e0db57a6b69ed3858ec32f2afceca818
+commits:
+- sha: 5c51c62a4df796bd72cb24676c615151db9d8e13
+  role: unit-test
+  actor: opencode
+- sha: be48c9473a68faca2d855d01c1773058be5aaa12
+  role: implementation
+  actor: opencode
+- sha: aab0729b052b5c09006a78d0e837a3b90669df71
+  role: implementation
+  actor: opencode
+- sha: f73c7a462b412c3d4b28aa11ad2d8d58a599b945
+  role: implementation
+  actor: opencode
+- sha: 9b03ce60cb183dfdfd8db28327bfb209e304c9a4
+  role: implementation
+  actor: opencode
+- sha: 074668aac449ad4a0fed6c97cb99869e3875a146
+  role: implementation
+  actor: opencode
+candidate: 074668aac449ad4a0fed6c97cb99869e3875a146
+spec_digest: c69e0a205cbd241280c533769fa9619353034e354e904dc980823a1cc1be9cf3
+dependency_snapshot: sha256:886bf39d7207a80bd3b359ab79bce4c7ed4f76f0956f3b1c2a673d0dfda84b72

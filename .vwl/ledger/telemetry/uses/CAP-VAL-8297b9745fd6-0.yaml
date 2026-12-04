@@ -1,0 +1,16 @@
+event_id: CAP-VAL-8297b9745fd6-0
+execution_id: exec-val-M0-ISOLATE-001
+work_unit_id: M0-ISOLATE-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:8e0179c88474570b798bea4337f37d82f9310c43173bb084ec856d728f34c256
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_git_env_isolation_tests && cargo test -p vwl-core --test m0_git_env_isolation_tests
+args_digest: sha256:4c0080ff59c9967572bcc6de20be3e7b89d6abc8fe503b5d683ee7fb51072f23
+duration_ms: 35096
+outcome: SUCCEEDED
+recorded_at: 1796415318
