@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 mod demo;
 mod dev_session;
+mod disk;
 mod factory;
 mod friendly;
 mod intake;
@@ -169,6 +170,15 @@ enum Commands {
     Doctor {
         #[arg(long)]
         json: bool,
+        /// Also run the full disk garbage collection (Confirmed, clean, idle task worktrees)
+        #[arg(long)]
+        fix: bool,
+    },
+
+    /// Inspect and garbage-collect task worktrees (disk hygiene, M0-DISK-001)
+    Worktree {
+        #[command(subcommand)]
+        cmd: WorktreeCommands,
     },
 
     /// Prepare a sanitized, previewed, local-only VWL product report (bug/crash/feature/security...). Nothing is uploaded.
@@ -1443,6 +1453,21 @@ enum WalletCommands {
 }
 
 #[derive(Subcommand)]
+enum WorktreeCommands {
+    /// List task worktrees with size, ledger state and reclaimable space
+    List,
+    /// Remove build output (default: dry run) of Confirmed, clean, idle task worktrees
+    Gc {
+        /// Actually delete (default is a dry run)
+        #[arg(long)]
+        apply: bool,
+        /// Only remove `target/`, keep the worktree itself
+        #[arg(long)]
+        target_only: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum GraphCommands {
     /// Display Task DAG intent graph
     Intent,
@@ -2466,8 +2491,23 @@ fn try_main() -> Result<()> {
             }
         }
 
-        Commands::Doctor { json } => {
+        Commands::Worktree { cmd } => {
+            let repo_root = GitInspector::main_checkout_root(&current_dir)?;
+            match cmd {
+                WorktreeCommands::List => disk::print_list(&repo_root)?,
+                WorktreeCommands::Gc { apply, target_only } => {
+                    let report = disk::gc(&repo_root, apply, target_only, None)?;
+                    disk::print_gc(&report);
+                }
+            }
+        }
+
+        Commands::Doctor { json, fix } => {
             let repo_root = GitInspector::find_repo_root(&current_dir)?;
+            if fix {
+                let report = disk::gc(&repo_root, true, false, None)?;
+                disk::print_gc(&report);
+            }
             let report = DoctorEngine::check(&repo_root, get_now_secs())?;
             if json {
                 println!(
@@ -2511,6 +2551,8 @@ fn try_main() -> Result<()> {
                 for finding in &report.findings {
                     println!("  [{}] {}", finding.severity.label(), finding.message);
                 }
+                let (_, disk_msg) = disk::doctor_disk(&repo_root);
+                println!("  {disk_msg}");
                 println!("\n{}", report.status.label());
             }
             if report.status != DoctorStatus::ReadyForGovernedWork {
@@ -6889,6 +6931,8 @@ fn execute_bounded_developer(
 fn prepare_task_worktree(repo_root: &std::path::Path, task: &Task) -> Result<PathBuf> {
     let worktree_dir = repo_root.join(".vwl").join("worktrees").join(&task.id);
     if !worktree_dir.exists() {
+        disk::auto_sweep(repo_root, "new worktree", None);
+        disk::ensure_free_disk(repo_root)?;
         fs::create_dir_all(&worktree_dir)?;
         let _ = std::process::Command::new("git")
             .args([
@@ -9279,6 +9323,12 @@ fn try_spawn_harness_cli(
     // current_dir() does not update $PWD; harnesses (node) resolve their project from the inherited
     // PWD, which would silently put the agent in the main checkout instead of the task worktree.
     cmd.env("PWD", work_dir);
+    // One shared build cache per repository instead of a 2-3 GB `target/` per task worktree.
+    if std::env::var_os("CARGO_TARGET_DIR").is_none() {
+        if let Some(shared) = disk::shared_target_dir(work_dir) {
+            cmd.env("CARGO_TARGET_DIR", shared);
+        }
+    }
     // A validator must never change the candidate it is judging.
     let guard = if plan.role == "validator" {
         vwl_core::TreeStabilityGuard::capture(work_dir).ok()

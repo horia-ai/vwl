@@ -241,3 +241,11 @@ For non-custodial manual disbursement:
    vwl branch
    vwl promote --yes --actor human:<github_login>
    ```
+
+## Disk hygiene (M0-DISK-001)
+
+Each task worktree used to build into its own `target/` (2-3 GB per task; 57 GB for 32 tasks). Now:
+- Harness builds share one cache: `<repo>/.vwl/cache/target` (`CARGO_TARGET_DIR`; override with `VWL_TARGET_DIR`, opt out with `VWL_SHARED_TARGET=0`).
+- `vwl worktree list` shows size, ledger state and reclaimable space; `vwl worktree gc [--apply] [--target-only]` is a dry run by default and only touches Confirmed, clean, idle tasks (Confirmed = ledger Decision, so squash-merged tasks are detected).
+- Automatic (`disk.auto_gc`, default on, `target/` only): after a Confirmed decision, when a new worktree is created, every 5 factory iterations. `VWL_DISK_AUTO_GC=0` disables it; `.vwl/disk.yaml` sets `warn_gb`, `critical_gb`, `min_free_gb`.
+- `vwl doctor` prints a `disk:` OK/WARN/CRITICAL line; `vwl doctor --fix` also removes finished worktrees. New worktrees are refused (`BUDGET_BLOCKED`) below the free-disk floor (default 10 GB).
