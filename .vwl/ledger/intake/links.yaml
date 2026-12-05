@@ -1,5 +1,7 @@
 task_issue:
   M0-CI-001: 522
+  M0-CI-002: 531
+  M0-ROLEFILE-001: 528
   M1-WTJSON-001: 490
   M1-WTJSON-002: 510
 descendants: {}

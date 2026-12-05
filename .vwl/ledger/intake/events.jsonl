@@ -16,3 +16,15 @@
 {"event":"spec_claimed","intake_id":"INT-522","issue_number":522,"node_alias":"N001","detail":"fence 1","timestamp":1796437337}
 {"event":"task_linked","intake_id":"INT-522","issue_number":522,"detail":"M0-CI-001","timestamp":1796437337}
 {"event":"spec_submitted","intake_id":"INT-522","issue_number":522,"node_alias":"N001","detail":"M0-CI-001","timestamp":1796437337}
+{"event":"admitted","intake_id":"INT-531","issue_number":531,"timestamp":1796451404}
+{"event":"triage_claimed","intake_id":"INT-531","issue_number":531,"node_alias":"N201","detail":"fence 1","timestamp":1796451404}
+{"event":"triage_submitted","intake_id":"INT-531","issue_number":531,"node_alias":"N201","detail":"Spec","timestamp":1796451404}
+{"event":"spec_claimed","intake_id":"INT-531","issue_number":531,"node_alias":"N001","detail":"fence 1","timestamp":1796451404}
+{"event":"task_linked","intake_id":"INT-531","issue_number":531,"detail":"M0-CI-002","timestamp":1796451404}
+{"event":"spec_submitted","intake_id":"INT-531","issue_number":531,"node_alias":"N001","detail":"M0-CI-002","timestamp":1796451404}
+{"event":"admitted","intake_id":"INT-528","issue_number":528,"timestamp":1796451405}
+{"event":"triage_claimed","intake_id":"INT-528","issue_number":528,"node_alias":"N201","detail":"fence 1","timestamp":1796451405}
+{"event":"triage_submitted","intake_id":"INT-528","issue_number":528,"node_alias":"N201","detail":"Spec","timestamp":1796451405}
+{"event":"spec_claimed","intake_id":"INT-528","issue_number":528,"node_alias":"N001","detail":"fence 1","timestamp":1796451405}
+{"event":"task_linked","intake_id":"INT-528","issue_number":528,"detail":"M0-ROLEFILE-001","timestamp":1796451405}
+{"event":"spec_submitted","intake_id":"INT-528","issue_number":528,"node_alias":"N001","detail":"M0-ROLEFILE-001","timestamp":1796451405}

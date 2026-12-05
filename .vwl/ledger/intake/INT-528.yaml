@@ -1,0 +1,33 @@
+intake_id: INT-528
+issue_number: 528
+content_digest: sha256:6547b26f16d90ac64a25d8bc3bfd69dfc9fc78768200b6c852ef5022c587017f
+snapshot:
+  number: 528
+  title: The generated .opencode/agent/vwl-developer.md still tells the Developer to run 'vwl verify precommit' (contradicts M0-COST-007)
+  body: 'M0-COST-007 (#515) changed TASK.md and the developer prompt to ''Do NOT run vwl verify precommit yourself: the commit hook runs the same gates once'', but the role file written into every task worktree (.opencode/agent/vwl-developer.md: ''Run vwl verify precommit and submit via vwl wu submit'') still says the opposite, so the agent gets two conflicting instructions. Find where the role files are generated (harness-first init / skill install), use the shared rule (code_map::GATES_RULE), and add a test that no generated role file contradicts it.'
+  labels:
+  - bug
+  - priority:p1
+  - area:core
+  - phase:m0
+  milestone: M0 — Trustworthy WOW Proof
+  state: open
+  author: atrifan
+  updated_at: 2026-12-05T02:52:02Z
+triage:
+  routing: !Spec
+    reason: ''
+  node_alias: N201
+  fence: 1
+  submitted_at: 1796451405
+spec:
+  tasks:
+  - M0-ROLEFILE-001
+  node_alias: N001
+  fence: 1
+  submitted_at: 1796451405
+linked_tasks:
+- M0-ROLEFILE-001
+closed: false
+created_at: 1796451405
+updated_at: 1796451405

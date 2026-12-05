@@ -1,0 +1,16 @@
+event_id: CAP-VAL-0598f00c11ad-1
+execution_id: exec-val-M0-ROLEFILE-001
+work_unit_id: M0-ROLEFILE-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:a0501066f7b458e6dfdac51258426b87ac77566a697b1d26512fda02771621e8
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_role_gates_rule_cli_tests
+args_digest: sha256:c9c788a1f12a730d999a3b57de79077958c1e0ae3c76e2614bff81591620e9c3
+duration_ms: 15102
+outcome: SUCCEEDED
+recorded_at: 1796452393
