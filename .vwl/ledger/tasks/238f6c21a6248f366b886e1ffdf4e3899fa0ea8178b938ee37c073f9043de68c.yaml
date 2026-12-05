@@ -1,0 +1,5 @@
+id: M0-SCOPEPAUSE-001
+objective: '(issue #527; wiki v7.7 section 670.1, 674, 679, 680) Scope-local pause/resume. `vwl factory pause issue|milestone|project <x>` stops NEW admission for that scope and its governed descendants only; unrelated scopes keep running; already-running work follows the configured drain/interrupt policy. Admission checks the scope''s own pause epoch at the Claim transition (a Claim after the pause epoch is rejected; a Node with a stale view is still checked against authoritative scope state). `resume` removes only the scope pause; every other eligibility blocker remains. Starting a scope while the loop is globally paused must not leave the loop idle silently. A global boolean pause is not acceptable. Regression evidence: pausing issue:490 idled the whole loop for 55 minutes and `factory start issue 522` did nothing until a global resume.'
+acceptance:
+- cargo test -p vwl-cli --test m0_scope_pause_tests
+base: 3117224656d3bc55f06493012260769bde1d10d3

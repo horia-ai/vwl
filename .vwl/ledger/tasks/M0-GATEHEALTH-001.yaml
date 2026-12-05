@@ -1,0 +1,20 @@
+id: M0-GATEHEALTH-001
+objective: |-
+  (wiki v7.7 section refs in the issue) Wiki v7.7 section 671, 678-680 (first dogfood). A required gate failed about 12 of 20 runs (the scratch-cleanup test race, fixed in #516) and VWL treated every non-zero exit as a Developer defect.
+
+  Given a mandatory gate that fails intermittently on unchanged code
+  When a Candidate is verified
+  Then the Decision records WHICH kind of result it was, not just pass/fail.
+
+  Required:
+  1. Gate outcome classes: PASS, PRODUCT_FAILURE, GATE_INFRA_FAILURE, FLAKY_OR_NONDETERMINISTIC, TIMEOUT_OR_RESOURCE, UNKNOWN. A raw non-zero exit is evidence, not automatically a Developer defect.
+  2. A gate that needs stability may require repeated or control runs, an environment check, or a run against unchanged base. All attempts are kept; retry-until-green is prohibited unless a stability policy defines the sampling rule. Diagnostic budget is bounded, then hold or escalate.
+  3. An unhealthy mandatory gate: the Candidate is not silently passed, the Developer is not blamed, the Validator cannot turn an infrastructure failure into a semantic PASS. A gate-health incident opens, with repair or escalation by policy; verification resumes when the gate is trustworthy again.
+  4. The Developer cannot label a real failure "flaky" alone: classification needs observable evidence plus policy (or an independent challenge). Quarantine cannot waive a mandatory gate; replacement or waiver needs governed policy authority.
+  5. One stable run does not clear earlier flakiness: gate health uses a defined observation window (the 12/20 case is the test fixture). A repaired gate does not rewrite past Decisions. Gate health evidence is versioned by gate identity, config and environment.
+  6. A benchmark that ignores a flaky gate in one arm only is invalid unless the assurance difference is labelled (section 680).
+
+  Acceptance: tests for each class using a fake gate with scripted exit codes (always fail, fail 12 of 20, timeout, infra error); a flaky mandatory gate never yields a Confirmed Decision; all attempts retained; waiving a mandatory gate by quarantine is refused.
+acceptance:
+- cargo test -p vwl-core --test m0_gate_health_tests
+base: 3117224656d3bc55f06493012260769bde1d10d3

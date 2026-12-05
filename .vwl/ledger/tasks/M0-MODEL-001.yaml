@@ -1,0 +1,5 @@
+id: M0-MODEL-001
+objective: '(issue #497; wiki v7.7 section 670.3, 679, 680) Resolved model/provider enforcement. Record requested AND resolved provider/model/family/effort (read the resolved model back from the harness: banner or session record) plus route/adapter capability and policy requirement. Resolved satisfies policy -> continue; differs but policy permits fallback -> explicit recorded FALLBACK shown in the assurance line; violates a required constraint -> MODEL_ROUTE_UNSATISFIED (block/reroute/escalate); unobservable -> record UNKNOWN and let policy decide. An adapter must never report the requested model as the resolved one (conformance test). ValidatorRoute recomputes independence from the resolved provenance. Slice 1 is merged: VWL_HARNESS_MODEL passes -m (requested only). Also a model per role.'
+acceptance:
+- cargo test -p vwl-cli --test m0_resolved_model_tests
+base: 3117224656d3bc55f06493012260769bde1d10d3

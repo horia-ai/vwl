@@ -1,0 +1,18 @@
+id: DIST-INSTALL-001
+objective: |-
+  (wiki v7.7 section refs in the issue) Wiki v7.7 section 673, 678: installation is not Project authority.
+
+  Found: packages/vwl/bin/vwl.js runs `postinstall`, which bootstraps gates and hooks into the user's repository when `.vwl/gates.yaml` is missing. Also `package.json` says "SEE LICENSE IN LICENSE" but the repo-root LICENSE is not in the published `files`.
+
+  Given an npm install in someone's repository
+  When the install finishes
+  Then nothing in that repository changed.
+
+  Required:
+  1. `postinstall` may only fetch/verify the native runtime inside the package or cache. Repository setup (gates, hooks, harness config, Project kit) runs only from an explicit `vwl setup`/`vwl init`, with a plan/dry-run before apply when the change is material.
+  2. LICENSE (and any notices) included in the tarball.
+  3. Test with a disposable repository: install, then assert `git status` is clean and no `.vwl/` appeared; then the explicit init dry-run lists the planned changes; applying it changes only those.
+  Acceptance: crates or packages/vwl tests for the above, run in DIST-GATE-001's suite.
+acceptance:
+- cd packages/vwl && npx vitest run tests/install-boundary.test.ts
+base: 3117224656d3bc55f06493012260769bde1d10d3
