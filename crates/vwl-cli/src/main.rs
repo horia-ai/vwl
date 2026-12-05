@@ -9408,6 +9408,35 @@ fn harness_binary_in_path(binary: &str) -> bool {
         .is_ok_and(|out| out.status.success())
 }
 
+/// Add the owner-requested model to a harness command line (M0-MODEL-002, first slice of #497).
+/// opencode: `-m provider/model[#variant]` placed before the prompt; claude: `--model <model>` (variant stripped).
+fn with_requested_model(
+    bin: &str,
+    mut args: Vec<String>,
+    has_prompt: bool,
+    model: Option<&str>,
+) -> Vec<String> {
+    let Some(model) = model else {
+        return args;
+    };
+    match bin {
+        "opencode" => {
+            let at = if has_prompt && !args.is_empty() {
+                args.len() - 1
+            } else {
+                args.len()
+            };
+            args.splice(at..at, ["-m".to_string(), model.to_string()]);
+        }
+        "claude" => {
+            let bare = model.split('#').next().unwrap_or(model);
+            args.extend(["--model".to_string(), bare.to_string()]);
+        }
+        _ => {}
+    }
+    args
+}
+
 /// Build `(binary, base_args)` for launching a VWL agent harness CLI, if configured for `harness`.
 fn resolve_harness_command(
     harness: &str,
@@ -9477,6 +9506,15 @@ fn try_spawn_harness_cli(
     };
     if !harness_binary_in_path(bin) {
         return Ok(false);
+    }
+    let requested_model = std::env::var("VWL_HARNESS_MODEL")
+        .ok()
+        .map(|m| m.trim().to_string())
+        .filter(|m| !m.is_empty());
+    let base_args =
+        with_requested_model(bin, base_args, prompt.is_some(), requested_model.as_deref());
+    if let Some(m) = &requested_model {
+        println!("[VWL model] requested: {m}");
     }
     let plan = match vwl_core::spawn_isolation::SpawnIsolation::plan(
         work_dir,
