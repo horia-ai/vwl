@@ -2,9 +2,14 @@
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::sync::Mutex;
 use tempfile::tempdir;
 use vwl_core::acceptance::AcceptanceRunner;
 use vwl_core::git_env::scrub_git_env;
+
+// Both tests share this process id, and `leftover_scratch_dirs` lists every `vwl-accept-<pid>-*`: a test that
+// is mid-run owns a live scratch dir, so running them in parallel made the other one fail at random (#455).
+static SERIAL: Mutex<()> = Mutex::new(());
 
 fn git(dir: &Path, args: &[&str]) -> String {
     let mut c = Command::new("git");
@@ -43,6 +48,7 @@ fn repo() -> (tempfile::TempDir, String) {
 
 #[test]
 fn scratch_dir_removed_when_setup_fails() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let (t, sha) = repo();
     let r = AcceptanceRunner::new(10)
         .with_setup(vec!["false".to_string()])
@@ -53,6 +59,7 @@ fn scratch_dir_removed_when_setup_fails() {
 
 #[test]
 fn scratch_dir_removed_on_success_and_on_failing_acceptance() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let (t, sha) = repo();
     let ok = AcceptanceRunner::new(10)
         .run(t.path(), "T", &sha, &["true".to_string()])
