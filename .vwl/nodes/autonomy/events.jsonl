@@ -1,0 +1,2 @@
+{"seq":1,"alias":"N101","action":"set_autonomy","autonomy_enabled":true,"op_state":"active_autonomous","occupancy":"idle","updated_at":1796419038}
+{"seq":2,"alias":"N201","action":"set_autonomy","autonomy_enabled":true,"op_state":"active_autonomous","occupancy":"idle","updated_at":1796419039}
