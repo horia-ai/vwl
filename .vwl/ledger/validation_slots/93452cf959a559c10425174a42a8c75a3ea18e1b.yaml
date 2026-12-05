@@ -1,0 +1,13 @@
+candidate_sha: 93452cf959a559c10425174a42a8c75a3ea18e1b
+task_id: M0-CI-001
+required: 1
+slots:
+- id: VAL-93452cf959a5-1
+  submission:
+    node:
+      node_id: N201
+    fence: 1
+    verdict: CONFIRMED
+    submitted_at: 1796439036
+developer:
+  node_id: N101

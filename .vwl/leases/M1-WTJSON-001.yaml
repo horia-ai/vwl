@@ -4,4 +4,4 @@ owner_node_id: N101
 execution_id: M1-WTJSON-001-EX-2
 fencing_token: 2
 acquired_at: 1796422070
-released: false
+released: true

@@ -1,0 +1,11 @@
+subject: 93452cf959a559c10425174a42a8c75a3ea18e1b
+type: work
+verdict: pass
+evidence:
+  command: sh scripts/stress-cli-tests.sh 2
+  output: |
+    exit=0 timed_out=false duration_ms=235952 stdout_sha256=3b0dd9ecdec463fc1b426c5cd88271d7f63378b731e71df5d2b163579b14a290
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

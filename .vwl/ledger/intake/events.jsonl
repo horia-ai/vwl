@@ -10,3 +10,9 @@
 {"event":"spec_claimed","intake_id":"INT-510","issue_number":510,"node_alias":"N001","detail":"fence 1","timestamp":1796426596}
 {"event":"task_linked","intake_id":"INT-510","issue_number":510,"detail":"M1-WTJSON-002","timestamp":1796426597}
 {"event":"spec_submitted","intake_id":"INT-510","issue_number":510,"node_alias":"N001","detail":"M1-WTJSON-002","timestamp":1796426596}
+{"event":"admitted","intake_id":"INT-522","issue_number":522,"timestamp":1796437336}
+{"event":"triage_claimed","intake_id":"INT-522","issue_number":522,"node_alias":"N201","detail":"fence 1","timestamp":1796437337}
+{"event":"triage_submitted","intake_id":"INT-522","issue_number":522,"node_alias":"N201","detail":"Spec","timestamp":1796437337}
+{"event":"spec_claimed","intake_id":"INT-522","issue_number":522,"node_alias":"N001","detail":"fence 1","timestamp":1796437337}
+{"event":"task_linked","intake_id":"INT-522","issue_number":522,"detail":"M0-CI-001","timestamp":1796437337}
+{"event":"spec_submitted","intake_id":"INT-522","issue_number":522,"node_alias":"N001","detail":"M0-CI-001","timestamp":1796437337}

@@ -1,0 +1,5 @@
+id: M0-MODEL-002
+objective: 'First slice of #497 (found while dogfooding #522): VWL cannot choose the harness model. The OpenCode spawn (crates/vwl-cli/src/main.rs resolve_harness_command / try_spawn_harness_cli) passes no -m, and spawn isolation overwrites OPENCODE_CONFIG_CONTENT, so the agent silently ran azure/gpt-5.4 although the owner asked for claude-sonnet-5.5. Add env VWL_HARNESS_MODEL (format provider/model or provider/model#variant, e.g. github-copilot/claude-sonnet-5.5#high) which, when set and non-empty, makes the opencode spawn pass ''-m <value>'' (placed after ''run --auto'', before the prompt); for the claude harness pass ''--model <value>'' (variant suffix stripped). Unset or empty: behaviour unchanged. Print one line ''model requested: <value>'' at spawn. Test crates/vwl-cli/tests/m0_harness_model_tests.rs with a fake opencode on PATH that records its argv: set => argv contains ''-m'' followed by the exact value and the prompt is still the last argument; unset => no ''-m''; empty => no ''-m''.'
+acceptance:
+- cargo test -p vwl-cli --test m0_harness_model_tests
+base: 6ae9d2fecac3070522d81d2e5e3cd6424ef518fc

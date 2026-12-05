@@ -1,0 +1,16 @@
+event_id: CAP-VAL-3f3a0b690f97-0
+execution_id: exec-val-M0-MODEL-002
+work_unit_id: M0-MODEL-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:5d8cfd5726e504dabee9eee069ea18e65eafea7623d186eec32fc490de76c078
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_harness_model_tests
+args_digest: sha256:2230e2cbf853a0f3e7bacdaca5d72f196ed0d68b17ad6d885d4e508140ea94fb
+duration_ms: 26204
+outcome: SUCCEEDED
+recorded_at: 1796437865

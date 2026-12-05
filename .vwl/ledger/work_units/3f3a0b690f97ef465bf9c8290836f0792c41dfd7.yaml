@@ -1,0 +1,9 @@
+task: M0-MODEL-002
+commit: 3f3a0b690f97ef465bf9c8290836f0792c41dfd7
+base: 6ae9d2fecac3070522d81d2e5e3cd6424ef518fc
+commits:
+- sha: 3f3a0b690f97ef465bf9c8290836f0792c41dfd7
+  role: unit-test
+  actor: N101
+candidate: 3f3a0b690f97ef465bf9c8290836f0792c41dfd7
+spec_digest: 20745c58c0351eee377cb9324496a2b3ae9f1bcb55b98d4cc6409965acedb3a5

@@ -1,0 +1,33 @@
+id: M0-INTAKE-CLOSE-001
+objective: |-
+  Owner request (2026-12-05): when ALL work units of an Issue are done, the GitHub Issue must be closed by one of the agents (a Node), because VWL work does not land through PRs.
+
+  ## Today (verified in code, 2026-12-05)
+  - `IntakeStore::close` (crates/vwl-core/src/intake.rs) only marks the LOCAL intake record closed; nothing closes the GitHub Issue. `IntakeStage::Closed` is never reached by the loop.
+  - `GithubClient` (crates/vwl-core/src/github.rs) has `get_issue`, `list_issues`, `add_issue_comment`, `create_issue`, but no way to close an issue.
+  - Task <-> Issue lineage already exists (`.vwl/ledger/intake/links.yaml`: `task_issue`, `descendants`), so "all work units of the issue" is computable.
+  - Result: after a Confirmed Decision the Issue stays open on GitHub; today I closed 6 stale issues by hand and left 20 unclear ones.
+
+  ## Required behaviour
+  1. DONE for a task = its latest candidate has a Confirmed Decision from an independent Node AND the candidate is on the canonical line (promoted/canonicalized; there is no PR). An Issue is DONE when it is `Specified`, has >= 1 task, and every task in `task_issue` for it plus every descendant in `descendants` is DONE. Cancelled/unsatisfiable/rejected/escalated tasks, or any open claim/pending validation slot, mean NOT done (human decision, never auto-closed).
+  2. A new CLOSE slot in the intake slot chain (after the last validation obligation): one atomic Claim per Issue (fenced, like TRI/SPEC slots), claimable by any autonomous Node that is not required to be independent of the developer. The claimant does NOT assert completion: `vwl intake close <n> --node <N>` RECOMPUTES the evidence from the ledger and refuses on any gap.
+  3. Side effects, in this order and idempotent: (a) post ONE comment on the GitHub Issue (marker `<!-- vwl:close INT-<n> -->` so a retry never duplicates) listing each task, its candidate sha, Decision (N201 node alias, outcome), assurance class, and cost/time when recorded; sanitized through the existing secret sanitizer; (b) close the Issue with state_reason `completed`; (c) only then mark the intake `Closed` locally and append the `closed` event. If GitHub is unreachable or the token is missing the slot is released, the local intake stays open, and the refusal is friendly (what failed, how to retry); never a silent local-only close.
+  4. Token comes from the CredentialBroker / existing token resolution (never the node's private key, never printed).
+  5. Re-open: if a human re-opens the Issue or a new task/descendant/regression is linked later, the intake returns to `Specified` (new cycle, new CLOSE slot); a reopened Issue is never auto-closed again until the new work is DONE.
+  6. The factory loop runs it autonomously: an idle Node with the capability takes CLOSE slots (`vwl factory start issue <n>` ends with the Issue closed, evidence visible in `vwl why`/`vwl intake status`). Manual equivalents: `vwl intake close <n> [--dry-run]` (dry-run prints the evidence table and what it WOULD post, no side effect).
+  7. Scope: also covers milestone/project scopes (each Issue closes independently when its own tasks are DONE).
+
+  ## Acceptance (tests, mock GitHub transport as in crates/vwl-core/tests/github_tests.rs)
+  - all tasks DONE -> exactly one comment + one close call, intake Closed, event appended.
+  - one task unconfirmed / rejected / cancelled / still claimed -> refusal naming the task, no GitHub call, intake open.
+  - second `intake close` on a closed Issue is a no-op (no second comment).
+  - GitHub failure on the comment or the close -> intake stays open, slot released, retry succeeds without a duplicate comment.
+  - descendant added after the first close attempt -> NOT done again.
+  - `--dry-run` has no side effects.
+  - factory loop with the scripted runtime closes the Issue at the end of the #414-style run.
+  - the comment contains no secret (sanitizer test).
+  Reference: #414 (M0 WOW acceptance: the loop must end in a closed Issue, not a PR merge), #413, #410. Impact on the wiki: v7.7 section 484 mentions PR merge; here the end state is promotion + Issue closed.
+acceptance:
+- cargo test -p vwl-core --test m0_intake_close_tests
+- cargo test -p vwl-cli --test m0_intake_close_cli_tests
+base: 6ae9d2fecac3070522d81d2e5e3cd6424ef518fc
