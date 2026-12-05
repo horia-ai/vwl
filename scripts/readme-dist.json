@@ -1,0 +1,16 @@
+{
+  "internal": {
+    "blocks": {
+      "install": "### Install\nSet the Adobe registry once, then run setup in your project:\n```bash\nnpm config set @aep:registry https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/\nnpx @aep/vwl setup\n```\nReports from `/report` go to [Adobe-Experience-Platform/vwl Issues](https://github.com/Adobe-Experience-Platform/vwl/issues). Check your target with `vwl feedback target`.",
+      "npx-prereq": "Set the Adobe registry once per machine (see Install above). All `npx` commands below use `@aep/vwl`.\n",
+      "publish": "## 🚢 Publishing `@aep/vwl`\n\nInternal releases are published from a maintainer's machine with `scripts/publish-dist.sh internal` to the Adobe Artifactory registry (see [`docs/DISTRIBUTIONS.md`](docs/DISTRIBUTIONS.md))."
+    },
+    "replace": [
+      ["@horia-ai/vwl", "@aep/vwl"],
+      ["github.com/horia-ai/vwl", "github.com/Adobe-Experience-Platform/vwl"],
+      ["horia-ai/vwl", "Adobe-Experience-Platform/vwl"],
+      ["--org horia-ai", "--org Adobe-Experience-Platform"]
+    ],
+    "dropLinesContaining": ["horia-ai.github.io", "orgs/horia-ai/projects"]
+  }
+}

@@ -23,6 +23,7 @@ zsh -l                                 # login shell so GH_TOKEN is your Adobe a
 scripts/sync-remotes.sh --dry-run      # show what would move
 scripts/sync-remotes.sh                # push content to the repo that is behind (Adobe: sync branch + PR + merge commit)
 ```
+README: the root `README.md` is the public one. The Adobe repo shows its own `.github/README.md`, rendered by `scripts/render-readme.py` from the root README using `scripts/readme-dist.json` (regions marked `<!-- dist:NAME -->`), so each repo shows only its own install and wording. `sync-remotes.sh` adds that one file when it syncs to Adobe, ignores it when comparing content, and never pushes it back. Edit the wording in `readme-dist.json` or the marked regions, then run `python3 scripts/test-render-readme.py`.
 Rules: same tree = in sync; one side has no unique content = the other side's content is pushed to it; both have unique content = `DIVERGED`, refused (merge by hand, test, run again). So a PR merged on Adobe reaches `horia-ai/vwl` as a fast-forward when possible, and nothing is silently overwritten. The only intended differences are the `scripts/distributions.json` consumers: npm package name/registry and the `/report` target. Issues, labels and PR discussions stay per repo.
 
 ## Issues, labels, milestones in both repos
