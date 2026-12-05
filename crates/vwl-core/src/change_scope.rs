@@ -498,9 +498,33 @@ pub fn detect_source(repo: &Path, changed_since: Option<&str>) -> Option<DiffSou
     let base = canonical_base(repo)?;
     let head = git(repo, &["rev-parse", "HEAD"])?;
     if head.trim() == base {
-        return None;
+        // Nothing committed yet: the agent's natural "edit, verify, commit" flow. Uncommitted tracked edits and
+        // untracked new files are still a diff (M0-GATES-003); only a clean tree has no usable diff.
+        return worktree_is_dirty(repo).then_some(DiffSource::Range(base));
     }
     Some(DiffSource::Range(base))
+}
+
+/// Dirty = tracked modifications or untracked non-ignored files, ignoring the generated TASK.md.
+fn worktree_is_dirty(repo: &Path) -> bool {
+    git(repo, &["status", "--porcelain", "--untracked-files=all"])
+        .map(|o| {
+            o.lines()
+                .filter(|l| l.len() > 3)
+                .any(|l| l[3..].trim() != "TASK.md")
+        })
+        .unwrap_or(false)
+}
+
+fn untracked_paths(repo: &Path) -> Vec<String> {
+    git(repo, &["ls-files", "--others", "--exclude-standard"])
+        .map(|o| {
+            o.lines()
+                .filter(|l| !l.is_empty() && *l != "TASK.md")
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 pub fn changed_paths(repo: &Path, src: &DiffSource) -> Option<Vec<String>> {
@@ -508,12 +532,20 @@ pub fn changed_paths(repo: &Path, src: &DiffSource) -> Option<Vec<String>> {
         DiffSource::Staged => git(repo, &["diff", "--cached", "--name-only", "--no-renames"])?,
         DiffSource::Range(base) => git(repo, &["diff", "--name-only", "--no-renames", base])?,
     };
-    Some(
-        raw.lines()
-            .map(str::to_string)
-            .filter(|l| !l.is_empty())
-            .collect(),
-    )
+    let mut paths: Vec<String> = raw
+        .lines()
+        .map(str::to_string)
+        .filter(|l| !l.is_empty())
+        .collect();
+    if matches!(src, DiffSource::Range(_)) {
+        // new files the agent has not added or committed yet still count toward the scope
+        for u in untracked_paths(repo) {
+            if !paths.contains(&u) {
+                paths.push(u);
+            }
+        }
+    }
+    Some(paths)
 }
 
 pub fn from_git(repo: &Path, src: &DiffSource) -> ChangeSet {
