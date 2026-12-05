@@ -149,6 +149,32 @@ impl WorktreeInfo {
     }
 }
 
+fn list_json(items: &[WorktreeInfo]) -> serde_json::Value {
+    let total_bytes: u64 = items.iter().map(|w| w.total_bytes).sum();
+    let reclaimable_target_bytes: u64 = items
+        .iter()
+        .filter(|w| w.reclaimable())
+        .map(|w| w.target_bytes)
+        .sum();
+    let worktrees = items
+        .iter()
+        .map(|w| {
+            serde_json::json!({
+                "task": w.task,
+                "total_bytes": w.total_bytes,
+                "target_bytes": w.target_bytes,
+                "state": w.state(),
+                "reclaimable": w.reclaimable(),
+            })
+        })
+        .collect::<Vec<_>>();
+    serde_json::json!({
+        "worktrees": worktrees,
+        "total_bytes": total_bytes,
+        "reclaimable_target_bytes": reclaimable_target_bytes,
+    })
+}
+
 fn confirmed_tasks(repo_root: &Path) -> std::collections::HashSet<String> {
     let mut set = std::collections::HashSet::new();
     let Ok(ledger) = LocalLedger::new(repo_root) else {
@@ -394,6 +420,16 @@ pub fn print_list(repo_root: &Path) -> Result<()> {
         items.len(),
         human(total),
         human(reclaimable)
+    );
+    Ok(())
+}
+
+pub fn print_list_json(repo_root: &Path) -> Result<()> {
+    let items = list(repo_root)?;
+    let payload = list_json(&items);
+    println!(
+        "{}",
+        serde_json::to_string(&payload).map_err(|e| VwlError::SerializationError(e.to_string()))?
     );
     Ok(())
 }
