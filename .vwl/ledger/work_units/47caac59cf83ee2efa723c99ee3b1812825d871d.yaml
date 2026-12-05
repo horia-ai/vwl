@@ -1,0 +1,9 @@
+task: M0-COST-006
+commit: 47caac59cf83ee2efa723c99ee3b1812825d871d
+base: 649824b72e6b84fafb3be0287e075650154b9e1d
+commits:
+- sha: 47caac59cf83ee2efa723c99ee3b1812825d871d
+  role: unit-test
+  actor: N101
+candidate: 47caac59cf83ee2efa723c99ee3b1812825d871d
+spec_digest: 3289b3d11293c5bdbf119cda4bde7e1a4fa206cb97e3f1818ed4630994eeef6f

@@ -1,0 +1,60 @@
+subject: 20abd299cd414de50cedadfa277569d3effa8029
+type: work
+verdict: pass
+evidence:
+  command: cargo test -p vwl-cli --test m0_agent_budget_tests
+  output: |
+    exit=0 timed_out=false duration_ms=71806 stdout_sha256=5b03595d607aaa67bc45252113a023c17a2cb86cb3a91f5496a98f64a2e41a5b
+    piling itertools v0.13.0
+       Compiling castaway v0.2.4
+       Compiling clap_lex v1.1.2
+       Compiling unsafe-libyaml v0.2.11
+       Compiling static_assertions v1.1.0
+       Compiling serde_derive v1.0.229
+       Compiling unicode-width v0.1.14
+       Compiling unicode-segmentation v1.13.3
+       Compiling zeroize_derive v1.5.0
+       Compiling thiserror-impl v1.0.69
+       Compiling strum_macros v0.26.4
+       Compiling strsim v0.11.1
+       Compiling crossterm v0.27.0
+       Compiling stability v0.2.1
+       Compiling clap_builder v4.6.10
+       Compiling flate2 v1.1.11
+       Compiling zeroize v1.9.2
+       Compiling compact_str v0.7.1
+       Compiling unicode-truncate v1.1.0
+       Compiling regex v1.13.2
+       Compiling clap_derive v4.6.9
+       Compiling cipher v0.4.4
+       Compiling argon2 v0.5.3
+       Compiling hkdf v0.12.4
+       Compiling strum v0.26.3
+       Compiling chacha20 v0.9.1
+       Compiling lru v0.12.5
+       Compiling x25519-dalek v2.0.1
+       Compiling chacha20poly1305 v0.10.1
+       Compiling rand v0.8.8
+       Compiling itertools v0.12.1
+       Compiling rustix v1.1.6
+       Compiling cassowary v0.3.0
+       Compiling getrandom v0.4.3
+       Compiling hex v0.4.3
+       Compiling once_cell v1.21.4
+       Compiling fastrand v2.5.0
+       Compiling clap v4.6.10
+       Compiling ed25519 v2.2.3
+       Compiling serde_yaml v0.9.34+deprecated
+       Compiling ed25519-dalek v2.2.0
+       Compiling ratatui v0.26.3
+       Compiling tempfile v3.27.0
+       Compiling vwl-core v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-27961-1796426151816041000/tree/crates/vwl-core)
+       Compiling vwl-tui v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-27961-1796426151816041000/tree/crates/vwl-tui)
+       Compiling vwl-cli v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-27961-1796426151816041000/tree/crates/vwl-cli)
+        Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 02s
+         Running tests/m0_agent_budget_tests.rs (target/debug/build/vwl-cli/c7323aca5ec4c570/out/m0_agent_budget_tests-c7323aca5ec4c570)
+    kill: 49798: No such process
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

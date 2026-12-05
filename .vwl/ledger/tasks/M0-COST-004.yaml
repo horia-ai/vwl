@@ -1,0 +1,5 @@
+id: M0-COST-004
+objective: 'M0-COST-004: trace report tool (parent #499; D0 measurement). Add scripts/agent-trace-report.py (python3 stdlib only) that reads the OpenCode session DB (~/.local/share/opencode/opencode.db, tables session_v2/session_message/session_part, copy first because of the WAL) and prints per session: steps, wall and model-generation seconds, tokens (fresh input/output/reasoning/cache read), cost, input growth at steps 1/5/10/last, tool call counts and result chars by tool, repeated reads of the same path, the 5 biggest tool results, per-model breakdown. `--json` for machines, `--task <id>` / `--session <id>` / `--since <epoch>` filters, UNKNOWN for anything absent. Output is secret-safe (paths and sizes only, never message text). Wire as `vwl metrics agent` later (M0-OPSMETRICS-001). Test scripts/test-agent-trace-report.py builds a tiny fixture sqlite DB with the same schema and asserts every figure.'
+acceptance:
+- python3 scripts/test-agent-trace-report.py
+base: 2bd7d2fbf20a2fb23fd90dc6ec4b8bac85fbb4ab

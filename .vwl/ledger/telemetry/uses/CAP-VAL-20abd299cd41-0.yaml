@@ -1,0 +1,16 @@
+event_id: CAP-VAL-20abd299cd41-0
+execution_id: exec-val-M0-COST-003
+work_unit_id: M0-COST-003
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:353434453e4a4ea2ae5454a31b934a6e81dfe876431a9c299711a17e6b74c9be
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_agent_budget_tests
+args_digest: sha256:4c8e420451c9c0385ef00c64663a886b3f62884e188cf1d7f0686ad86d5245ee
+duration_ms: 71806
+outcome: SUCCEEDED
+recorded_at: 1796426256

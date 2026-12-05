@@ -1,0 +1,13 @@
+candidate_sha: 898f70fb63d28584b779627ae7e8710dc70c9ec5
+task_id: M1-WTJSON-001
+required: 1
+slots:
+- id: VAL-898f70fb63d2-1
+  submission:
+    node:
+      node_id: N201
+    fence: 1
+    verdict: CONFIRMED
+    submitted_at: 1796422499
+developer:
+  node_id: N101

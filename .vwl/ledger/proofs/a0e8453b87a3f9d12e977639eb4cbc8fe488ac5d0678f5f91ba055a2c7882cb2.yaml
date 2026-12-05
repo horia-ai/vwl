@@ -1,0 +1,11 @@
+subject: aad6a7a7db659ea306109cfdd02332af664d7483
+type: work
+verdict: pass
+evidence:
+  command: for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do cargo test -p vwl-core --test m0_acceptance_scratch_cleanup_tests -q || exit 1; done
+  output: |
+    exit=0 timed_out=false duration_ms=58870 stdout_sha256=8021abd49f8e306f7e4801e9f79b7eee66d32975bccc2ae916c3d8f6b2c9a383
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

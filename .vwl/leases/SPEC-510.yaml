@@ -1,0 +1,6 @@
+slot_id: SPEC-510
+slot_kind: SPEC
+owner_node_id: N001
+fencing_token: 1
+acquired_at: 1796426596
+released: true

@@ -1,0 +1,8 @@
+factory scope issue:490 Active
+scope: issue:490
+state: Active
+new autonomous Claims through this scope: open
+in-flight slots: 0
+in-flight: (none)
+other active scopes that could still admit: 0
+  (none)

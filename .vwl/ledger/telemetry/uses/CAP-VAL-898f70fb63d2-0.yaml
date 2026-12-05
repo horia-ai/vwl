@@ -1,0 +1,16 @@
+event_id: CAP-VAL-898f70fb63d2-0
+execution_id: exec-val-M1-WTJSON-001
+work_unit_id: M1-WTJSON-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:67e575c95b876c01bf98f62d349a1bdd006e66f9d09dc8c3334c9acbc44bc460
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m1_worktree_json_tests
+args_digest: sha256:4148828b584c4fc502b432ccac1ff46831119a4420182fe0f6f80a667f810cde
+duration_ms: 25813
+outcome: SUCCEEDED
+recorded_at: 1796422490

@@ -1,0 +1,5 @@
+id: M0-FLAKY-001
+objective: 'BUG #455 (root cause found in the #510 trace and a failed commit gate): crates/vwl-core/tests/m0_acceptance_scratch_cleanup_tests.rs has two tests in one binary that share a pid; scratch_dir_removed_when_setup_fails lists vwl-accept-<pid>-* in the temp dir while the other test is mid-run with its live scratch dir, so the gate fails at random and costs a full unit-test re-run (about 330 s) for every agent and validator. Serialize the two tests with a static Mutex held for the whole test body (recover from poisoning). No change to production code. Acceptance: the file passes 20 times in a row with the default parallel test threads (loop in the test command).'
+acceptance:
+- for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do cargo test -p vwl-core --test m0_acceptance_scratch_cleanup_tests -q || exit 1; done
+base: b52bc17f013997cec35771d79f31a32cf9d285aa

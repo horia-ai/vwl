@@ -1,0 +1,12 @@
+task: M0-COST-001
+commit: 58fa455ba798ed77de91ff68a3d88d0dc7f81e7b
+base: 2bd7d2fbf20a2fb23fd90dc6ec4b8bac85fbb4ab
+commits:
+- sha: 7fa4eeadb5db7df2e0454df5a17adb54585c70c8
+  role: unit-test
+  actor: N101
+- sha: 58fa455ba798ed77de91ff68a3d88d0dc7f81e7b
+  role: implementation
+  actor: N101
+candidate: 58fa455ba798ed77de91ff68a3d88d0dc7f81e7b
+spec_digest: c6f8847f900ab9b62e7665687136c75395bed476b97ee4dad0a98abf38d0d27a

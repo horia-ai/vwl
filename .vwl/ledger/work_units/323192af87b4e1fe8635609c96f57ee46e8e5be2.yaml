@@ -1,0 +1,9 @@
+task: M0-SCOPEFIX-003
+commit: 323192af87b4e1fe8635609c96f57ee46e8e5be2
+base: 0bf57020f9bf7022d088464b13cb21901d5bbde7
+commits:
+- sha: 323192af87b4e1fe8635609c96f57ee46e8e5be2
+  role: unit-test
+  actor: N101
+candidate: 323192af87b4e1fe8635609c96f57ee46e8e5be2
+spec_digest: 3e816f5e64a190ffac736a7db833f22c9404257730695f9f6fb14a12bee0a315

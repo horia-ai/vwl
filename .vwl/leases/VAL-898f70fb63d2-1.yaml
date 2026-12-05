@@ -1,0 +1,7 @@
+slot_id: VAL-898f70fb63d2-1
+slot_kind: VALIDATION_SLOT
+owner_node_id: N201
+execution_id: VAL-CLAIM-1796422499
+fencing_token: 1
+acquired_at: 1796422499
+released: true

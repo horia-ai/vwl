@@ -1,0 +1,42 @@
+intake_id: INT-510
+issue_number: 510
+content_digest: sha256:d77331d8f1f7750b1a5c64798f16b624a32ed8c7b5622ff36f74b6ec7c76bed7
+snapshot:
+  number: 510
+  title: 'BENCH (twin of #490): vwl worktree list --json — rerun after the cost levers (#499)'
+  body: |-
+    As an operator or script I want `vwl worktree list --json` to print the worktree report as JSON so tools can consume it without parsing the table.
+
+    Acceptance:
+    - `vwl worktree list --json` prints one JSON object: `{"worktrees":[{"task":..., "total_bytes":..., "target_bytes":..., "state":"CONFIRMED|ACTIVE|DIRTY|IN_USE", "reclaimable":bool}], "total_bytes":..., "reclaimable_target_bytes":...}`
+    - the human table output (no flag) is unchanged
+    - a cargo test in crates/vwl-cli/tests (new file m1_worktree_json_tests.rs) covers: empty repo, one active and one confirmed worktree, and valid JSON parse of the output.
+
+    Dogfood issue for M0-WOW-002 (#414): processed by the governed factory path (intake -> triage -> spec -> developer -> independent validation).
+
+    Benchmark twin of #490 for #499: same objective, same pinned model, run through the factory loop after M0-COST-001/003/004 and M0-TARGETDIR-001. Compared against the 26.4 min / 44 steps / $5.14 VWL run and the direct baseline (11 min, 27 steps, $1.30). Not for merge: the implementation is discarded after scoring.
+  labels:
+  - area:core
+  - type:performance
+  - phase:m0
+  milestone: M0 — Trustworthy WOW Proof
+  state: open
+  author: atrifan
+  updated_at: 2026-12-04T23:18:49Z
+triage:
+  routing: !Spec
+    reason: ''
+  node_alias: N201
+  fence: 1
+  submitted_at: 1796426595
+spec:
+  tasks:
+  - M1-WTJSON-002
+  node_alias: N001
+  fence: 1
+  submitted_at: 1796426596
+linked_tasks:
+- M1-WTJSON-002
+closed: false
+created_at: 1796426595
+updated_at: 1796426597

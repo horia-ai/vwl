@@ -1,0 +1,5 @@
+id: M0-COST-005
+objective: 'M0-COST-005: split the 10k-line crates/vwl-cli/src/main.rs into command modules (parent #499; structural). Agents read main.rs in 15k-token windows repeatedly (9 reads in one VWL session); it is also the hot spot of every merge conflict (CLI-001/002/003) and of build time. Move each Commands::* handler body and its clap enums into src/cmd/<area>.rs (worktree, factory glue, verify, ledger, node, project...), keep main.rs < 1500 lines (parse + dispatch), no behaviour change: the full vwl-cli suite must stay byte-for-byte green and `vwl --help` output identical (snapshot test). Do in small mechanical steps, one area per commit.'
+acceptance:
+- cargo test -p vwl-cli --test m0_cmd_split_tests
+base: 2bd7d2fbf20a2fb23fd90dc6ec4b8bac85fbb4ab

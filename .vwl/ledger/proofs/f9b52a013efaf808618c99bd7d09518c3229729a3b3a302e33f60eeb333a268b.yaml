@@ -1,0 +1,60 @@
+subject: 7a34af9c577aa734ebd42a5928715930fcdb7027
+type: work
+verdict: pass
+evidence:
+  command: cargo test -p vwl-cli --test m0_scope_ready_tests
+  output: |
+    exit=0 timed_out=false duration_ms=26882 stdout_sha256=9d74fe18882f49456ce7e8e176473e4b4c4f96250ceff0073650230462976657
+    ling parking_lot v0.12.5
+       Compiling castaway v0.2.4
+       Compiling itertools v0.13.0
+       Compiling static_assertions v1.1.0
+       Compiling clap_lex v1.1.2
+       Compiling unsafe-libyaml v0.2.11
+       Compiling unicode-width v0.1.14
+       Compiling unicode-segmentation v1.13.3
+       Compiling strsim v0.11.1
+       Compiling crossterm v0.27.0
+       Compiling serde_derive v1.0.229
+       Compiling clap_builder v4.6.10
+       Compiling regex v1.13.2
+       Compiling unicode-truncate v1.1.0
+       Compiling flate2 v1.1.11
+       Compiling clap_derive v4.6.9
+       Compiling compact_str v0.7.1
+       Compiling rand v0.8.8
+       Compiling lru v0.12.5
+       Compiling zeroize_derive v1.5.0
+       Compiling thiserror-impl v1.0.69
+       Compiling strum_macros v0.26.4
+       Compiling stability v0.2.1
+       Compiling argon2 v0.5.3
+       Compiling hkdf v0.12.4
+       Compiling itertools v0.12.1
+       Compiling zeroize v1.9.2
+       Compiling cassowary v0.3.0
+       Compiling hex v0.4.3
+       Compiling getrandom v0.4.3
+       Compiling rustix v1.1.6
+       Compiling once_cell v1.21.4
+       Compiling cipher v0.4.4
+       Compiling clap v4.6.10
+       Compiling fastrand v2.5.0
+       Compiling chacha20 v0.9.1
+       Compiling chacha20poly1305 v0.10.1
+       Compiling x25519-dalek v2.0.1
+       Compiling strum v0.26.3
+       Compiling ratatui v0.26.3
+       Compiling ed25519 v2.2.3
+       Compiling serde_yaml v0.9.34+deprecated
+       Compiling ed25519-dalek v2.2.0
+       Compiling tempfile v3.27.0
+       Compiling vwl-core v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-58242-1796419996349147000/tree/crates/vwl-core)
+       Compiling vwl-tui v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-58242-1796419996349147000/tree/crates/vwl-tui)
+       Compiling vwl-cli v0.1.0 (/private/var/folders/38/yd2nm8pj2zl6mpdr_z9ld_wh0000gp/T/vwl-accept-58242-1796419996349147000/tree/crates/vwl-cli)
+        Finished `test` profile [unoptimized + debuginfo] target(s) in 22.89s
+         Running tests/m0_scope_ready_tests.rs (target/debug/build/vwl-cli/cba49909f9b4e426/out/m0_scope_ready_tests-cba49909f9b4e426)
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

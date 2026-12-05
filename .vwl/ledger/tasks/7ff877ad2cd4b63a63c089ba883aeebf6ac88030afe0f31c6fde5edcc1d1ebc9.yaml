@@ -1,0 +1,5 @@
+id: M1-WTJSON-002
+objective: '(GitHub issue #490, dogfood for #414) Add `vwl worktree list --json` to crates/vwl-cli (src/main.rs WorktreeCommands::List + src/disk.rs): print ONE JSON object {"worktrees":[{"task","total_bytes","target_bytes","state","reclaimable"}],"total_bytes","reclaimable_target_bytes"} where state is CONFIRMED|ACTIVE|DIRTY|IN_USE exactly as in the table and reclaimable = the existing WorktreeInfo::reclaimable(); reclaimable_target_bytes = sum of target_bytes of reclaimable worktrees. The human table output (no flag) must stay byte-identical. Add crates/vwl-cli/tests/m1_worktree_json_tests.rs covering: empty repo (empty array, zeros), one ACTIVE and one CONFIRMED worktree, valid JSON that parses with serde_json, table output unchanged without the flag. TDD: write the failing test first. Do not touch other files than main.rs, disk.rs and the new test.'
+acceptance:
+- cargo test -p vwl-cli --test m1_worktree_json_tests
+base: 649824b72e6b84fafb3be0287e075650154b9e1d

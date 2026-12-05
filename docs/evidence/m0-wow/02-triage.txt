@@ -1,0 +1,8 @@
+$ vwl intake triage claim 490 --node N201
+Claimed slot TRI-490 for N201 (fence 1). Submit with `vwl intake triage submit 490 --routing spec|direct|human|not-actionable`.
+Submitted triage routing Spec for INT-490 as N201 (fence 1).
+intake INT-490
+stage: Triaged
+routing: Spec
+slot TRI-490 (TRIAGE): submitted
+slot SPEC-490 (SPEC): open

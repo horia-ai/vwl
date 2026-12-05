@@ -1,0 +1,5 @@
+id: M0-COST-003
+objective: 'M0-COST-003: agent run budget with checkpoint on expiry (predictability; parent #499). The harness spawn (crates/vwl-cli/src/main.rs try_spawn_harness_cli) waits for the child forever (`cmd.status()`). Add a per-run budget: VWL_AGENT_MAX_SECS (default 2700) and project config `.vwl/agent_budget.yaml` {max_secs, max_steps?, per_role}. On expiry kill the whole process group, write the durable handoff checkpoint (reason INTERRUPTED(BUDGET_SECS)) so the loop resumes or escalates under the existing HandoffStore rules instead of hanging, and print one plain line. The budget is recorded in the ExecutionIdentity/telemetry (requested budget, used seconds) so cost/time variance is visible. Tests crates/vwl-cli/tests/m0_agent_budget_tests.rs with a fake harness binary on PATH: a harness that sleeps past a 2 s budget is killed, a checkpoint with reason BUDGET_SECS exists, the process group is gone, a well-behaved harness is untouched, budget 0 disables.'
+acceptance:
+- cargo test -p vwl-cli --test m0_agent_budget_tests
+base: 2bd7d2fbf20a2fb23fd90dc6ec4b8bac85fbb4ab

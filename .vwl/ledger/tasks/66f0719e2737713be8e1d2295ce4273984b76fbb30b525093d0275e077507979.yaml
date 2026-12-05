@@ -1,0 +1,5 @@
+id: M0-FINISH-002
+objective: 'BUG #505: vwl finish must accept a merge-commit HEAD. In crates/vwl-cli/src/main.rs finalize_candidate, after building the commits list (git log --no-merges <canonical>..HEAD), push the candidate HEAD itself as a CommitEntry (role implementation) if absent, so WorkUnit validation (candidate must be in the commits sequence) passes; main''s inherited commits stay excluded. Test in crates/vwl-cli/tests/m0_finish_guard_tests.rs: merged-main HEAD finishes, work unit lists own commits + the merge candidate and not main''s commit.'
+acceptance:
+- cargo test -p vwl-cli --test m0_finish_guard_tests
+base: af48f80ea0d52ad26633da1def09b7469708fbf4
