@@ -34,7 +34,7 @@ Several tasks stratified by size and risk chosen before seeing results, at least
 
 ## After the cost levers (#499) — partial re-run, stopped by the owner (exploratory, n=1, NOT a finished benchmark)
 
-Twin issue #510 (same objective as #490, same pinned model copilot_api/azure/gpt-5.4), run through the factory loop on a base containing M0-COST-001/003/004 and M0-TARGETDIR-001. The owner stopped the run after the agent's first commit (the loop's own finish + N201 validation and the hidden-test score were NOT run), so correctness of this run is unscored. Figures are read from the OpenCode session DB with `scripts/agent-trace-report.py`.
+Twin issue #510 (same objective as #490, same pinned model copilot_api/azure/gpt-5.4), run through the factory loop on a base containing M0-COST-001/003/004 and M0-TARGETDIR-001. The owner stopped the run after the agent's first commit, so the loop's own finish + N201 validation of that HEAD were NOT run (no Decision of record for it). Correctness of the agent's commit 2dba0ce was scored afterwards, in a throwaway worktree, exactly like the other arms. Figures are read from the OpenCode session DB with `scripts/agent-trace-report.py`.
 
 | Agent session | VWL before (#490) | VWL after (#510, partial) | Direct run 2 |
 |---|---|---|---|
@@ -45,7 +45,9 @@ Twin issue #510 (same objective as #490, same pinned model copilot_api/azure/gpt
 | Reads of main.rs | 9 windows of ~59,000 chars | 6 | 6 windows of ~15,000 chars |
 | Wall (agent session) | ~23.5 min | 21.2 min (1,269 s) | ~10-11 min |
 
-Reading: agent COST reached parity with the direct arm (about 4x -> about 1.0x) and the second agent session disappeared; agent WALL TIME did not improve (21 min vs 11 min). The trace shows why: the agent ran `vwl verify precommit` before its first commit and it came out as `scope: full (no usable diff)` (331 s), re-ran it after a flaky vwl-core test failed (#455), then the commit hook ran the gates again. Threats to validity: n=1, correctness unscored, the code map missed main.rs in this run (fixed after, M0-COST-006), no same-session direct arm, provider latency varies per step (24-45 s).
+Correctness of 2dba0ce (scored after the fact): hidden contract test 2/2 (never shown to the agent), the agent's own acceptance test 3/3, full vwl-cli suite green (19 test binaries, 164 tests, 0 failed), clippy `-D warnings` clean. Same result as the earlier VWL arm and both direct runs.
+
+Reading: agent COST reached parity with the direct arm (about 4x -> about 1.0x) and the second agent session disappeared; agent WALL TIME did not improve (21 min vs 11 min). The trace shows why: the agent ran `vwl verify precommit` before its first commit and it came out as `scope: full (no usable diff)` (331 s), re-ran it after a flaky vwl-core test failed (#455), then the commit hook ran the gates again. Threats to validity: n=1, no independent N201 Decision on this HEAD, the code map missed main.rs in this run (fixed after, M0-COST-006), no same-session direct arm, provider latency varies per step (24-45 s).
 
 Levers landed AFTER that run (each N201-Confirmed on the exact HEAD, none re-measured end to end yet):
 - M0-COST-006 (#512, PR #513): code map resolves partial paths (`src/main.rs`) and unbackticked `A::b` symbols.
