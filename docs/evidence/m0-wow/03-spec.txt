@@ -1,0 +1,10 @@
+$ vwl intake spec claim 490 --node N001
+Claimed slot SPEC-490 for N001 (fence 1). Submit with `vwl intake spec submit 490 --task <ID>`.
+$ vwl intake spec submit 490 --task M1-WTJSON-001 --node N001
+Submitted spec for INT-490 as N001 (fence 1).
+
+intake INT-490
+stage: Specified
+tasks: M1-WTJSON-001
+slot TRI-490 (TRIAGE): submitted
+slot SPEC-490 (SPEC): submitted

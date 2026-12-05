@@ -1,0 +1,11 @@
+subject: e49a7f9066ec99b60afa33402972c10f395bff5b
+type: work
+verdict: pass
+evidence:
+  command: python3 scripts/test-agent-trace-report.py
+  output: |
+    exit=0 timed_out=false duration_ms=1332 stdout_sha256=2aea6059599ae20cf3a0515f67418812290c78f0614be6ecbc0860701740f5bf
+gate: acceptance
+plane: deterministic
+visibility: white-box
+environment: acceptance-runner:detached-worktree

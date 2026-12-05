@@ -1,0 +1,12 @@
+task: M0-TARGETDIR-001
+commit: fa00b531d45d82c362f12e70aa28eccc332f1387
+base: 4b8eb975d38a17820778faab35273efc9ac8d858
+commits:
+- sha: 2de90932cf587ff004b38c8f1c2008ea7ae2690f
+  role: unit-test
+  actor: N101
+- sha: fa00b531d45d82c362f12e70aa28eccc332f1387
+  role: implementation
+  actor: N101
+candidate: fa00b531d45d82c362f12e70aa28eccc332f1387
+spec_digest: f461f28cc628d92604e5a0e0a80f84c809311c793738f7c17b29805c26098348

@@ -1,0 +1,16 @@
+event_id: CAP-VAL-fa00b531d45d-0
+execution_id: exec-val-M0-TARGETDIR-001
+work_unit_id: M0-TARGETDIR-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:a8095a3fcbee3e5c990cd8942bc22c422388b565a639d12cc794b79a9fa32fdd
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_target_dir_tests
+args_digest: sha256:fd6777dc32473b30296c4a72791bc5198c485c10d5dab6915c5efdc4ad200a2f
+duration_ms: 47273
+outcome: SUCCEEDED
+recorded_at: 1796426540

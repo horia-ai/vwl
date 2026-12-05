@@ -1,0 +1,32 @@
+work_unit_id: M0-COST-007
+execution_id: M0-COST-007-EX-1
+generation: 1
+node_id: N101
+harness: opencode
+base_sha: b52bc17f013997cec35771d79f31a32cf9d285aa
+fence: 1
+predicates:
+- name: baseline_green
+  status: NOT_STARTED
+- name: reproduce
+  status: NOT_STARTED
+- name: create_failing_test
+  status: NOT_STARTED
+- name: prove_RED
+  status: NOT_STARTED
+- name: implement
+  status: NOT_STARTED
+- name: prove_GREEN
+  status: NOT_STARTED
+- name: refactor
+  status: NOT_STARTED
+- name: integration
+  status: NOT_STARTED
+- name: static_gates
+  status: NOT_STARTED
+- name: produce_candidate
+  status: NOT_STARTED
+effects: []
+context_notes: []
+stale_parent: false
+created_at: 1796431451

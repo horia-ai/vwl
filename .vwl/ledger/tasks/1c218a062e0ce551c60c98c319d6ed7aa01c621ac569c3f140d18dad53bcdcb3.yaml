@@ -1,0 +1,5 @@
+id: M0-SCOPEFIX-001
+objective: 'BLOCKER #491 (found by the #414 dogfood): the autonomous factory loop must validate only candidates that are (a) of a task admitted by an active scope (same ScopeStore::admit_claim lineage predicate as Developer claims), (b) the LATEST candidate of that task (chain order), and (c) of a task that has no Confirmed decision yet. Dedupe repeated ''could not take'' refusal lines (print only when the message changes). Implement in crates/vwl-cli/src/loop_cmds.rs (validation_candidates) and src/factory.rs (undecided_candidates uses it; execute_action dedupes). Manual ''vwl validate'' is unchanged. Test crates/vwl-cli/tests/m0_scope_validation_tests.rs: scope issue:A active; pending candidate of unrelated task B and a second candidate of already-Confirmed in-scope task C are never validated; the in-scope candidate of A is; no incident/REPAIR task created; refusal line printed once.'
+acceptance:
+- cargo test -p vwl-cli --test m0_scope_validation_tests
+base: 89b60f36e4b520903f156748f7c0a08e46d31bb8

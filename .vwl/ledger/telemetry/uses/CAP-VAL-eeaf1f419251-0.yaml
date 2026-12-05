@@ -1,0 +1,16 @@
+event_id: CAP-VAL-eeaf1f419251-0
+execution_id: exec-val-M0-GATES-003
+work_unit_id: M0-GATES-003
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:c6e343e6ad055ff4d288b5a2d9d1cdeda5f6dcd4cbfab37153ba08e6c6f81056
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_gates_worktree_scope_tests
+args_digest: sha256:bd16d530c5a46954b5bc0edc95cfb3e8efbb05f071e7335f56b24f1aab9eff60
+duration_ms: 29964
+outcome: SUCCEEDED
+recorded_at: 1796431778

@@ -1,0 +1,7 @@
+id: M0-COST-006
+objective: |-
+  M0-COST-006 (parent #499): make the Developer code map (M0-COST-001) resolve what real objectives actually contain. Evidence: the benchmark twin run (#510, task M1-WTJSON-002) got a TASK.md code map with ONLY `crates/vwl-cli/src/disk.rs: 456 lines`; it missed crates/vwl-cli/src/main.rs (10,034 lines, the file the agent re-reads most) because the objective wrote the partial path `src/main.rs` after `crates/vwl-cli` and did not backtick `WorktreeCommands::List` / `WorktreeInfo::reclaimable()`.
+  Change crates/vwl-cli/src/code_map.rs: (1) resolve a partial path `src/main.rs` by suffix over `git ls-files`; if several match, prefer those under a crate/dir path that also appears in the objective (`crates/vwl-cli`), else skip as ambiguous; (2) also extract UNBACKTICKED Rust-style identifiers with `::` (`WorktreeCommands::List`, `WorktreeInfo::reclaimable()`) as symbols; (3) keep the 3 KB cap, determinism and advisory status. Tests added to crates/vwl-cli/tests/m0_code_map_tests.rs: partial path resolves to the single/preferred file and is marked LARGE; ambiguous partial path is not anchored; unbackticked `A::b` anchored; existing 4 tests unchanged.
+acceptance:
+- cargo test -p vwl-cli --test m0_code_map_tests
+base: 649824b72e6b84fafb3be0287e075650154b9e1d

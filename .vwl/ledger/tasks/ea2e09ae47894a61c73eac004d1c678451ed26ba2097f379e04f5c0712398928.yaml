@@ -1,0 +1,5 @@
+id: M0-CERTHEAD-001
+objective: 'BUG #498: the factory loop must validate the LATEST candidate of a task by ledger (chain) order, never by commit-sha string order. crates/vwl-cli/src/factory.rs latest_candidate_for_task sorts work units by commit sha alphabetically; replace it with the chain-order selection already used by loop_cmds::validation_candidates (make chain_positions pub(crate)), so a task with two candidates whose newer sha sorts first validates the newer one and the older candidate is never the Decision of record. Test crates/vwl-cli/tests/m0_certify_head_tests.rs: build two candidates for one task where the NEWER candidate''s sha sorts BEFORE the older one (re-date the commit until it does), run ''vwl factory start issue N --runtime scripted --once'', assert the validated candidate is the worktree HEAD.'
+acceptance:
+- cargo test -p vwl-cli --test m0_certify_head_tests
+base: 2bd7d2fbf20a2fb23fd90dc6ec4b8bac85fbb4ab

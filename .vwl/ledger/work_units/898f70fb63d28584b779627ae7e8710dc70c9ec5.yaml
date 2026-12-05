@@ -1,0 +1,9 @@
+task: M1-WTJSON-001
+commit: 898f70fb63d28584b779627ae7e8710dc70c9ec5
+base: 89b60f36e4b520903f156748f7c0a08e46d31bb8
+commits:
+- sha: 898f70fb63d28584b779627ae7e8710dc70c9ec5
+  role: unit-test
+  actor: N101
+candidate: 898f70fb63d28584b779627ae7e8710dc70c9ec5
+spec_digest: 0e1d32265fe614f9cdc5ab4c5ab2d69ce72bfd8cb351d26f2d2e2aa260cc0e10

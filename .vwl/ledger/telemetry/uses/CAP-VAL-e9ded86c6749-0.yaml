@@ -1,0 +1,16 @@
+event_id: CAP-VAL-e9ded86c6749-0
+execution_id: exec-val-M0-SCOPEFIX-001
+work_unit_id: M0-SCOPEFIX-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:88d052a2e70bdd0879208dca93cc38d24026fbbc7211eead8a6950907a356443
+command_class: deterministic
+sanitized_args:
+- cargo test -p vwl-cli --test m0_scope_validation_tests
+args_digest: sha256:9a513ee60583afcd0f78c34e97833f5568d1bb8330a92e9bccb029376a392901
+duration_ms: 35256
+outcome: SUCCEEDED
+recorded_at: 1796419741

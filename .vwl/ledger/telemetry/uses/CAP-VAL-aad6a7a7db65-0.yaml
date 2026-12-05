@@ -1,0 +1,16 @@
+event_id: CAP-VAL-aad6a7a7db65-0
+execution_id: exec-val-M0-FLAKY-001
+work_unit_id: M0-FLAKY-001
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:bcdfbb148646fd1c459495010e53185585cba2a067ad6417aa02f157aeb0dc13
+command_class: deterministic
+sanitized_args:
+- for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do cargo test -p vwl-core --test m0_acceptance_scratch_cleanup_tests -q || exit 1; done
+args_digest: sha256:49b08495c03b70e6ee5fde31b2e54edc8734f123500b1838b6937358e9cbb9a9
+duration_ms: 58870
+outcome: SUCCEEDED
+recorded_at: 1796431518

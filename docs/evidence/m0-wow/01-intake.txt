@@ -1,0 +1,18 @@
+$ vwl project
+Inspect or persist project-scoped repository metadata
+
+Usage: vwl project [OPTIONS] <COMMAND>
+
+Commands:
+  repo  Show or set the GitHub repository associated with this project
+  help  Print this message or the help of the given subcommand(s)
+
+
+$ vwl intake issue 490
+Admitted INT-490
+
+$ vwl intake status 490
+intake INT-490
+stage: Admitted
+slot TRI-490 (TRIAGE): open
+slot SPEC-490 (SPEC): open

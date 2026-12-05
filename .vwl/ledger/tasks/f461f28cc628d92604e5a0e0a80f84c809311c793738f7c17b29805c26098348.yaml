@@ -1,0 +1,5 @@
+id: M0-TARGETDIR-001
+objective: 'BUG (found in the #490 trace, #499): try_spawn_harness_cli in crates/vwl-cli/src/main.rs only sets CARGO_TARGET_DIR for the agent when the parent has none, so an inherited CARGO_TARGET_DIR (set by an outer cargo invocation for its own checkout) silently points the task worktree at the wrong cache and the agent''s ''vwl verify precommit'' fails, costing a second agent session ($1.07, 385 s, 21% of the run). Always set CARGO_TARGET_DIR from disk::shared_target_dir(work_dir) for the harness, and env_remove it when sharing is disabled (VWL_SHARED_TARGET=0). Test crates/vwl-cli/tests/m0_target_dir_tests.rs with a fake opencode on PATH that writes $CARGO_TARGET_DIR to a file: with a bogus CARGO_TARGET_DIR in the parent env the agent sees the shared per-repo dir; with VWL_SHARED_TARGET=0 it sees none.'
+acceptance:
+- cargo test -p vwl-cli --test m0_target_dir_tests
+base: 4b8eb975d38a17820778faab35273efc9ac8d858

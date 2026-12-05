@@ -1,0 +1,7 @@
+id: M0-GATES-003
+objective: |-
+  M0-GATES-003 (parent #499; trace evidence from the benchmark twin run #510): `vwl verify precommit` run by the Developer BEFORE its first commit reports `scope: full (no usable diff)` and ran every gate (unit-tests 331,503 ms). crates/vwl-core/src/change_scope.rs detect_source returns None when HEAD == the canonical merge-base and nothing is staged, so uncommitted tracked edits and untracked new files are invisible and the scope is FULL. The agent's natural flow (edit, verify, commit) pays the full cost every time; the committed-range case is already scoped (70-230 s).
+  Fix: in detect_source, when HEAD == merge-base, return Some(DiffSource::Range(base)) if the working tree has tracked modifications or untracked non-ignored files (ignoring TASK.md); keep None only for a clean tree. changed_paths for a Range source also lists untracked non-ignored files (`git ls-files --others --exclude-standard`) so a new test file counts. A manifest/lockfile change still forces FULL. Tests (crates/vwl-core tests or unit tests in change_scope.rs, plus crates/vwl-cli/tests/m0_gates_worktree_scope_tests.rs): clean tree at base => FULL (unchanged); a modified tracked docs file at base => scoped (docs-only, code gates skipped); a new untracked crates/x/src/new.rs at base => scoped to crate x (not FULL); modified Cargo.toml at base => FULL; TASK.md alone => treated as clean.
+acceptance:
+- cargo test -p vwl-cli --test m0_gates_worktree_scope_tests
+base: b52bc17f013997cec35771d79f31a32cf9d285aa
