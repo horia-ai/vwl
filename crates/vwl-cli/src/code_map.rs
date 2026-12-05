@@ -16,7 +16,7 @@ const MAX_ANCHORS: usize = 40;
 
 /// One rule for who runs the gates: the commit hook runs them once; the agent running them too paid for them
 /// 2-3x per session (#515, trace of #510).
-pub const GATES_RULE: &str = "Do NOT run `vwl verify precommit` yourself: `git commit` runs the same scoped gates once through the pre-commit hook. Run only the acceptance command(s) and the test files you touched, then commit; if the commit is rejected, fix exactly the failures it names. If no pre-commit hook is installed, run `vwl verify precommit` once, immediately before the commit.";
+pub const GATES_RULE: &str = vwl_core::DEVELOPER_GATES_RULE;
 
 pub const READING_RULES: &str = "\n## Reading rules (advisory)\n- Use `grep -n` and the code map first; read windows of at most 200 lines around an anchor.\n- Never read a file marked LARGE in one go or in windows over 300 lines.\n- Do not re-read a file you already read unless it changed.\n";
 

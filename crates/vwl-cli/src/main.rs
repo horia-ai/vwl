@@ -6589,7 +6589,7 @@ When implementing an admitted task:
    - Green: Write minimal implementation to pass.
    - Refactor: Clean types and formatting.
    - Mutation Testing: Ensure mutation score >= 80%.
-5. Validator Verification: Pass all pre-commit validator gates: `vwl verify precommit`.
+5. Validator Verification: `git commit` runs the pre-commit validator gates once through the hook; do not run `vwl verify precommit` yourself.
 6. Git Commit & Submission: Commit changes and submit candidate diff:
    `vwl submit <task-id> --candidate <head-sha>`
 

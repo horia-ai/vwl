@@ -7,6 +7,17 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// One rule for who runs the pre-commit gates: the commit hook runs them once; the agent running them too
+/// paid for them 2-3x per session (#515). A literal macro so `concat!` can embed it in static role prompts.
+#[macro_export]
+macro_rules! developer_gates_rule {
+    () => {
+        "Do NOT run `vwl verify precommit` yourself: `git commit` runs the same scoped gates once through the pre-commit hook. Run only the acceptance command(s) and the test files you touched, then commit; if the commit is rejected, fix exactly the failures it names. If no pre-commit hook is installed, run `vwl verify precommit` once, immediately before the commit."
+    };
+}
+
+pub const DEVELOPER_GATES_RULE: &str = developer_gates_rule!();
+
 /// Supported VWL Node roles whose harness artifacts are provisioned during refresh.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -50,13 +61,16 @@ impl RefreshNodeRole {
                  - Reject vague/conversational acceptance criteria; require deterministic commands + base commit SHA.\n\
                  - Never access Org recovery keys or Stripe/treasury signing MCPs.\n"
             }
-            Self::Developer => {
-                "# VWL Developer Node Role\n\n\
-                 - Claim frontier tasks (`vwl frontier` -> `vwl dev --task <ID>` / `vwl work <ID>`).\n\
-                 - Strictly follow TDD RED -> GREEN -> REFACTOR (`tdd-mutation-testing`, mutation >= 80%).\n\
-                 - Run `vwl verify precommit` and submit via `vwl wu submit <ID> --candidate <SHA>`.\n\
-                 - Explicitly isolated from hidden held-out tests, Org recovery keys, and `@vwl/stripe-mcp`.\n"
-            }
+            Self::Developer => concat!(
+                "# VWL Developer Node Role\n\n",
+                "- Claim frontier tasks (`vwl frontier` -> `vwl dev --task <ID>` / `vwl work <ID>`).\n",
+                "- Strictly follow TDD RED -> GREEN -> REFACTOR (`tdd-mutation-testing`, mutation >= 80%).\n",
+                "- ",
+                developer_gates_rule!(),
+                "\n",
+                "- Submit via `vwl wu submit <ID> --candidate <SHA>`.\n",
+                "- Explicitly isolated from hidden held-out tests, Org recovery keys, and `@vwl/stripe-mcp`.\n"
+            ),
             Self::Validator => {
                 "# VWL Validator Node Role (6 Specialist Roles)\n\n\
                  - Operates with **0 implementer chat tokens** (`bounded-verifier`).\n\
