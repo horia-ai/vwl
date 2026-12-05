@@ -1,0 +1,5 @@
+alias: N101
+autonomy_enabled: true
+op_state: active_autonomous
+occupancy: idle
+updated_at: 1796419038
