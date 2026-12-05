@@ -1,0 +1,40 @@
+intake_id: INT-531
+issue_number: 531
+content_digest: sha256:4b1ea25f8fc873af5c6f60e83f82bcdf9f6f56bf0725b5a8d4dd8871c1571564
+snapshot:
+  number: 531
+  title: 'CI-only flaky tests: test_cli_spec_writer_and_role_nodes / test_cli_dev_binds_node_... fail on the runner (identical fake-harness commit shas suspected) — blocks the npm release'
+  body: |-
+    (GitHub issue #530, dogfood; CI-only failures that were NOT reproduced locally) The CI workflow (.github/workflows/ci.yml, Rust Checks & Tests, ubuntu-latest) fails on main in crates/vwl-cli/tests/cli_tests.rs with a DIFFERENT test each run, and the publish workflow runs `cargo test --workspace` first, so the npm release is blocked. You cannot reach GitHub; here is the evidence from the CI logs.
+    Failure A (CI run 47461757333 and 47470086556, main 6ae9d2f and ccb2852): test_cli_spec_writer_and_role_nodes panicked at crates/vwl-cli/tests/cli_tests.rs:1595:5 'assertion failed: run_dev.status.success()' (the assertion prints no output, so the real error is invisible).
+    Failure B (CI run 47468044197, main 897da9b): test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node panicked at cli_tests.rs:5411:5 (the assert!(ok, "{out}{err}") after `vwl dev --task T-2 --node N102 --harness claude`); the captured stdout shows 'Picked up T-2 from T-2-EX-1: execution T-2-EX-2 (generation 2, fence 2)' and then the failure.
+    Failure C (first attempt of run 47461757333): the same test as B failed with Error: LedgerError("Conflicting work unit for commit bb37218b03e63e117569074cd25f85f582b0d1d9").
+    Each CI run: 75 passed; 1 failed in 9-27 s; the suite passes locally (76/76 alone). Earlier (M0-CI-001) one local cause was already fixed: a fixed 1 s sleep in test_cli_factory_pause_then_resume_starts_work; scripts/stress-cli-tests.sh <rounds> (4 parallel copies of the suite) exists.
+    STRONG HYPOTHESIS (verify it first): the fake harnesses in cli_tests.rs (fake_committing_opencode_harness at the top of the file, and the `claude` fake in test_cli_dev_binds_node_...) write the SAME file with the SAME content ('agent-output.txt' = 'x', or feature.txt) and commit it with a FIXED author, message and parent. A git commit hash depends on tree, parent, author/committer, date (whole seconds) and message, so on a fast CI machine two tasks' commits made within the same second have an IDENTICAL sha, and the ledger refuses two work units for one commit ('Conflicting work unit for commit <sha>'). Locally the machine is slower, so the dates differ. Reproduce it deterministically: set GIT_AUTHOR_DATE and GIT_COMMITTER_DATE to one fixed timestamp in the environment of the fake harness commits (and, to make it independent of the harness, run the failing tests with `faketime`-like fixed dates if available) and confirm test_cli_spec_writer_and_role_nodes and test_cli_dev_binds_node_... then fail locally with that exact message.
+    Task: (1) make every assertion in cli_tests.rs that checks `vwl dev` / `vwl run` / candidate production print stdout and stderr on failure (assert!(ok, "{out}{err}") style) for the tests involved, so the next CI failure is diagnosable; (2) reproduce the identical-sha failure deterministically as above and keep that reproduction as a regression test (a small test that fails on the old fixtures); (3) fix the ROOT CAUSE: make the fake harness commits unique per task and per run (put the task id, the process id and a nanosecond counter into the file content or the commit message) in the shared fake-harness helpers, never by sleeping to cross a second boundary; also consider whether production code should give a clearer error than 'Conflicting work unit' when two DIFFERENT tasks present the same commit sha (do not change the ledger invariant that a commit maps to one work unit; a clearer message naming both task ids is acceptable and welcome); (4) prove it: with the fixed dates exported, the previously failing tests now pass, `cargo test -p vwl-cli --test cli_tests` passes, and `sh scripts/stress-cli-tests.sh 2` passes. Constraints: do not weaken or delete assertions, do not raise timeouts blindly, do not change what a test verifies, touch only what the cause requires; say in the commit message which of A/B/C you reproduced.
+  labels:
+  - bug
+  - priority:p0
+  - phase:m0
+  - area:ci
+  milestone: M0 — Trustworthy WOW Proof
+  state: open
+  author: atrifan
+  updated_at: 2026-12-05T06:16:42Z
+triage:
+  routing: !Spec
+    reason: ''
+  node_alias: N201
+  fence: 1
+  submitted_at: 1796451404
+spec:
+  tasks:
+  - M0-CI-002
+  node_alias: N001
+  fence: 1
+  submitted_at: 1796451404
+linked_tasks:
+- M0-CI-002
+closed: false
+created_at: 1796451404
+updated_at: 1796451404

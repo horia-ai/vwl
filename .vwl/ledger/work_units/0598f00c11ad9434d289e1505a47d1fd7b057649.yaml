@@ -1,0 +1,9 @@
+task: M0-ROLEFILE-001
+commit: 0598f00c11ad9434d289e1505a47d1fd7b057649
+base: ccb28524b36aeac8d47ab3d14d83a3c22f877dde
+commits:
+- sha: 0598f00c11ad9434d289e1505a47d1fd7b057649
+  role: unit-test
+  actor: N101
+candidate: 0598f00c11ad9434d289e1505a47d1fd7b057649
+spec_digest: 2688891d6f0fc9817fdacf6ad11632facb7a83aa5e8263a562571132d67fbe07

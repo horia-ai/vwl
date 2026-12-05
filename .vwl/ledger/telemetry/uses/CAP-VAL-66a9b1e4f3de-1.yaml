@@ -1,0 +1,16 @@
+event_id: CAP-VAL-66a9b1e4f3de-1
+execution_id: exec-val-M0-CI-002
+work_unit_id: M0-CI-002
+node_id: local-validator
+role_plan_id: vwl.validator/v1
+kind: TOOL
+capability_id: acceptance
+version: 0.1.0
+target_digest: sha256:09ef7ef6a002cbc84da4325b75fe5a46c9ff684dd1cf245d4a866ababa2d295e
+command_class: deterministic
+sanitized_args:
+- sh scripts/stress-cli-tests.sh 2
+args_digest: sha256:c74a442f74f6be1a7fdb10d2a691913a3b42275607dea85cf5f29ef8f4a2fe6d
+duration_ms: 98953
+outcome: SUCCEEDED
+recorded_at: 1796451982
