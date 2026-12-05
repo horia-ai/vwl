@@ -70,6 +70,12 @@ fn setup() -> Ctx {
     }
     fs::write(c.repo.join("crates/x/src/big.rs"), big).unwrap();
     fs::write(c.repo.join("crates/x/src/small.rs"), "pub struct Small;\n").unwrap();
+    fs::create_dir_all(c.repo.join("crates/y/src")).unwrap();
+    fs::write(
+        c.repo.join("crates/y/src/big.rs"),
+        "// other crate\n".repeat(3),
+    )
+    .unwrap();
     fs::write(c.repo.join("README.md"), "# map\n").unwrap();
     git(&c.repo, &["add", "."]);
     git(&c.repo, &["commit", "-qm", "init"]);
@@ -176,4 +182,40 @@ fn map_is_capped_and_deterministic() {
         section(&one).len()
     );
     assert_eq!(section(&one), section(&two), "same input, same bytes");
+}
+
+#[test]
+fn partial_path_resolves_by_the_crate_the_objective_names() {
+    let c = setup();
+    let md = task_md(&c, "T-MAP6", "In crates/x (src/big.rs) change the listing");
+    assert!(
+        md.contains("crates/x/src/big.rs: 1200 lines, LARGE"),
+        "{md}"
+    );
+    assert!(!md.contains("crates/y/src/big.rs"), "{md}");
+}
+
+#[test]
+fn an_ambiguous_partial_path_is_not_anchored() {
+    let c = setup();
+    let md = task_md(&c, "T-MAP7", "Change src/big.rs somehow");
+    assert!(
+        !md.contains("big.rs:"),
+        "ambiguous names must not be guessed: {md}"
+    );
+    assert!(md.contains("## Reading rules (advisory)"), "{md}");
+}
+
+#[test]
+fn unbackticked_rust_paths_are_anchored() {
+    let c = setup();
+    let md = task_md(
+        &c,
+        "T-MAP8",
+        "Extend WorktreeCommands::List and call reclaimable",
+    );
+    assert!(
+        md.contains("`WorktreeCommands::List` -> crates/x/src/big.rs:501"),
+        "{md}"
+    );
 }
