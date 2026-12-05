@@ -240,7 +240,7 @@ impl BoundedContextProjection {
     /// Renders bounded markdown suitable for harness `TASK.md` / validator prompts.
     pub fn render_markdown(&self) -> String {
         let acceptance = if self.acceptance.is_empty() {
-            "- Run `vwl verify precommit`".to_string()
+            "- The pre-commit gates pass (run by `git commit`)".to_string()
         } else {
             self.acceptance
                 .iter()

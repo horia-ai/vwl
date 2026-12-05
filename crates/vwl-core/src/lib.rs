@@ -138,7 +138,7 @@ pub use github::{
 pub use graph::{Claim, DependencyKind, TaskDependency, TaskGraph};
 pub use harness_refresh::{
     HarnessRefreshEngine, HarnessRefreshOptions, HarnessRefreshReport, RefreshHarnessTarget,
-    RefreshNodeRole,
+    RefreshNodeRole, DEVELOPER_GATES_RULE,
 };
 pub use host_provenance::HostProvenance;
 pub use identity::{
