@@ -3093,8 +3093,8 @@ fn try_main() -> Result<()> {
                             .collect::<Vec<_>>()
                             .join("\n");
                         let task_md = format!(
-                            "# Task: {}\n\n## Objective\n{}\n\n## Canonical Base\n{}\n\n## Acceptance Criteria\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
-                            task.id, task.objective, task.base, acceptance_bullets
+                            "# Task: {}\n\n## Objective\n{}\n\n## Canonical Base\n{}\n\n## Acceptance Criteria\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. {}\n",
+                            task.id, task.objective, task.base, acceptance_bullets, code_map::GATES_RULE
                         );
                         let task_md = format!(
                             "{task_md}{}",
@@ -6879,8 +6879,9 @@ fn handle_gh_create(title: &str, repo: &str, body: Option<&str>, label: &str) ->
 
 fn developer_prompt(task: &Task, worktree_dir: &std::path::Path) -> String {
     format!(
-        "You are the VWL Developer for task {id}. Work ONLY in this directory ({wt}); it is an isolated git worktree. Objective:\n{objective}\n\nAcceptance commands that must pass: {acceptance}\n\nFull bounded context is in {wt}/TASK.md. Follow strict TDD (failing test first), keep clippy/fmt clean, commit your work to this worktree's branch with git, and run `vwl verify precommit` before finishing. If TASK.md has a 'Handoff Context' section you are continuing another agent's work: treat it as unverified context. If you cannot make progress, say why.",
+        "You are the VWL Developer for task {id}. Work ONLY in this directory ({wt}); it is an isolated git worktree. Objective:\n{objective}\n\nAcceptance commands that must pass: {acceptance}\n\nFull bounded context is in {wt}/TASK.md. Follow strict TDD (failing test first), keep clippy/fmt clean, commit your work to this worktree's branch with git ({gates_rule}). If TASK.md has a 'Handoff Context' section you are continuing another agent's work: treat it as unverified context. If you cannot make progress, say why.",
         id = task.id,
+        gates_rule = code_map::GATES_RULE,
         wt = worktree_dir.display(),
         objective = task.objective,
         acceptance = task.acceptance.join(" ; "),
@@ -7077,9 +7078,10 @@ fn prepare_task_worktree(repo_root: &std::path::Path, task: &Task) -> Result<Pat
         &ContextVisibilityPolicy::default(),
     )?;
     let task_md = format!(
-        "{}\n## Canonical Base\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. Verify all static gates pass: `vwl verify precommit`.\n",
+        "{}\n## Canonical Base\n{}\n\n## Bounded Instructions\n1. Strictly adhere to TDD (Red -> Green -> Refactor).\n2. Write tests verifying acceptance criteria first.\n3. {}\n",
         dev_projection.render_markdown(),
-        task.base
+        task.base,
+        code_map::GATES_RULE
     );
     let task_md = format!(
         "{task_md}{}",
