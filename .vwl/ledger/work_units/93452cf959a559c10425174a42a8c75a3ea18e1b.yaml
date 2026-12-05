@@ -1,0 +1,9 @@
+task: M0-CI-001
+commit: 93452cf959a559c10425174a42a8c75a3ea18e1b
+base: 6ae9d2fecac3070522d81d2e5e3cd6424ef518fc
+commits:
+- sha: 93452cf959a559c10425174a42a8c75a3ea18e1b
+  role: unit-test
+  actor: N101
+candidate: 93452cf959a559c10425174a42a8c75a3ea18e1b
+spec_digest: 31f8b497f390e9e6bdded48f88a8cdd10294c02b5da2b3c99f2a56e942f0e43b

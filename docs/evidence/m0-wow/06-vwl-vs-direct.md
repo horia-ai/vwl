@@ -55,3 +55,18 @@ Levers landed AFTER that run (each N201-Confirmed on the exact HEAD, none re-mea
 - M0-GATES-003 (#514, PR #517): `verify precommit` before the first commit sees uncommitted and untracked work, so it is scoped instead of FULL (331 s).
 - M0-COST-007 (#515, PR #518): the Developer is no longer told to run `vwl verify precommit`; the commit hook runs the gates once.
 Not yet implemented: leaf-level test selection beyond the new test-file scope (#488), splitting the 10k-line main.rs (#503), run-budget enforcement of step counts, model routing (#497).
+
+## Dogfood #522 with claude-sonnet-5.5#high (a debugging task, not the #490 feature; exploratory, n=1)
+
+Issue #522 (CI red: cli_tests flaky) -> intake -> `M0-CI-001` -> factory loop -> Developer = github-copilot/claude-sonnet-5.5 variant high (banner confirmed, pinned with the new VWL_HARNESS_MODEL, M0-MODEL-002) -> N201 Confirmed on 93452cf959a5 -> merged (PR #525). Not comparable to the #490 numbers: different task, different model, different pricing basis (Copilot subscription vs the azure/gpt-5.4 gateway).
+
+| Developer session (ses_dbbf4e16...) | value |
+|---|---|
+| Steps / agent wall | 23 / 868 s (14.5 min) |
+| Reported cost | $0.28 (Copilot accounting; not comparable with the gateway's $) |
+| Tokens | fresh input 48, output 4,987, reasoning 3,313, cache read 847,488 |
+| Tools | 22 shell calls (sed -n windows, grep) + 1 bash, zero full-file reads, zero repeated reads |
+| Loop wall (start -> Confirmed) | 1,137 s (19 min) = agent 868 s + finish/N201 validation (acceptance runs the stress script, 2 rounds x 4 parallel suites) about 270 s |
+| Human interventions needed | 3 (resume the globally paused loop, release stale claims from the abandoned benchmark, pin the model); all three traced to VWL gaps, filed as #526, #527, #529; the model pin is fixed (M0-MODEL-002) |
+
+Outcome: root cause found and fixed for the failure that reproduced locally (a fixed 1 s sleep in test_cli_factory_pause_then_resume_starts_work raced the child process under CPU load; replaced by a wait on the observable effect) + scripts/stress-cli-tests.sh. NOT fully fixed: the CI-only failures (test_cli_spec_writer_and_role_nodes cli_tests.rs:1595, test_cli_dev_binds_node_...) did not reproduce locally and still fail the publish workflow's `cargo test --workspace`; #522 stays open. Publish dry-run (run 47462067078): all 4 native binaries build (linux-x64, darwin-arm64, darwin-x64, win32-x64); the publish job failed on that flaky test.

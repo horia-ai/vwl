@@ -1,0 +1,33 @@
+intake_id: INT-522
+issue_number: 522
+content_digest: sha256:c787c044aef443aad23ff57dd2158413bcf65753b9efce23c07f22c9511f208d
+snapshot:
+  number: 522
+  title: 'CI red on main: cli_tests dev-harness tests fail intermittently in CI (different test per run) — blocks the npm release'
+  body: "Found 2026-12-05 while checking npm-publish readiness. CI (Rust Checks & Tests, Gate 0) on main is red since the #499 cost-lever merges and it is NOT the same test each time:\n- run 47461757333 attempt 1 (main 6ae9d2f): test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node -> Error: LedgerError(\"Conflicting work unit for commit bb37218b...\")\n- same run, re-run of the failed job (attempt 2): test_cli_spec_writer_and_role_nodes -> assertion failed: run_dev.status.success() (crates/vwl-cli/tests/cli_tests.rs:1595)\nBoth tests drive `vwl dev` with fake harnesses. Locally the same suite is green (76/76; 164 tests across all vwl-cli binaries). Earlier mains were green (c2e11b6, dd76291). Suspects, all landed today: M0-COST-003 (agent run budget: spawn + process_group(0) + try_wait polling in try_spawn_harness_cli), M0-FINISH-002 (candidate always in the commits sequence), M0-COST-001/007 (TASK.md text). \nBlocks: the publish workflow runs `cargo test --workspace` before `npm publish`, so a red/flaky suite blocks or randomly fails a release.\nAcceptance: find the cause from the CI logs (download the failing job output, reproduce with `cargo test -p vwl-cli --test cli_tests` in a loop / under load / with `RUST_TEST_THREADS=1` and a clean HOME), fix with a test that fails on the old code, and show 20 consecutive green CI-equivalent runs."
+  labels:
+  - bug
+  - priority:p0
+  - phase:m0
+  - area:ci
+  milestone: M0 — Trustworthy WOW Proof
+  state: open
+  author: atrifan
+  updated_at: 2026-12-05T01:36:19Z
+triage:
+  routing: !Spec
+    reason: ''
+  node_alias: N201
+  fence: 1
+  submitted_at: 1796437337
+spec:
+  tasks:
+  - M0-CI-001
+  node_alias: N001
+  fence: 1
+  submitted_at: 1796437337
+linked_tasks:
+- M0-CI-001
+closed: false
+created_at: 1796437336
+updated_at: 1796437337
