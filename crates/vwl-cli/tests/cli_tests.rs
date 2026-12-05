@@ -6201,10 +6201,22 @@ fn test_cli_factory_pause_then_resume_starts_work() {
         .spawn()
         .unwrap();
 
-    for _ in 0..20 {
-        if start.try_wait().unwrap().is_some() {
-            break;
-        }
+    // `factory start` registers its default project scope before it enters the paused wait. Wait for
+    // that observable effect (the child process is external; startup time is unbounded under CPU load)
+    // instead of a fixed sleep, so the status below does not race the child's startup.
+    let scopes_dir = repo.join(".vwl/factory/scopes");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    while !fs::read_dir(&scopes_dir).is_ok_and(|mut dir| {
+        dir.any(|entry| entry.is_ok_and(|e| e.path().extension().is_some_and(|x| x == "yaml")))
+    }) {
+        assert!(
+            start.try_wait().unwrap().is_none(),
+            "factory start exited before reaching the paused wait"
+        );
+        assert!(
+            std::time::Instant::now() < deadline,
+            "factory start never registered its scope"
+        );
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
     assert!(
