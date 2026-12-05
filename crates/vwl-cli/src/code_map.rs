@@ -61,6 +61,15 @@ fn tokens(text: &str) -> (Vec<String>, Vec<String>) {
             if is_ident(id) {
                 symbols.insert(id.to_string());
             }
+        } else {
+            // unbackticked Rust-style paths: `WorktreeCommands::List`, `WorktreeInfo::reclaimable()`
+            let id = t.trim_end_matches("()");
+            if id.contains("::")
+                && id.chars().next().is_some_and(|c| c.is_uppercase())
+                && is_ident(id)
+            {
+                symbols.insert(id.to_string());
+            }
         }
     }
     (paths.into_iter().collect(), symbols.into_iter().collect())
@@ -72,18 +81,30 @@ fn line_count(repo: &Path, rel: &str) -> Option<usize> {
         .map(|s| s.lines().count())
 }
 
-fn resolve_path(repo: &Path, token: &str) -> Option<String> {
+fn resolve_path(repo: &Path, token: &str, context: &str) -> Option<String> {
     if repo.join(token).is_file() {
         return Some(token.to_string());
     }
-    if !token.contains('/') {
-        let listing = git(repo, &["ls-files", &format!("*/{token}")])?;
-        let mut hits = listing.lines().filter(|l| !l.is_empty());
-        let first = hits.next()?.to_string();
-        // ambiguous names are not anchored
-        return hits.next().is_none().then_some(first);
+    let listing = git(repo, &["ls-files", &format!("*{token}")])?;
+    let hits: Vec<&str> = listing
+        .lines()
+        .filter(|l| !l.is_empty() && (*l == token || l.ends_with(&format!("/{token}"))))
+        .collect();
+    if hits.len() == 1 {
+        return Some(hits[0].to_string());
     }
-    None
+    // several files share this partial path: keep those whose directory prefix the objective also names
+    let named: Vec<&str> = hits
+        .iter()
+        .copied()
+        .filter(|h| {
+            let dir = &h[..h.len() - token.len()];
+            let dir = dir.trim_end_matches('/');
+            !dir.is_empty() && context.contains(dir)
+        })
+        .collect();
+    // still ambiguous (or nothing named): not anchored
+    (named.len() == 1).then(|| named[0].to_string())
 }
 
 fn symbol_hits(repo: &Path, symbol: &str) -> Vec<(String, usize)> {
@@ -131,7 +152,7 @@ pub fn code_map(repo: &Path, objective: &str, acceptance: &[String]) -> String {
     let mut lines: Vec<String> = Vec::new();
     let mut seen_files = BTreeSet::new();
     for p in paths {
-        if let Some(rel) = resolve_path(repo, &p) {
+        if let Some(rel) = resolve_path(repo, &p, &text) {
             if seen_files.insert(rel.clone()) {
                 if let Some(n) = line_count(repo, &rel) {
                     let tag = if n > LARGE_LINES { ", LARGE" } else { "" };
