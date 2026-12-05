@@ -2,6 +2,15 @@ use std::fs;
 use std::process::Command;
 use tempfile::tempdir;
 
+/// Python source of a fake harness that writes `file` and commits it. The commit message carries the
+/// task id (the worktree directory name), the process id and a nanosecond clock reading, so two
+/// tasks never produce the same commit sha even on a fast machine within the same second (#530).
+fn fake_committing_script(file: &str, content: &str, message: &str) -> String {
+    format!(
+        "#!/usr/bin/env python3\nimport os, subprocess, time\ntag = '%s pid=%d ns=%d' % (os.path.basename(os.getcwd()), os.getpid(), time.time_ns())\nopen('{file}','w').write('{content}\\n')\nsubprocess.run(['git','add','{file}'],check=True)\nsubprocess.run(['git','-c','user.email=a@b','-c','user.name=n','commit','-qm','{message} ' + tag],check=True)\n"
+    )
+}
+
 /// A fake `opencode` harness that makes a real commit in its working directory while remaining
 /// compatible with strict isolation mode.
 fn fake_committing_opencode_harness(dir: &std::path::Path) -> String {
@@ -11,7 +20,7 @@ fn fake_committing_opencode_harness(dir: &std::path::Path) -> String {
     let script = bin.join("opencode");
     fs::write(
         &script,
-        "#!/usr/bin/env python3\nimport subprocess\nopen('agent-output.txt','w').write('x\\n')\nsubprocess.run(['git','add','agent-output.txt'],check=True)\nsubprocess.run(['git','-c','user.email=a@b','-c','user.name=n','commit','-qm','agent work'],check=True)\n",
+        fake_committing_script("agent-output.txt", "x", "agent work"),
     )
     .unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
@@ -757,7 +766,12 @@ base: "{}"
         .current_dir(temp.path())
         .output()
         .expect("vwl worker run");
-    assert!(run_output.status.success());
+    assert!(
+        run_output.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&run_output.stdout),
+        String::from_utf8_lossy(&run_output.stderr)
+    );
     let run_str = String::from_utf8_lossy(&run_output.stdout);
     assert!(run_str.contains("Picked up Task: TASK-RUNNER-001"));
     assert!(run_str.contains("Work Unit produced"));
@@ -1515,7 +1529,12 @@ base: "{}"
         .current_dir(temp.path())
         .output()
         .unwrap();
-    assert!(dev_out.status.success());
+    assert!(
+        dev_out.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&dev_out.stdout),
+        String::from_utf8_lossy(&dev_out.stderr)
+    );
     let dev_str = String::from_utf8_lossy(&dev_out.stdout);
     assert!(dev_str.contains("ZERO CONVERSATIONAL HISTORY"));
     assert!(dev_str.contains("Candidate WorkUnit produced"));
@@ -1532,7 +1551,12 @@ base: "{}"
         .current_dir(temp.path())
         .output()
         .unwrap();
-    assert!(val_out.status.success());
+    assert!(
+        val_out.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&val_out.stdout),
+        String::from_utf8_lossy(&val_out.stderr)
+    );
     let val_str = String::from_utf8_lossy(&val_out.stdout);
     assert!(val_str.contains("IMPLEMENTER CHAT LOGS STRICTLY BARRED"));
     assert!(val_str.contains("Candidate Isolation"));
@@ -1553,7 +1577,12 @@ base: "{}"
         .current_dir(temp.path())
         .output()
         .unwrap();
-    assert!(val_wiring.status.success());
+    assert!(
+        val_wiring.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&val_wiring.stdout),
+        String::from_utf8_lossy(&val_wiring.stderr)
+    );
     let val_wiring_str = String::from_utf8_lossy(&val_wiring.stdout);
     assert!(val_wiring_str.contains("specialist='wiring'"));
     assert!(val_wiring_str.contains("gate='wiring'"));
@@ -1574,7 +1603,12 @@ base: "{}"
         .current_dir(temp.path())
         .output()
         .unwrap();
-    assert!(add_3.status.success());
+    assert!(
+        add_3.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&add_3.stdout),
+        String::from_utf8_lossy(&add_3.stderr)
+    );
 
     // Run as role: developer
     let run_dev = Command::new(env!("CARGO_BIN_EXE_vwl"))
@@ -1592,7 +1626,12 @@ base: "{}"
         .current_dir(temp.path())
         .output()
         .unwrap();
-    assert!(run_dev.status.success());
+    assert!(
+        run_dev.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&run_dev.stdout),
+        String::from_utf8_lossy(&run_dev.stderr)
+    );
     let run_dev_str = String::from_utf8_lossy(&run_dev.stdout);
     assert!(run_dev_str.contains("Role: developer"));
     assert!(run_dev_str.contains("Handing off to Validator"));
@@ -1612,7 +1651,12 @@ base: "{}"
         .current_dir(temp.path())
         .output()
         .unwrap();
-    assert!(run_val.status.success());
+    assert!(
+        run_val.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&run_val.stdout),
+        String::from_utf8_lossy(&run_val.stderr)
+    );
     let run_val_str = String::from_utf8_lossy(&run_val.stdout);
     assert!(run_val_str.contains("Role: verifier"));
     assert!(run_val_str.contains("Completed validation for candidate"));
@@ -5265,10 +5309,11 @@ fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
         fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
     };
     script("opencode", "import sys\nsys.exit(0)");
-    script(
-        "claude",
-        "import subprocess\nopen('feature.txt','w').write('done\\n')\nsubprocess.run(['git','add','feature.txt'],check=True)\nsubprocess.run(['git','-c','user.email=a@b','-c','user.name=n','commit','-qm','feature'],check=True)",
-    );
+    {
+        let p = bin.join("claude");
+        fs::write(&p, fake_committing_script("feature.txt", "done", "feature")).unwrap();
+        fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
+    }
 
     let g = |args: &[&str]| {
         assert!(Command::new("git")
@@ -5303,34 +5348,31 @@ fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
             String::from_utf8_lossy(&o.stderr).to_string(),
         )
     };
-    assert!(run(&["init", "--no-hooks", "--harness", "opencode"]).0);
-    assert!(
-        run(&[
-            "node",
-            "init",
-            "--role",
-            "developer",
-            "--name",
-            "Second",
-            "--alias",
-            "N102"
-        ])
-        .0
-    );
+    let (ok, out, err) = run(&["init", "--no-hooks", "--harness", "opencode"]);
+    assert!(ok, "{out}{err}");
+    let (ok, out, err) = run(&[
+        "node",
+        "init",
+        "--role",
+        "developer",
+        "--name",
+        "Second",
+        "--alias",
+        "N102",
+    ]);
+    assert!(ok, "{out}{err}");
     for id in ["T-1", "T-2"] {
-        assert!(
-            run(&[
-                "spec",
-                "new",
-                "--id",
-                id,
-                "--objective",
-                "make feature.txt",
-                "-a",
-                "test -f feature.txt"
-            ])
-            .0
-        );
+        let (ok, out, err) = run(&[
+            "spec",
+            "new",
+            "--id",
+            id,
+            "--objective",
+            "make feature.txt",
+            "-a",
+            "test -f feature.txt",
+        ]);
+        assert!(ok, "{out}{err}");
     }
 
     // 1. Harness A runs out of quota: no candidate, no GitHub sync, claim bound to the NODE (not the harness).
@@ -5389,7 +5431,7 @@ fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
     );
 
     // 3. ANOTHER node picks the work up after a different harness gave up.
-    let (ok, _, _) = run(&[
+    let (ok, out, err) = run(&[
         "dev",
         "--task",
         "T-2",
@@ -5398,7 +5440,7 @@ fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
         "--harness",
         "opencode",
     ]);
-    assert!(!ok);
+    assert!(!ok, "{out}{err}");
     let (ok, out, err) = run(&[
         "dev",
         "--task",
@@ -5421,20 +5463,18 @@ fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
     );
 
     // 4. A node that does not hold the lease cannot steal work that is actively executing.
-    assert!(
-        run(&[
-            "spec",
-            "new",
-            "--id",
-            "T-3",
-            "--objective",
-            "o",
-            "-a",
-            "true"
-        ])
-        .0
-    );
-    let (ok, _, _) = run(&[
+    let (ok, out, err) = run(&[
+        "spec",
+        "new",
+        "--id",
+        "T-3",
+        "--objective",
+        "o",
+        "-a",
+        "true",
+    ]);
+    assert!(ok, "{out}{err}");
+    let (ok, out, err) = run(&[
         "dev",
         "--task",
         "T-3",
@@ -5443,7 +5483,7 @@ fn test_cli_dev_binds_node_and_work_is_picked_up_by_another_harness_or_node() {
         "--harness",
         "opencode",
     ]);
-    assert!(!ok); // interrupted -> released, so make it active again below
+    assert!(!ok, "{out}{err}"); // interrupted -> released, so make it active again below
     let (_, lin, _) = run(&["wu", "lineage", "T-1"]);
     assert!(lin.contains("T-1-EX-2") && lin.contains("ACTIVE"), "{lin}");
     let (ok, out, err) = run(&[
@@ -6351,4 +6391,50 @@ fn test_cli_factory_explains_refusal_for_manual_only_node() {
     assert!(err.contains("MANUAL_ONLY"), "{err}");
     assert!(err.contains("vwl node autonomy on"), "{err}");
     assert!(err.contains("T-REFUSE-1"), "{err}");
+}
+
+#[test]
+fn test_fake_harness_commits_are_unique_even_within_one_second() {
+    // Regression for #530: identical tree/parent/author/message and a pinned date give identical
+    // commit shas, and the ledger refuses two work units for one commit.
+    let temp = tempdir().unwrap();
+    let harness = fake_committing_opencode_harness(temp.path());
+    let bin = harness.split(':').next().unwrap();
+    let mut shas = Vec::new();
+    for _ in 0..2 {
+        let repo = tempdir().unwrap();
+        let wt = repo.path().join("T-X");
+        fs::create_dir_all(&wt).unwrap();
+        let git = |args: &[&str]| {
+            let o = Command::new("git")
+                .args(args)
+                .current_dir(&wt)
+                .env_remove("GIT_DIR")
+                .env_remove("GIT_INDEX_FILE")
+                .env("GIT_AUTHOR_DATE", "2026-01-01T00:00:00 +0000")
+                .env("GIT_COMMITTER_DATE", "2026-01-01T00:00:00 +0000")
+                .output()
+                .unwrap();
+            assert!(o.status.success(), "{args:?}: {o:?}");
+            String::from_utf8_lossy(&o.stdout).trim().to_string()
+        };
+        git(&["init", "-q", "-b", "main"]);
+        git(&["config", "user.email", "t@example.com"]);
+        git(&["config", "user.name", "t"]);
+        git(&["commit", "-q", "--allow-empty", "-m", "base"]);
+        let o = Command::new(format!("{bin}/opencode"))
+            .current_dir(&wt)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_INDEX_FILE")
+            .env("GIT_AUTHOR_DATE", "2026-01-01T00:00:00 +0000")
+            .env("GIT_COMMITTER_DATE", "2026-01-01T00:00:00 +0000")
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{o:?}");
+        shas.push(git(&["rev-parse", "HEAD"]));
+    }
+    assert_ne!(
+        shas[0], shas[1],
+        "fake harness produced the same commit twice"
+    );
 }

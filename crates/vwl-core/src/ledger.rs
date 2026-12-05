@@ -97,6 +97,15 @@ impl LocalLedger {
             let existing_content = fs::read_to_string(&file_path)?;
             let existing_wu = WorkUnit::from_yaml(&existing_content)?;
             if existing_wu != *wu {
+                if existing_wu.task != wu.task {
+                    return Err(VwlError::LedgerError(format!(
+                        "Conflicting work unit for commit {}: already recorded for task '{}', \
+                         but task '{}' produced an identical commit (same tree, parent, author, \
+                         date and message); make the candidate commit unique, e.g. a distinct \
+                         message or content",
+                        wu.commit, existing_wu.task, wu.task
+                    )));
+                }
                 return Err(VwlError::LedgerError(format!(
                     "Conflicting work unit for commit {}",
                     wu.commit
