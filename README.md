@@ -14,15 +14,14 @@
 
 ---
 
-**New here?** Start with [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) (install from this repo, step by step; moving repos: [`docs/MIGRATION.md`](docs/MIGRATION.md); internal vs public distribution: [`docs/DISTRIBUTIONS.md`](docs/DISTRIBUTIONS.md)). Short version: `vwl setup --yes`, then `vwl demo wow` (60 s, no LLM), then follow [`docs/USAGE.md`](docs/USAGE.md) (harness-first loop: `/spec`, `/next`, `/dev`, `/validate`) and [`docs/INSTALL.md`](docs/INSTALL.md) (variants).
+**New here?** Start with [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) (install from this repo, step by step; moving repos: [`docs/MIGRATION.md`](docs/MIGRATION.md)). Short version: `vwl setup --yes`, then `vwl demo wow` (60 s, no LLM), then follow [`docs/USAGE.md`](docs/USAGE.md) (harness-first loop: `/spec`, `/next`, `/dev`, `/validate`) and [`docs/INSTALL.md`](docs/INSTALL.md) (variants).
 
-### Install in one look
-| You are | Install | `/report` goes to |
-|---|---|---|
-| At Adobe | `npm config set @aep:registry https://artifactory.corp.adobe.com/artifactory/api/npm/npm-aep-release/` then `npx @aep/vwl setup` (repo: `Adobe-Experience-Platform/vwl`) | `Adobe-Experience-Platform/vwl` Issues |
-| Outside Adobe | from a clone today: `cargo install --path crates/vwl-cli --force`; `npx @horia-ai/vwl setup` and `scripts/install.sh` once published (#390) (repo: `horia-ai/vwl`) | `horia-ai/vwl` Issues |
+<!-- dist:install -->
+### Install
+Build from a clone, then run setup: `cargo install --path crates/vwl-cli --force`, then `vwl setup --yes`. The npm package `@horia-ai/vwl` is not published yet (tracked in [#390](https://github.com/horia-ai/vwl/issues/390)); once it is, `npx @horia-ai/vwl setup` or `scripts/install.sh` will work too.
 
-Both repos carry the same content; they differ only in the npm package/registry and the `/report` target ([`docs/DISTRIBUTIONS.md`](docs/DISTRIBUTIONS.md)). Check yours with `vwl feedback target`.
+Reports from `/report` go to [horia-ai/vwl Issues](https://github.com/horia-ai/vwl/issues). Check your target with `vwl feedback target`.
+<!-- /dist:install -->
 
 
 ## 🌟 Overview
@@ -107,6 +106,7 @@ VWL follows two aligned tracks: the **B0–B5 Hardened Runtime Bootstrap** (self
 ## 🛠️ Quickstart
 
 ### 1. Instant Execution via NPX
+<!-- dist:npx-prereq --><!-- /dist:npx-prereq -->
 ```bash
 # Run status check directly without local installation
 npx @horia-ai/vwl status
@@ -375,6 +375,7 @@ VWL enforces **strict capability isolation** across node roles. Only install MCP
 
 ---
 
+<!-- dist:publish -->
 ## 🚢 Publishing `@horia-ai/vwl` to npm
 
 Publishing is automated via [`.github/workflows/publish-package.yml`](.github/workflows/publish-package.yml) against `https://registry.npmjs.org/` (`publishConfig.access = "public"`, `--provenance`):
@@ -390,6 +391,7 @@ Publishing is automated via [`.github/workflows/publish-package.yml`](.github/wo
    npm publish --workspace=@horia-ai/vwl --access public --dry-run
    # Or run GitHub Actions workflow_dispatch with dry_run=true
    ```
+<!-- /dist:publish -->
 
 ---
 

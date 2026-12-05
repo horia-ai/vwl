@@ -23,3 +23,17 @@ git checkout -q -b m2 main; git commit -q --allow-empty -m "merge-ish"; git push
 bash "$here/sync-remotes.sh" >"$t/out2" 2>&1 || { cat "$t/out2"; echo "FAIL: same-content history difference"; exit 1; }
 grep -q "in sync" "$t/out2" || { cat "$t/out2"; echo "FAIL: expected in sync"; exit 1; }
 echo "sync-remotes: 4/4 checks passed"
+
+# README per distribution: B gets a rendered .github/README.md (Adobe wording only), A keeps the public one, and it stays in sync
+git checkout -q main; git reset -q --hard origin/main; git fetch -q adobe; git push -q -f adobe main
+mkdir -p scripts; cp "$here/render-readme.py" "$here/readme-dist.json" scripts/
+printf '# T\n<!-- dist:install -->\npublic: npx @horia-ai/vwl setup (horia-ai/vwl)\n<!-- /dist:install -->\n<!-- dist:npx-prereq --><!-- /dist:npx-prereq -->\n<!-- dist:publish -->\npub\n<!-- /dist:publish -->\n' > README.md
+git add -A; git commit -qm "readme"; git push -q origin main
+bash "$here/sync-remotes.sh" >"$t/out3" 2>&1 || { cat "$t/out3"; echo "FAIL: readme sync"; exit 1; }
+git fetch -q adobe
+git show adobe/main:.github/README.md | grep -q '@aep/vwl' || { echo "FAIL: adobe README lacks Adobe wording"; exit 1; }
+if git show adobe/main:.github/README.md | grep -q 'horia-ai'; then echo "FAIL: adobe README has public wording"; exit 1; fi
+git show origin/main:README.md | grep -q '@horia-ai/vwl' || { echo "FAIL: origin README changed"; exit 1; }
+[ -z "$(git ls-tree origin/main .github/README.md)" ] || { echo "FAIL: Adobe-only README leaked to origin"; exit 1; }
+bash "$here/sync-remotes.sh" >"$t/out4" 2>&1; grep -q "in sync" "$t/out4" || { cat "$t/out4"; echo "FAIL: readme case not in sync"; exit 1; }
+echo "sync-remotes: readme per distribution passed"
