@@ -217,3 +217,23 @@ fn test_task_skeptic_review_missing_criteria_and_base_fail() {
         .iter()
         .any(|o| o.contains("Invalid or missing canonical base commit")));
 }
+
+#[test]
+fn test_work_unit_commit_collision_between_tasks_names_both_tasks() {
+    let temp = tempdir().unwrap();
+    let ledger = LocalLedger::new(temp.path()).expect("LocalLedger");
+    let first = WorkUnit::new("T-A", "samesha", "base").unwrap();
+    let second = WorkUnit::new("T-B", "samesha", "base").unwrap();
+    ledger.append_work_unit(&first).expect("append first");
+
+    let err = ledger
+        .append_work_unit(&second)
+        .expect_err("one commit maps to one work unit")
+        .to_string();
+    assert!(
+        err.contains("Conflicting work unit for commit samesha"),
+        "{err}"
+    );
+    assert!(err.contains("T-A") && err.contains("T-B"), "{err}");
+    assert!(err.contains("identical"), "{err}");
+}
