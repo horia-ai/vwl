@@ -1,0 +1,15 @@
+id: DIST-GATE-001
+objective: |-
+  (wiki v7.7 section refs in the issue) Wiki v7.7 section 673, 677, 680. CI green twice is supporting evidence, not the release gate; the packed artifact is.
+
+  Suite, run in a clean temporary directory and repository:
+  npm pack -> inspect the exact package contents -> required license/notice files present -> signatures, digests and manifests present -> install -> verify the install alone changed nothing in the Project -> run explicit setup/init as a dry-run -> inspect the planned changes -> apply explicitly -> /doctor -> run a minimal governed WorkUnit -> uninstall -> verify the customer repository and the durable VWL state are intact.
+
+  A dry-run that has not completed is not a PASS. A dry-run that claims no mutation but mutates the disposable repo fails the contract, even though the repo is disposable (section 680). The release is not blocked by unrelated M0 or D0 performance work (section 680).
+
+  State on 2026-12-05: publish dry-run (workflow publish-package.yml, run 47489939611) builds all 4 native binaries; the tarball has 3 files and no native binary unless CI bundles it; LICENSE is not in packages/vwl; `postinstall` initializes the repository (see DIST-INSTALL-001).
+
+  Acceptance: a script (for example scripts/test-dist-suite.sh) that runs the steps above on the output of `npm pack` and fails on any step; wired into the publish workflow before `npm publish`.
+acceptance:
+- sh scripts/test-dist-suite.sh
+base: 3117224656d3bc55f06493012260769bde1d10d3

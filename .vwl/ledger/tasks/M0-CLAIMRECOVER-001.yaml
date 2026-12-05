@@ -1,0 +1,5 @@
+id: M0-CLAIMRECOVER-001
+objective: '(issue #526; wiki v7.7 section 670.2, 679, 680) Automatic governed stale-claim recovery. A Claim held by a Node whose lease expired or whose scope is paused/closed is recovered without manual cleanup: verify the expiry/revocation condition, reconcile protected outstanding effects (UNKNOWN non-repeatable effects are reconciled or held, never retried blindly), advance the fence generation atomically with expected-generation CAS, make the obligation claimable again; the old generation can no longer publish protected effects. Recovery churn is bounded (renewal/progress policy + telemetry). The loop prints one plain line saying what was recovered and why. Regression evidence: N101 kept claims on two abandoned tasks, the loop retried them 7 times and never took the real task.'
+acceptance:
+- cargo test -p vwl-core --test m0_claim_recovery_tests
+base: 3117224656d3bc55f06493012260769bde1d10d3

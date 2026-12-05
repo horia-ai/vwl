@@ -256,7 +256,7 @@ Rules worth remembering: manual `/dev` `/validate` never auto-start a scope (§4
 ### Status of the v7.x M0 build (this repo, dogfooded)
 Merged and validated: harness-first loop, same-host independence, kit/capabilities, project repo identity, support target + feedback target, validation slots (core), ReviewTarget (core), install matrix, two distributions (`@aep/vwl` published to Artifactory, `docs/DISTRIBUTIONS.md`), runner auto-setup. In progress (real agents): factory base loop, regression chain, assurance record.
 
-## 24. v7.7 Success Hardened — Coverage and M0/D0 Scope (§598–§599, §619–§668)
+## 24. v7.7 Success Hardened — Coverage and M0/D0 Scope (§598–§599, §619–§680)
 
 Source: `VWL_v7.7_Final_Canonical_Success_Hardened.md` (supersedes the Scoped Factory file as the design baseline; sections 467–597 are unchanged). Rule §652: design freeze — no new major M0 authority/planning primitive unless implementation or an M0/D0 evaluation shows a failure the existing primitives cannot address. §653: an evaluation never resolves a risk, architecture does; no `/vwl eval risks` user command.
 
@@ -284,5 +284,26 @@ Source: `VWL_v7.7_Final_Canonical_Success_Hardened.md` (supersedes the Scoped Fa
 | Outcome-calibrated planner/assurance/routing with held-out evidence (§598.21, §649) | #443 M4-CALIBRATE-001 | M4 |
 
 Promotion interlocks (§649): M0→D0 needs authority/replay green, real unique validator catches, planner instrumentation, ChangeSurface recorded, governance cost classes, intervention log, backpressure observable, simple install→doctor→governed work. D0→M1 needs the full benchmark evidence package with no hidden failed runs. M1→M2 needs a non-author team. M2→M3 needs real multi-machine fleet with zero dual authority. 100x claims need measured confirmed/surviving throughput, never raw activity.
+
+### First dogfood evidence and what it changed (§669–§680, 2026-12-05)
+
+§669 records the first sustained dogfood run: about 15 WorkUnits through Claim → Candidate → independent N201 validation of the exact commit → Decision, and real autonomous agent work (Sonnet 5.5 fixed the CI flakiness and a role-file contradiction without help). It also records what is NOT shown: no speed or cost advantage (one comparison: about 2x wall time, about parity cost), no cross-host independence, M0 acceptance incomplete, npm not release-ready. No later section may read that sample as proof of product advantage.
+
+M0 now also needs these correctness gates (§670–§672, §674, §677):
+
+| Requirement | Issue | Task |
+|---|---|---|
+| Scope-local pause/resume: pausing one scope never pauses the factory; resume only removes the pause (§670.1) | #527 | M0-SCOPEPAUSE-001 |
+| Automatic governed stale-claim recovery: reconcile effects, new fence generation, no manual cleanup (§670.2) | #526 | M0-CLAIMRECOVER-001 |
+| Resolved model/provider enforcement: requested vs resolved, `MODEL_ROUTE_UNSATISFIED`, recorded fallback, `UNKNOWN` (§670.3); first slice `VWL_HARNESS_MODEL` is merged | #497 | M0-MODEL-001 |
+| Gate outcome classes and gate health: a flaky mandatory gate never silently passes or blames the Developer (§671) | #535 | M0-GATEHEALTH-001 |
+| Agent closes the Issue when authorized (§674, §677) | #523 | M0-INTAKE-CLOSE-001 |
+| `SAME_HOST_INDEPENDENT_NODE` shown honestly in status, `vwl why` and demo evidence; M2 owns cross-host proof (§672) | #397, #440 | M0-ASSURE-001 |
+
+M0 completion does not require beating the direct harness on speed (§674).
+
+Distribution is a separate release gate, not protocol M0 (§673, §677), tracked in the milestone "Distribution Release Gate (npm)": #390 and #401 moved there, plus #536 DIST-GATE-001 (the packed-artifact disposable install suite is the gate; CI green is supporting evidence) and #537 DIST-INSTALL-001 (install must not modify the user's repository; the LICENSE must be in the package).
+
+D0 first priorities (§675–§677, §680): #538 D0-PERF-001 (split the wall-time gap into accidental overhead vs assurance cost on a pinned, contemporary baseline; never delete required assurance to win), #539 D0-DEFECTS-001 (which layer found each defect; counts are not a KPI). #499 and #503 moved from M0 to D0 with #488.
 
 Both remotes carry the same milestones (descriptions updated) and issues: `horia-ai/vwl` is the source, `Adobe-Experience-Platform/vwl` is mirrored with `scripts/sync-github-meta.py --apply` (map in `.vwl/mirror/adobe-issues.json`).

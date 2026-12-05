@@ -1,0 +1,16 @@
+id: D0-PERF-001
+objective: |-
+  (wiki v7.7 section refs in the issue) Wiki v7.7 section 675, 677, 680. One comparison showed about 2x wall time and about parity cost. That is a warning, not a conclusion (one task, one run, levers not isolated).
+
+  Measure for DIRECT: model reasoning, tool execution, tests/gates, human active time, wall time, provider cost.
+  Measure for VWL: WorkAdmission/triage, planning, Claim/admission latency, Developer reasoning, Developer gates, Validator queue wait, Validator reasoning, repeated/duplicate gates, Decision latency, composition, Git/canonical publication, stale/re-execution, idle/stall/recovery, human active time, wall time, provider cost.
+
+  Every optimization is classified ACCIDENTAL OVERHEAD (duplicate gates, avoidable polling, serialization policy does not require, poor caching) or ASSURANCE COST (independent validation, required deterministic evidence, mandatory isolation). Remove accidental overhead first. Never delete required assurance to win the benchmark; if it is removed it is a labelled weaker-assurance ablation, not the canonical product (section 680).
+
+  Baseline: freeze a correctness-capable baseline before changing performance. The direct harness must be contemporary, pinned and competently configured. Repeat over representative tasks; one task is not evidence.
+
+  Starting data: docs/evidence/m0-wow/06-vwl-vs-direct.md (agent cost for VWL $5.14 before the cost levers and $1.28 after, vs $1.30 direct; agent wall 21 min vs 10-11; trace report: scripts/agent-trace-report.py). Levers already merged: code-map anchors, one gate run per commit, scoped gates, run budget.
+  Acceptance: a report with the phase breakdown for both arms on at least 3 tasks, each overhead item classified, and the pinned baseline recorded.
+acceptance:
+- python3 scripts/test-perf-breakdown.py
+base: 3117224656d3bc55f06493012260769bde1d10d3

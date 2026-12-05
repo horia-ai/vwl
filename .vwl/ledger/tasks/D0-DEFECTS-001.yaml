@@ -1,0 +1,13 @@
+id: D0-DEFECTS-001
+objective: |-
+  (wiki v7.7 section refs in the issue) Wiki v7.7 section 676, 680. Dogfooding finds VWL's own defects; they should feed RolePlans, gates, routing and recovery, not become blame or a KPI.
+
+  Detection layers: Developer self-detection, static/deterministic gate, primary Validator, specialist/challenger, composition, factory/runtime operation, human, post-canonical Outcome/regression.
+  Per real defect keep, where grounded: introduced_by/related execution, detected_by layer, detected before or after canonicalization, time to detection, time to repair, whether it escaped a required VerificationPlan (yes/no/unknown), repair WorkUnit lineage.
+  Counts alone do not measure success: rates, escapes, severity and surviving Outcomes do (section 680). This is not REP blame by default.
+
+  First records to backfill (2026-12-05): flaky gate (found by Developer in a failed commit gate), stale candidate (found by the factory validating the wrong sha), duplicate-gate cost (found in a trace), default model (found by a human reading the banner), scope-pause stall and stale claim (found by a human, runtime operation).
+  Acceptance: a schema and `vwl why`/report output for these fields, with UNKNOWN where not grounded.
+acceptance:
+- cargo test -p vwl-core --test d0_defect_layer_tests
+base: 3117224656d3bc55f06493012260769bde1d10d3
